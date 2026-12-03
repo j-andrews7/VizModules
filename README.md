@@ -12,6 +12,10 @@ These modules contain all possible functionality for each plot with some additio
 The modules provide comprehensive plot control for app users, allowing for convenient aesthetic customizations and publication-quality images.
 They also provide developers a way to dramatically save time and reduce complexity of their plotting code or a flexible base to build more specialized Shiny modules upon.
 
+![VizModules and sciVizModules as layered building blocks](man/figures/vizmodules-ecosystem.svg)
+
+[sciVizModules](https://github.com/j-andrews7/sciVizModules) (to be submitted to Bioconductor) is built on these modules: it adds 41 domain-specific modules for omics, genomics, clinical, pharmacology, and structural data, each either wrapping a VizModules base module or built from the shared helpers. Its usage is identical to that of VizModules, though some modules have specific data format requirements.
+
 **This package is still in an experimental state undergoing active development. While each release should be stable and useable, breaking changes may occur frequently between versions until a major 1.0.0 release is made.**
 
 ## Install

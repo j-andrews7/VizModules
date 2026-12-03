@@ -1,0 +1,447 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 918" width="1200" height="918" font-family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>VizModules and sciVizModules as layered building blocks</title>
+  <desc>Plotting libraries at the bottom support VizModules, whose general-purpose modules share one three-function contract and a set of exported helpers. sciVizModules builds domain modules on top, either by wrapping a base module (volcano, Manhattan and PCA biplot wrap the scatter module; enrichment wraps the dot plot; the DE heatmap wraps the heatmap) or from the shared helpers (survival, oncoplot). Modules from both packages drop into any shiny app, the module galleries, and the Figure Builder.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#7a7a7a"/>
+    </marker>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#444444"/>
+    </marker>
+
+    <!-- ===== Mini-plot icons (108 x 84). Reused with <use>; edit once, changes everywhere. ===== -->
+
+    <symbol id="ic-scatter" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M16 66 L96 20" stroke="#257de0" stroke-width="2"/>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="20" cy="62" r="3.2"/><circle cx="27" cy="61" r="3.2"/><circle cx="33" cy="56" r="3.2"/>
+        <circle cx="40" cy="52" r="3.2"/><circle cx="46" cy="51" r="3.2"/><circle cx="53" cy="45" r="3.2"/>
+        <circle cx="60" cy="43" r="3.2"/><circle cx="66" cy="38" r="3.2"/><circle cx="73" cy="35" r="3.2"/>
+        <circle cx="80" cy="31" r="3.2"/><circle cx="87" cy="26" r="3.2"/><circle cx="93" cy="23" r="3.2"/>
+      </g>
+      <g fill="#f47230" stroke="#ffffff" stroke-width="1">
+        <circle cx="22" cy="50" r="3.2"/><circle cx="30" cy="44" r="3.2"/><circle cx="36" cy="40" r="3.2"/>
+        <circle cx="44" cy="36" r="3.2"/><circle cx="50" cy="30" r="3.2"/><circle cx="58" cy="27" r="3.2"/>
+        <circle cx="64" cy="22" r="3.2"/><circle cx="72" cy="18" r="3.2"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-line" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <polygon points="16,53 32,45 48,47 64,33 80,27 96,17 96,31 80,41 64,47 48,61 32,59 16,67" fill="#257de0" fill-opacity="0.18"/>
+      <polyline points="16,60 32,52 48,54 64,40 80,34 96,24" fill="none" stroke="#257de0" stroke-width="2"/>
+      <polyline points="16,28 32,34 48,30 64,44 80,50 96,56" fill="none" stroke="#f47230" stroke-width="2"/>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="16" cy="60" r="3"/><circle cx="32" cy="52" r="3"/><circle cx="48" cy="54" r="3"/>
+        <circle cx="64" cy="40" r="3"/><circle cx="80" cy="34" r="3"/><circle cx="96" cy="24" r="3"/>
+      </g>
+      <g fill="#f47230" stroke="#ffffff" stroke-width="1">
+        <circle cx="16" cy="28" r="3"/><circle cx="32" cy="34" r="3"/><circle cx="48" cy="30" r="3"/>
+        <circle cx="64" cy="44" r="3"/><circle cx="80" cy="50" r="3"/><circle cx="96" cy="56" r="3"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-box" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M32 66 V36 M58 60 V26 M84 70 V46" stroke="#7a7a7a" stroke-width="1.5"/>
+      <rect x="24" y="44" width="16" height="14" fill="#257de0" fill-opacity="0.3" stroke="#257de0" stroke-width="1.5"/>
+      <rect x="50" y="32" width="16" height="18" fill="#f47230" fill-opacity="0.3" stroke="#f47230" stroke-width="1.5"/>
+      <rect x="76" y="52" width="16" height="12" fill="#00b894" fill-opacity="0.3" stroke="#00b894" stroke-width="1.5"/>
+      <path d="M24 51 H40" stroke="#257de0" stroke-width="2"/>
+      <path d="M50 41 H66" stroke="#f47230" stroke-width="2"/>
+      <path d="M76 58 H92" stroke="#00b894" stroke-width="2"/>
+      <path d="M32 21 V16 H58 V21" fill="none" stroke="#555555" stroke-width="1.5"/>
+      <text x="45" y="14" font-size="13" font-weight="700" text-anchor="middle" fill="#555555">**</text>
+    </symbol>
+
+    <symbol id="ic-dot" viewBox="0 0 108 84">
+      <path d="M14 20 H100 M14 42 H100 M14 64 H100" stroke="#e6e6e6" stroke-width="1"/>
+      <g stroke="#ffffff" stroke-width="1">
+        <circle cx="26" cy="20" r="3.5" fill="#9dc8f7"/><circle cx="48" cy="20" r="7" fill="#519ced"/>
+        <circle cx="70" cy="20" r="9" fill="#1757ac"/><circle cx="92" cy="20" r="4.5" fill="#84b9f3"/>
+        <circle cx="26" cy="42" r="8" fill="#257de0"/><circle cx="48" cy="42" r="4" fill="#9dc8f7"/>
+        <circle cx="70" cy="42" r="5.5" fill="#84b9f3"/><circle cx="92" cy="42" r="9" fill="#0f4a96"/>
+        <circle cx="26" cy="64" r="5" fill="#84b9f3"/><circle cx="48" cy="64" r="9" fill="#1b64be"/>
+        <circle cx="70" cy="64" r="3.5" fill="#9dc8f7"/><circle cx="92" cy="64" r="6.5" fill="#519ced"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-heatmap" viewBox="0 0 108 84">
+      <g>
+        <rect x="12" y="14" width="14" height="11" fill="#ec4647"/><rect x="27" y="14" width="14" height="11" fill="#f5a3a3"/>
+        <rect x="42" y="14" width="14" height="11" fill="#efefef"/><rect x="57" y="14" width="14" height="11" fill="#84b9f3"/>
+        <rect x="72" y="14" width="14" height="11" fill="#257de0"/><rect x="87" y="14" width="14" height="11" fill="#257de0"/>
+        <rect x="12" y="26" width="14" height="11" fill="#ec4647"/><rect x="27" y="26" width="14" height="11" fill="#ec4647"/>
+        <rect x="42" y="26" width="14" height="11" fill="#f5a3a3"/><rect x="57" y="26" width="14" height="11" fill="#84b9f3"/>
+        <rect x="72" y="26" width="14" height="11" fill="#84b9f3"/><rect x="87" y="26" width="14" height="11" fill="#257de0"/>
+        <rect x="12" y="38" width="14" height="11" fill="#f5a3a3"/><rect x="27" y="38" width="14" height="11" fill="#efefef"/>
+        <rect x="42" y="38" width="14" height="11" fill="#efefef"/><rect x="57" y="38" width="14" height="11" fill="#efefef"/>
+        <rect x="72" y="38" width="14" height="11" fill="#84b9f3"/><rect x="87" y="38" width="14" height="11" fill="#84b9f3"/>
+        <rect x="12" y="50" width="14" height="11" fill="#84b9f3"/><rect x="27" y="50" width="14" height="11" fill="#84b9f3"/>
+        <rect x="42" y="50" width="14" height="11" fill="#efefef"/><rect x="57" y="50" width="14" height="11" fill="#f5a3a3"/>
+        <rect x="72" y="50" width="14" height="11" fill="#ec4647"/><rect x="87" y="50" width="14" height="11" fill="#ec4647"/>
+        <rect x="12" y="62" width="14" height="11" fill="#257de0"/><rect x="27" y="62" width="14" height="11" fill="#84b9f3"/>
+        <rect x="42" y="62" width="14" height="11" fill="#efefef"/><rect x="57" y="62" width="14" height="11" fill="#f5a3a3"/>
+        <rect x="72" y="62" width="14" height="11" fill="#ec4647"/><rect x="87" y="62" width="14" height="11" fill="#ec4647"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-volcano" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M44 8 V74 M72 8 V74 M12 52 H100" stroke="#c4c4c4" stroke-width="1" stroke-dasharray="3 3"/>
+      <g fill="#c4c4c4">
+        <circle cx="50" cy="70" r="2.6"/><circle cx="54" cy="66" r="2.6"/><circle cx="58" cy="71" r="2.6"/>
+        <circle cx="62" cy="67" r="2.6"/><circle cx="56" cy="62" r="2.6"/><circle cx="48" cy="66" r="2.6"/>
+        <circle cx="66" cy="70" r="2.6"/><circle cx="60" cy="60" r="2.6"/><circle cx="52" cy="58" r="2.6"/>
+        <circle cx="64" cy="62" r="2.6"/><circle cx="46" cy="72" r="2.6"/><circle cx="68" cy="64" r="2.6"/>
+      </g>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="38" cy="46" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="26" cy="32" r="3"/>
+        <circle cx="36" cy="36" r="3"/><circle cx="22" cy="24" r="3"/><circle cx="30" cy="48" r="3"/>
+      </g>
+      <g fill="#ec4647" stroke="#ffffff" stroke-width="1">
+        <circle cx="76" cy="44" r="3"/><circle cx="82" cy="36" r="3"/><circle cx="88" cy="28" r="3"/>
+        <circle cx="80" cy="48" r="3"/><circle cx="92" cy="18" r="3"/><circle cx="86" cy="42" r="3"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-manhattan" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M12 34 H100" stroke="#ec4647" stroke-width="1" stroke-dasharray="3 3"/>
+      <g fill="#1757ac">
+        <circle cx="18" cy="70" r="2.4"/><circle cx="18" cy="64" r="2.4"/><circle cx="18" cy="60" r="2.4"/><circle cx="18" cy="67" r="2.4"/>
+        <circle cx="34" cy="70" r="2.4"/><circle cx="34" cy="64" r="2.4"/><circle cx="34" cy="56" r="2.4"/><circle cx="34" cy="48" r="2.4"/>
+        <circle cx="34" cy="40" r="2.4"/><circle cx="34" cy="32" r="2.4"/><circle cx="34" cy="24" r="2.4"/><circle cx="34" cy="18" r="2.4"/>
+        <circle cx="50" cy="71" r="2.4"/><circle cx="50" cy="65" r="2.4"/><circle cx="50" cy="60" r="2.4"/>
+        <circle cx="66" cy="71" r="2.4"/><circle cx="66" cy="64" r="2.4"/><circle cx="66" cy="59" r="2.4"/>
+        <circle cx="82" cy="70" r="2.4"/><circle cx="82" cy="63" r="2.4"/><circle cx="82" cy="55" r="2.4"/><circle cx="82" cy="48" r="2.4"/>
+        <circle cx="82" cy="41" r="2.4"/><circle cx="82" cy="34" r="2.4"/><circle cx="82" cy="28" r="2.4"/>
+        <circle cx="98" cy="70" r="2.4"/><circle cx="98" cy="66" r="2.4"/><circle cx="98" cy="62" r="2.4"/>
+      </g>
+      <g fill="#84b9f3">
+        <circle cx="26" cy="71" r="2.4"/><circle cx="26" cy="66" r="2.4"/><circle cx="26" cy="58" r="2.4"/><circle cx="26" cy="63" r="2.4"/>
+        <circle cx="42" cy="69" r="2.4"/><circle cx="42" cy="62" r="2.4"/><circle cx="42" cy="66" r="2.4"/><circle cx="42" cy="57" r="2.4"/>
+        <circle cx="58" cy="70" r="2.4"/><circle cx="58" cy="63" r="2.4"/><circle cx="58" cy="67" r="2.4"/><circle cx="58" cy="55" r="2.4"/>
+        <circle cx="74" cy="69" r="2.4"/><circle cx="74" cy="66" r="2.4"/><circle cx="74" cy="61" r="2.4"/><circle cx="74" cy="56" r="2.4"/>
+        <circle cx="90" cy="71" r="2.4"/><circle cx="90" cy="65" r="2.4"/><circle cx="90" cy="60" r="2.4"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-pca" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M56 10 V72 M14 46 H98" stroke="#e2e2e2" stroke-width="1" stroke-dasharray="3 3"/>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="24" cy="58" r="3.2"/><circle cx="30" cy="52" r="3.2"/><circle cx="28" cy="64" r="3.2"/>
+        <circle cx="36" cy="60" r="3.2"/><circle cx="22" cy="50" r="3.2"/><circle cx="34" cy="68" r="3.2"/>
+      </g>
+      <g fill="#f47230" stroke="#ffffff" stroke-width="1">
+        <circle cx="72" cy="30" r="3.2"/><circle cx="80" cy="24" r="3.2"/><circle cx="76" cy="38" r="3.2"/>
+        <circle cx="86" cy="32" r="3.2"/><circle cx="70" cy="22" r="3.2"/><circle cx="88" cy="40" r="3.2"/>
+      </g>
+      <g stroke="#444444" stroke-width="1.5" marker-end="url(#ah)">
+        <path d="M56 46 L90 60"/><path d="M56 46 L62 14"/><path d="M56 46 L36 22"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-enrich" viewBox="0 0 108 84">
+      <g fill="#cfcfcf">
+        <rect x="8" y="17.5" width="34" height="5" rx="2.5"/><rect x="14" y="35.5" width="28" height="5" rx="2.5"/>
+        <rect x="4" y="53.5" width="38" height="5" rx="2.5"/><rect x="18" y="69.5" width="24" height="5" rx="2.5"/>
+      </g>
+      <path d="M62 8 V80 M88 8 V80" stroke="#e6e6e6" stroke-width="1"/>
+      <g stroke="#ffffff" stroke-width="1">
+        <circle cx="62" cy="20" r="9" fill="#c4501a"/><circle cx="88" cy="20" r="5" fill="#f7a072"/>
+        <circle cx="62" cy="38" r="4.5" fill="#f7a072"/><circle cx="88" cy="38" r="8" fill="#f47230"/>
+        <circle cx="62" cy="56" r="7" fill="#f47230"/><circle cx="88" cy="56" r="3.5" fill="#f7a072"/>
+        <circle cx="62" cy="72" r="5" fill="#f7a072"/><circle cx="88" cy="72" r="8.5" fill="#c4501a"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-deheat" viewBox="0 0 108 84">
+      <g>
+        <rect x="12" y="5" width="38" height="7" fill="#f47230"/><rect x="56" y="5" width="38" height="7" fill="#00b894"/>
+        <rect x="12" y="16" width="12" height="10" fill="#257de0"/><rect x="25" y="16" width="12" height="10" fill="#84b9f3"/>
+        <rect x="38" y="16" width="12" height="10" fill="#257de0"/><rect x="56" y="16" width="12" height="10" fill="#ec4647"/>
+        <rect x="69" y="16" width="12" height="10" fill="#ec4647"/><rect x="82" y="16" width="12" height="10" fill="#f5a3a3"/>
+        <rect x="12" y="27" width="12" height="10" fill="#84b9f3"/><rect x="25" y="27" width="12" height="10" fill="#257de0"/>
+        <rect x="38" y="27" width="12" height="10" fill="#84b9f3"/><rect x="56" y="27" width="12" height="10" fill="#f5a3a3"/>
+        <rect x="69" y="27" width="12" height="10" fill="#ec4647"/><rect x="82" y="27" width="12" height="10" fill="#ec4647"/>
+        <rect x="12" y="38" width="12" height="10" fill="#84b9f3"/><rect x="25" y="38" width="12" height="10" fill="#84b9f3"/>
+        <rect x="38" y="38" width="12" height="10" fill="#efefef"/><rect x="56" y="38" width="12" height="10" fill="#f5a3a3"/>
+        <rect x="69" y="38" width="12" height="10" fill="#f5a3a3"/><rect x="82" y="38" width="12" height="10" fill="#ec4647"/>
+        <rect x="12" y="52" width="12" height="10" fill="#f5a3a3"/><rect x="25" y="52" width="12" height="10" fill="#ec4647"/>
+        <rect x="38" y="52" width="12" height="10" fill="#f5a3a3"/><rect x="56" y="52" width="12" height="10" fill="#84b9f3"/>
+        <rect x="69" y="52" width="12" height="10" fill="#efefef"/><rect x="82" y="52" width="12" height="10" fill="#84b9f3"/>
+        <rect x="12" y="63" width="12" height="10" fill="#ec4647"/><rect x="25" y="63" width="12" height="10" fill="#f5a3a3"/>
+        <rect x="38" y="63" width="12" height="10" fill="#ec4647"/><rect x="56" y="63" width="12" height="10" fill="#84b9f3"/>
+        <rect x="69" y="63" width="12" height="10" fill="#257de0"/><rect x="82" y="63" width="12" height="10" fill="#84b9f3"/>
+        <rect x="12" y="74" width="12" height="7" fill="#ec4647"/><rect x="25" y="74" width="12" height="7" fill="#ec4647"/>
+        <rect x="38" y="74" width="12" height="7" fill="#f5a3a3"/><rect x="56" y="74" width="12" height="7" fill="#257de0"/>
+        <rect x="69" y="74" width="12" height="7" fill="#84b9f3"/><rect x="82" y="74" width="12" height="7" fill="#257de0"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-surv" viewBox="0 0 108 84">
+      <path d="M12 8 V58 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M14 12 H28 V18 H40 V24 H56 V30 H70 V36 H98" fill="none" stroke="#257de0" stroke-width="2"/>
+      <path d="M14 12 H22 V22 H34 V32 H46 V40 H62 V48 H98" fill="none" stroke="#f47230" stroke-width="2"/>
+      <path d="M48 21 V27 M84 33 V39" stroke="#257de0" stroke-width="1.5"/>
+      <path d="M54 37 V43 M80 45 V51" stroke="#f47230" stroke-width="1.5"/>
+      <rect x="3" y="65" width="5" height="5" fill="#257de0"/><rect x="3" y="74" width="5" height="5" fill="#f47230"/>
+      <g fill="#a8a8a8">
+        <rect x="18" y="66" width="10" height="3"/><rect x="40" y="66" width="10" height="3"/>
+        <rect x="62" y="66" width="10" height="3"/><rect x="84" y="66" width="10" height="3"/>
+        <rect x="18" y="75" width="10" height="3"/><rect x="40" y="75" width="10" height="3"/>
+        <rect x="62" y="75" width="10" height="3"/><rect x="84" y="75" width="10" height="3"/>
+      </g>
+    </symbol>
+
+    <symbol id="ic-onco" viewBox="0 0 108 84">
+      <g fill="#9a9a9a">
+        <rect x="14" y="10" width="9" height="12"/><rect x="25" y="14" width="9" height="8"/>
+        <rect x="36" y="12" width="9" height="10"/><rect x="47" y="17" width="9" height="5"/>
+        <rect x="58" y="13" width="9" height="9"/><rect x="69" y="18" width="9" height="4"/>
+        <rect x="80" y="15" width="9" height="7"/><rect x="91" y="19" width="9" height="3"/>
+      </g>
+      <g fill="#ececec">
+        <rect x="14" y="26" width="9" height="10"/><rect x="25" y="26" width="9" height="10"/><rect x="36" y="26" width="9" height="10"/><rect x="47" y="26" width="9" height="10"/>
+        <rect x="58" y="26" width="9" height="10"/><rect x="69" y="26" width="9" height="10"/><rect x="80" y="26" width="9" height="10"/><rect x="91" y="26" width="9" height="10"/>
+        <rect x="14" y="38" width="9" height="10"/><rect x="25" y="38" width="9" height="10"/><rect x="36" y="38" width="9" height="10"/><rect x="47" y="38" width="9" height="10"/>
+        <rect x="58" y="38" width="9" height="10"/><rect x="69" y="38" width="9" height="10"/><rect x="80" y="38" width="9" height="10"/><rect x="91" y="38" width="9" height="10"/>
+        <rect x="14" y="50" width="9" height="10"/><rect x="25" y="50" width="9" height="10"/><rect x="36" y="50" width="9" height="10"/><rect x="47" y="50" width="9" height="10"/>
+        <rect x="58" y="50" width="9" height="10"/><rect x="69" y="50" width="9" height="10"/><rect x="80" y="50" width="9" height="10"/><rect x="91" y="50" width="9" height="10"/>
+        <rect x="14" y="62" width="9" height="10"/><rect x="25" y="62" width="9" height="10"/><rect x="36" y="62" width="9" height="10"/><rect x="47" y="62" width="9" height="10"/>
+        <rect x="58" y="62" width="9" height="10"/><rect x="69" y="62" width="9" height="10"/><rect x="80" y="62" width="9" height="10"/><rect x="91" y="62" width="9" height="10"/>
+      </g>
+      <g fill="#257de0">
+        <rect x="14" y="26" width="9" height="10"/><rect x="36" y="26" width="9" height="10"/><rect x="47" y="26" width="9" height="10"/><rect x="69" y="26" width="9" height="10"/>
+        <rect x="36" y="38" width="9" height="10"/><rect x="58" y="38" width="9" height="10"/><rect x="91" y="38" width="9" height="10"/>
+        <rect x="14" y="50" width="9" height="10"/><rect x="25" y="50" width="9" height="10"/><rect x="80" y="50" width="9" height="10"/>
+      </g>
+      <g fill="#f47230">
+        <rect x="25" y="26" width="9" height="10"/><rect x="80" y="26" width="9" height="10"/>
+        <rect x="14" y="38" width="9" height="10"/><rect x="47" y="50" width="9" height="10"/><rect x="58" y="62" width="9" height="10"/>
+      </g>
+      <g fill="#00b894">
+        <rect x="25" y="62" width="9" height="10"/><rect x="69" y="62" width="9" height="10"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <!-- Card background so the figure reads on light and dark pages alike. -->
+  <rect x="0" y="0" width="1200" height="918" rx="16" fill="#ffffff"/>
+
+  <!-- ===================================== Layer 4: Applications ===================================== -->
+  <g id="layer-applications">
+    <rect x="16" y="16" width="1150" height="226" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
+    <text x="32" y="60" font-size="24" font-weight="700" fill="#191919">Applications</text>
+    <text x="32" y="90" font-size="22" fill="#5c5c5c">any shiny app</text>
+
+    <!-- Card 1: your app -->
+    <g id="card-app">
+      <rect x="235" y="34" width="330" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
+      <text x="249" y="64" font-size="22" font-weight="700" fill="#191919">Your shiny app</text>
+      <rect x="249" y="76" width="302" height="112" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+      <rect x="249" y="76" width="302" height="12" rx="4" fill="#ededed"/>
+      <circle cx="257" cy="82" r="2.5" fill="#c4c4c4"/><circle cx="265" cy="82" r="2.5" fill="#c4c4c4"/><circle cx="273" cy="82" r="2.5" fill="#c4c4c4"/>
+      <rect x="249" y="88" width="106" height="100" fill="#f3f3f3"/>
+      <rect x="257" y="96" width="26" height="10" rx="2" fill="#84b9f3"/>
+      <rect x="287" y="96" width="26" height="10" rx="2" fill="#dcdcdc"/>
+      <rect x="317" y="96" width="26" height="10" rx="2" fill="#dcdcdc"/>
+      <path d="M259 124 H345 M259 170 H345" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="292" cy="124" r="5" fill="#257de0"/>
+      <circle cx="322" cy="170" r="5" fill="#257de0"/>
+      <rect x="259" y="138" width="86" height="16" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <path d="M332 144 h7 l-3.5 4 z" fill="#888888"/>
+      <use xlink:href="#ic-scatter" x="398" y="94" width="113" height="88"/>
+      <text x="249" y="214" font-size="22" fill="#5c5c5c">3 calls · &lt;10 lines of code</text>
+    </g>
+
+    <!-- Card 2: galleries -->
+    <g id="card-gallery">
+      <rect x="587" y="34" width="262" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
+      <text x="601" y="64" font-size="22" font-weight="700" fill="#191919">Module galleries</text>
+      <rect x="601" y="76" width="234" height="112" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+      <rect x="601" y="76" width="234" height="16" rx="4" fill="#ededed"/>
+      <rect x="607" y="80" width="34" height="9" rx="2" fill="#84b9f3"/>
+      <rect x="645" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="683" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="721" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
+      <g fill="#ffffff" stroke-width="1.2">
+        <rect x="607" y="98" width="70" height="40" rx="3" stroke="#84b9f3"/>
+        <rect x="683" y="98" width="70" height="40" rx="3" stroke="#5fcfb5"/>
+        <rect x="759" y="98" width="70" height="40" rx="3" stroke="#84b9f3"/>
+        <rect x="607" y="144" width="70" height="40" rx="3" stroke="#5fcfb5"/>
+        <rect x="683" y="144" width="70" height="40" rx="3" stroke="#84b9f3"/>
+        <rect x="759" y="144" width="70" height="40" rx="3" stroke="#5fcfb5"/>
+      </g>
+      <use xlink:href="#ic-scatter" x="607" y="98" width="70" height="40"/>
+      <use xlink:href="#ic-volcano" x="683" y="98" width="70" height="40"/>
+      <use xlink:href="#ic-box" x="759" y="98" width="70" height="40"/>
+      <use xlink:href="#ic-manhattan" x="607" y="144" width="70" height="40"/>
+      <use xlink:href="#ic-heatmap" x="683" y="144" width="70" height="40"/>
+      <use xlink:href="#ic-surv" x="759" y="144" width="70" height="40"/>
+      <text x="601" y="214" font-size="22" fill="#5c5c5c">one tab per module</text>
+    </g>
+
+    <!-- Card 3: Figure Builder -->
+    <g id="card-figure-builder">
+      <rect x="871" y="34" width="289" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
+      <text x="885" y="64" font-size="22" font-weight="700" fill="#191919">Figure Builder</text>
+      <rect x="885" y="74" width="190" height="134" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2"/>
+      <g fill="#ffffff" stroke-width="1.2">
+        <rect x="891" y="80" width="86" height="58" rx="3" stroke="#5fcfb5"/>
+        <rect x="983" y="80" width="86" height="58" rx="3" stroke="#84b9f3"/>
+        <rect x="891" y="144" width="86" height="58" rx="3" stroke="#5fcfb5"/>
+        <rect x="983" y="144" width="86" height="58" rx="3" stroke="#84b9f3"/>
+      </g>
+      <use xlink:href="#ic-volcano" x="891" y="80" width="86" height="58"/>
+      <use xlink:href="#ic-box" x="983" y="80" width="86" height="58"/>
+      <use xlink:href="#ic-surv" x="891" y="144" width="86" height="58"/>
+      <use xlink:href="#ic-line" x="983" y="144" width="86" height="58"/>
+      <g font-size="15" font-weight="700" fill="#191919">
+        <text x="895" y="95">A</text><text x="987" y="95">B</text>
+        <text x="895" y="159">C</text><text x="987" y="159">D</text>
+      </g>
+      <path d="M1080 141 H1098" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
+      <rect x="1104" y="126" width="48" height="30" rx="6" fill="#191919"/>
+      <text x="1128" y="147" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">SVG</text>
+    </g>
+  </g>
+
+  <!-- Arrows: sciVizModules into applications -->
+  <g stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)">
+    <path d="M400 286 V248"/><path d="M718 286 V248"/><path d="M1015 286 V248"/>
+  </g>
+
+  <!-- ===================================== Layer 3: sciVizModules ===================================== -->
+  <g id="layer-scivizmodules">
+    <rect x="16" y="288" width="1150" height="220" rx="14" fill="#ebf8f4" stroke="#5fcfb5" stroke-width="1.5"/>
+    <text x="32" y="332" font-size="24" font-weight="700" fill="#191919">sciVizModules</text>
+    <text x="32" y="362" font-size="22" fill="#5c5c5c">Bioconductor</text>
+    <text x="32" y="390" font-size="22" fill="#5c5c5c">41 modules</text>
+
+    <!-- Wrap a base module -->
+    <rect x="225" y="300" width="652" height="196" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="239" y="328" font-size="22" font-weight="700" fill="#191919">Wrap a base module</text>
+    <text x="478" y="328" font-size="19" fill="#5c5c5c" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace">defaults · hide.inputs · fig.fn</text>
+    <g fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5">
+      <rect x="239" y="342" width="108" height="84" rx="8"/>
+      <rect x="369" y="342" width="108" height="84" rx="8"/>
+      <rect x="499" y="342" width="108" height="84" rx="8"/>
+      <rect x="629" y="342" width="108" height="84" rx="8"/>
+      <rect x="759" y="342" width="108" height="84" rx="8"/>
+    </g>
+    <use xlink:href="#ic-volcano" x="239" y="342" width="108" height="84"/>
+    <use xlink:href="#ic-manhattan" x="369" y="342" width="108" height="84"/>
+    <use xlink:href="#ic-pca" x="499" y="342" width="108" height="84"/>
+    <use xlink:href="#ic-enrich" x="629" y="342" width="108" height="84"/>
+    <use xlink:href="#ic-deheat" x="759" y="342" width="108" height="84"/>
+    <g font-size="22" text-anchor="middle" fill="#191919">
+      <text x="293" y="454">Volcano</text><text x="423" y="454">Manhattan</text><text x="553" y="454">PCA biplot</text>
+      <text x="683" y="454">Enrichment</text><text x="813" y="454">DE heatmap</text>
+    </g>
+    <text x="239" y="484" font-size="19" fill="#5c5c5c">+ MA, GWAS QQ, CRISPR screen, dose–response, …</text>
+
+    <!-- Built on the shared helpers -->
+    <rect x="891" y="300" width="267" height="196" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="905" y="328" font-size="22" font-weight="700" fill="#191919">Built on helpers</text>
+    <g fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5">
+      <rect x="905" y="342" width="108" height="84" rx="8"/>
+      <rect x="1037" y="342" width="108" height="84" rx="8"/>
+    </g>
+    <use xlink:href="#ic-surv" x="905" y="342" width="108" height="84"/>
+    <use xlink:href="#ic-onco" x="1037" y="342" width="108" height="84"/>
+    <g font-size="22" text-anchor="middle" fill="#191919">
+      <text x="959" y="454">Survival</text><text x="1091" y="454">Oncoplot</text>
+    </g>
+    <text x="905" y="484" font-size="19" fill="#5c5c5c">+ forest, ROC, PK, …</text>
+  </g>
+
+  <!-- Arrows: base modules and helpers up into sciVizModules -->
+  <g fill="none" stroke="#7a7a7a" stroke-width="2.5">
+    <path d="M293 576 V530 M293 530 H553"/>
+  </g>
+  <g stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)">
+    <path d="M293 530 V512"/><path d="M423 530 V512"/><path d="M553 530 V512"/>
+    <path d="M683 576 V512"/><path d="M813 576 V512"/>
+    <path d="M1024 570 V512"/>
+  </g>
+
+  <!-- ===================================== Layer 2: VizModules ===================================== -->
+  <g id="layer-vizmodules">
+    <rect x="16" y="552" width="1150" height="234" rx="14" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.5"/>
+    <text x="32" y="596" font-size="24" font-weight="700" fill="#191919">VizModules</text>
+    <text x="32" y="626" font-size="22" fill="#5c5c5c">CRAN</text>
+    <text x="32" y="654" font-size="22" fill="#5c5c5c">16 modules</text>
+    <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="19" fill="#191919">
+      <rect x="32" y="672" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+      <rect x="32" y="706" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+      <rect x="32" y="740" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+      <text x="46" y="691">*InputsUI()</text>
+      <text x="46" y="725">*OutputUI()</text>
+      <text x="46" y="759">*Server()</text>
+    </g>
+
+    <!-- Base modules -->
+    <g fill="#ffffff" stroke="#84b9f3" stroke-width="1.5">
+      <rect x="239" y="576" width="108" height="84" rx="8"/>
+      <rect x="369" y="576" width="108" height="84" rx="8"/>
+      <rect x="499" y="576" width="108" height="84" rx="8"/>
+      <rect x="629" y="576" width="108" height="84" rx="8"/>
+      <rect x="759" y="576" width="108" height="84" rx="8"/>
+    </g>
+    <use xlink:href="#ic-scatter" x="239" y="576" width="108" height="84"/>
+    <use xlink:href="#ic-line" x="369" y="576" width="108" height="84"/>
+    <use xlink:href="#ic-box" x="499" y="576" width="108" height="84"/>
+    <use xlink:href="#ic-dot" x="629" y="576" width="108" height="84"/>
+    <use xlink:href="#ic-heatmap" x="759" y="576" width="108" height="84"/>
+    <g font-size="22" text-anchor="middle" fill="#191919">
+      <text x="293" y="688">Scatter</text><text x="423" y="688">Line</text><text x="553" y="688">Box + stats</text>
+      <text x="683" y="688">Dot plot</text><text x="813" y="688">Heatmap</text>
+    </g>
+    <text x="239" y="726" font-size="19" fill="#5c5c5c">+ 11 more: bar, area, density, histogram, pie, radar, …</text>
+
+    <!-- Shared helpers -->
+    <rect x="891" y="570" width="267" height="202" rx="10" fill="#ffffff" fill-opacity="0.6" stroke="#84b9f3" stroke-width="1.5"/>
+    <text x="905" y="598" font-size="22" font-weight="700" fill="#191919">Shared helpers</text>
+    <g fill="#ffffff" stroke="#84b9f3" stroke-width="1.2">
+      <rect x="905" y="612" width="116" height="30" rx="15"/><rect x="1029" y="612" width="116" height="30" rx="15"/>
+      <rect x="905" y="650" width="116" height="30" rx="15"/><rect x="1029" y="650" width="116" height="30" rx="15"/>
+      <rect x="905" y="688" width="116" height="30" rx="15"/><rect x="1029" y="688" width="116" height="30" rx="15"/>
+      <rect x="905" y="726" width="116" height="30" rx="15"/><rect x="1029" y="726" width="116" height="30" rx="15"/>
+    </g>
+    <g font-size="19" text-anchor="middle" fill="#191919">
+      <text x="963" y="634">statistics</text><text x="1087" y="634">colours</text>
+      <text x="963" y="672">legends</text><text x="1087" y="672">styling</text>
+      <text x="963" y="710">inputs</text><text x="1087" y="710">filtering</text>
+      <text x="963" y="748">caching</text><text x="1087" y="748">export</text>
+    </g>
+  </g>
+
+  <!-- Rail: VizModules modules also go straight into applications -->
+  <path d="M1166 669 H1184 V129 H1170" fill="none" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Arrow: libraries up into VizModules -->
+  <path d="M698 816 V790" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- ===================================== Layer 1: plotting libraries ===================================== -->
+  <g id="layer-libraries">
+    <rect x="16" y="818" width="1150" height="84" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
+    <text x="32" y="868" font-size="24" font-weight="700" fill="#191919">Built on</text>
+    <g fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2">
+      <rect x="291" y="840" width="88" height="40" rx="20"/>
+      <rect x="393" y="840" width="100" height="40" rx="20"/>
+      <rect x="507" y="840" width="112" height="40" rx="20"/>
+      <rect x="633" y="840" width="124" height="40" rx="20"/>
+      <rect x="771" y="840" width="124" height="40" rx="20"/>
+      <rect x="909" y="840" width="196" height="40" rx="20"/>
+    </g>
+    <g font-size="22" text-anchor="middle" fill="#191919">
+      <text x="335" y="867">shiny</text><text x="443" y="867">plotly</text><text x="563" y="867">ggplot2</text>
+      <text x="695" y="867">dittoViz</text><text x="833" y="867">plotthis</text><text x="1007" y="867">ComplexHeatmap</text>
+    </g>
+  </g>
+</svg>

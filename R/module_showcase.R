@@ -113,8 +113,7 @@
             inputs_ui = plotthis_BoxPlotInputsUI,
             output_ui = plotthis_BoxPlotOutputUI,
             server_fn = plotthis_BoxPlotServer,
-            # Brackets between neighbouring job levels only, rather than all six
-            # pairs, and the top performers picked out among the points.
+            # Brackets between neighbouring job levels only, and the top performers highlighted.
             defaults = list(
                 "x.data" = "job_level", "y.data" = "salary",
                 "add.points" = TRUE, "pt.alpha" = 0.35,
