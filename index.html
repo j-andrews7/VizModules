@@ -74,6 +74,10 @@
 <p>This package utilizes various viz packages (currently <a href="https://github.com/dtm2451/dittoViz" class="external-link">dittoViz</a>, <a href="https://github.com/pwwang/plotthis" class="external-link">plotthis</a>, and <a href="https://bioconductor.org/packages/ComplexHeatmap/" class="external-link">ComplexHeatmap</a> along with native plotting functions) to create interactivity-first Shiny modules for common plot types, designed to serve as building blocks for Shiny apps and as the basis for more complex/specialized modules.</p>
 <p>These modules contain all possible functionality for each plot with some additional parameters that make use of the interactive features of plotly, e.g. interactive text annotations, arbitrary shape annotations, multiple download formats, etc.</p>
 <p>The modules provide comprehensive plot control for app users, allowing for convenient aesthetic customizations and publication-quality images. They also provide developers a way to dramatically save time and reduce complexity of their plotting code or a flexible base to build more specialized Shiny modules upon.</p>
+<div class="float">
+<img src="reference/figures/vizmodules-ecosystem.svg" alt="VizModules and sciVizModules as layered building blocks"><div class="figcaption">VizModules and sciVizModules as layered building blocks</div>
+</div>
+<p><a href="https://github.com/j-andrews7/sciVizModules" class="external-link">sciVizModules</a> (to be submitted to Bioconductor) is built on these modules: it adds 41 domain-specific modules for omics, genomics, clinical, pharmacology, and structural data, each either wrapping a VizModules base module or built from the shared helpers. Its usage is identical to that of VizModules, though some modules have specific data format requirements.</p>
 <p><strong>This package is still in an experimental state undergoing active development. While each release should be stable and useable, breaking changes may occur frequently between versions until a major 1.0.0 release is made.</strong></p>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
