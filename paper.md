@@ -20,9 +20,9 @@ of code. Built on `dittoViz` \[@dittoViz\], `plotthis` \[@plotthis\],
 \[@ComplexHeatmap\], `VizModules` decouples plotting logic from data,
 accepts inputs ranging from in-memory data frames to uploaded CSV, TSV,
 and Excel files, and contains a multi-pane [“Figure
-Builder”](https://j-andrews7-vizmodules.share.connect.posit.cloud/) for
-free-form composition and vector (SVG) export of complete figures,
-itself a module that can be embedded in any application. The modules are
+Builder”](https://j-andrews7-vizmodules.share.connect.posit.cloud/)
+module for free-form composition and vector (SVG) export of complete
+figures that can be embedded in any application. The modules are
 designed as building blocks: the companion Bioconductor
 \[@Bioconductor\] package `sciVizModules` \[@sciVizModules\] extends
 them to provide 41 domain-specific scientific modules ().
