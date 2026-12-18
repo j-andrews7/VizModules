@@ -56,6 +56,9 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
         # Persist manual legend/annotation/colorbar repositioning across rebuilds.
         plot_source <- session$ns("pie")
         edit_store <- setup_manual_edits(input, session, plot_source)
+        # No controls for these: they are set by editing the plot (typing the title, dragging
+        # the legend) or with defaults.
+        edit_defaults <- .setup_edit_defaults(defaults, params, edit_store, legend = TRUE)
 
         slice_levels <- reactive({
             d <- data_reactive()
@@ -139,7 +142,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
             # Title
             updateSliderInput(session, "title.x", value = get_default(defaults, "title.x", 0.5, is.numeric))
             updateNumericInput(session, "title.font.size",
-                value = get_default(defaults, "title.font.size", 28, is.numeric))
+                value = get_default(defaults, "title.font.size", 26, is.numeric))
             update_viz_select(session, "title.font.family",
                 selected = get_default(defaults, "title.font.family", "Arial"))
             updateColourInput(session, "title.font.color",
@@ -183,6 +186,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
         # Reactive expression to generate the plot (used by both output and download)
         generate_piePlot <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
+            from_edits <- edit_defaults(isolate_fn)
 
             d <- data_reactive()
 
@@ -222,6 +226,9 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
                 legend.font.family = isolate_fn(input$legend.font.family),
                 legend.font.size = isolate_fn(input$legend.font.size),
                 legend.font.color = isolate_fn(input$legend.font.color),
+                title.text = from_edits$title.text,
+                legend.x = from_edits$legend.x,
+                legend.y = from_edits$legend.y,
                 title.font.family = isolate_fn(input$title.font.family),
                 title.font.size = isolate_fn(input$title.font.size),
                 title.font.color = isolate_fn(input$title.font.color),

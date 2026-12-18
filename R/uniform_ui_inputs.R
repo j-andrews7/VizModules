@@ -278,6 +278,32 @@ uniform_lines_inputs_ui <- function(ns, defaults = NULL, include.fit.lines = FAL
 )
 
 
+#' Default tick label size or color for one axis
+#'
+#' The Axes tab sets each axis's tick label size and color separately
+#' (`axis.tickfont.size.x`, `axis.tickfont.color.y`, ...). A `defaults` entry
+#' for the shared key (`axis.tickfont.size`, `axis.tickfont.color`) still sets
+#' both axes, and the per-axis key takes precedence over it.
+#'
+#' @param defaults A named list of default values.
+#' @param prop `"size"` or `"color"`.
+#' @param side `"x"` or `"y"`.
+#'
+#' @return The default for that axis.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_tick_default
+.tick_default <- function(defaults, prop = c("size", "color"), side = c("x", "y")) {
+    prop <- match.arg(prop)
+    side <- match.arg(side)
+    fallback <- if (prop == "size") 12 else "black"
+    validator <- if (prop == "size") is.numeric else function(x) is.character(x) && nz_value(x)
+    shared <- get_default(defaults, paste0("axis.tickfont.", prop), fallback, validator)
+    get_default(defaults, paste0("axis.tickfont.", prop, ".", side), shared, validator)
+}
+
+
 #' Generate uniform Axes input UI
 #'
 #' Creates a standardized tagList of axis-related inputs for use across plot modules.
@@ -295,6 +321,11 @@ uniform_lines_inputs_ui <- function(ns, defaults = NULL, include.fit.lines = FAL
 #' @return A `tagList` containing the axis input UI elements.
 #'
 #' @details
+#' Tick labels take a size and color for each axis (`axis.tickfont.size.x`,
+#' `axis.tickfont.size.y`, `axis.tickfont.color.x`, `axis.tickfont.color.y`) and
+#' one font (`axis.tickfont.family`). A `defaults` entry for `axis.tickfont.size`
+#' or `axis.tickfont.color` sets both axes.
+#'
 #' Alongside the fonts, lines, gridlines, and ticks, the inputs include
 #' `axis.scientific`, which writes numeric tick labels in scientific notation
 #' (off by default, so they never switch to it on their own; see
@@ -403,13 +434,21 @@ uniform_axes_inputs_ui <- function(ns, defaults = NULL, include.rotate = FALSE, 
             min = 0,
             step = 0.1
         ),
-        numericInput(ns("axis.tickfont.size"), "Tick Label Size",
-            value = get_default(defaults, "axis.tickfont.size", 12, is.numeric),
+        numericInput(ns("axis.tickfont.size.x"), "X Tick Label Size",
+            value = .tick_default(defaults, "size", "x"),
             min = 1,
             step = 1
         ),
-        colourInput(ns("axis.tickfont.color"), "Tick Label Color",
-            value = get_default(defaults, "axis.tickfont.color", "black")
+        numericInput(ns("axis.tickfont.size.y"), "Y Tick Label Size",
+            value = .tick_default(defaults, "size", "y"),
+            min = 1,
+            step = 1
+        ),
+        colourInput(ns("axis.tickfont.color.x"), "X Tick Label Color",
+            value = .tick_default(defaults, "color", "x")
+        ),
+        colourInput(ns("axis.tickfont.color.y"), "Y Tick Label Color",
+            value = .tick_default(defaults, "color", "y")
         ),
         viz_select_input(ns("axis.tickfont.family"), "Tick Label Font",
             choices = font_choices,
@@ -677,6 +716,11 @@ uniform_stats_inputs_ui <- function(ns, defaults = NULL) {
 #' controls live in each module's "Facet" tab via
 #' `uniform_subplot_spacing_inputs_ui()`.)
 #'
+#' The margins (40 pixels at the top, 30 on the other sides, by default) are
+#' minimums: [apply_render_margins()] widens one that is too narrow to show what
+#' is drawn beyond the plot area there, such as the plot title, an axis title
+#' beside its tick labels, or a size legend.
+#'
 #' @param ns A namespace function, typically created by `NS(id)`.
 #' @param defaults A named list of default values for the inputs.
 #' @param include.shapes Logical; whether to include the controls styling shapes
@@ -710,34 +754,34 @@ uniform_plotly_inputs_ui <- function(ns, defaults = NULL, include.shapes = TRUE)
         ),
         tipify(
             numericInput(ns("margin.t"), "Margin Top",
-                value = get_default(defaults, "margin.t", 70, is.numeric),
+                value = get_default(defaults, "margin.t", 40, is.numeric),
                 min = 0, step = 5
             ),
-            "Top margin of the plot in pixels",
+            "Minimum top margin of the plot in pixels; it grows to fit the plot title",
             placement = "top", options = tip_opts
         ),
         tipify(
             numericInput(ns("margin.b"), "Margin Bottom",
-                value = get_default(defaults, "margin.b", 70, is.numeric),
+                value = get_default(defaults, "margin.b", 30, is.numeric),
                 min = 0, step = 5
             ),
-            "Bottom margin of the plot in pixels",
+            "Minimum bottom margin of the plot in pixels; it grows to fit the X axis title and tick labels",
             placement = "top", options = tip_opts
         ),
         tipify(
             numericInput(ns("margin.l"), "Margin Left",
-                value = get_default(defaults, "margin.l", 70, is.numeric),
+                value = get_default(defaults, "margin.l", 30, is.numeric),
                 min = 0, step = 5
             ),
-            "Left margin of the plot in pixels",
+            "Minimum left margin of the plot in pixels; it grows to fit the Y axis title and tick labels",
             placement = "top", options = tip_opts
         ),
         tipify(
             numericInput(ns("margin.r"), "Margin Right",
-                value = get_default(defaults, "margin.r", 90, is.numeric),
+                value = get_default(defaults, "margin.r", 30, is.numeric),
                 min = 0, step = 5
             ),
-            "Right margin of the plot in pixels",
+            "Minimum right margin of the plot in pixels; it grows to fit the size legend",
             placement = "top", options = tip_opts
         )
     )
@@ -884,7 +928,8 @@ subplot_spacing_defaults <- function(defaults) {
 #' - `legend.title.size` - Font size of the legend title (UI: "Legend Title Size", default: 14)
 #' - `legend.text.size` - Font size of the legend entry labels (UI: "Legend Text Size", default: 12)
 #'
-#' Apply them to a figure with [apply_legend_inputs()] and restore them with [reset_legend_inputs()].
+#' Apply them to a figure with [apply_legend_inputs()], which also packs the legend's entries
+#' with no gap between them, and restore them with [reset_legend_inputs()].
 #'
 #' @param ns A namespace function, typically created by `NS(id)`.
 #' @param defaults A named list of default values for the inputs.

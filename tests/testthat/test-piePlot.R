@@ -62,3 +62,25 @@ test_that("piePlot handles legend positioning", {
     expect_equal(built$x$layout$legend$x, 1.0)
     expect_equal(built$x$layout$legend$y, 0.5)
 })
+
+test_that("piePlotServer draws the title and legend position set in defaults", {
+    df <- data.frame(category = c("A", "B"), count = c(10, 20))
+    shiny::testServer(
+        piePlotServer,
+        args = list(
+            data = shiny::reactive(df),
+            defaults = list(title.text = "Counts", legend.x = 1.02, legend.y = 0.5)
+        ),
+        {
+            session$setInputs(auto.update = TRUE, labels = "category", values = "count")
+            layout <- plotly::plotly_build(generate_piePlot())$x$layout
+            expect_identical(layout$title$text, "Counts")
+            expect_equal(c(layout$legend$x, layout$legend$y), c(1.02, 0.5))
+        }
+    )
+})
+
+test_that("piePlotInputsUI starts Title Size at 26", {
+    html <- as.character(piePlotInputsUI("pie", data.frame(category = "A", count = 1)))
+    expect_match(html, 'id="pie-title\\.font\\.size"[^>]*value="26"')
+})

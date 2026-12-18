@@ -360,6 +360,25 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 }
 
 
+#' The edit key of an annotation's group
+#'
+#' Annotations drawn as one element (the parts of a size legend, see
+#' [add_size_legend()]) carry the same `annotationGroup` and share one anchor, so
+#' a drag of any part is recorded, and re-applied, as a move of the group.
+#'
+#' @param ann A single annotation list from `fig$x$layout$annotations`.
+#'
+#' @return `"group:<annotationGroup>"`, or `NULL` for an annotation in no group.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_annotation_group_key
+.annotation_group_key <- function(ann) {
+    g <- ann$annotationGroup
+    if (is.character(g) && length(g) == 1 && !is.na(g) && nzchar(g)) paste0("group:", g)
+}
+
+
 #' Build occurrence-disambiguated keys for a list of annotations
 #'
 #' Several annotations can share the same text (e.g. point labels for repeated
@@ -402,12 +421,13 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #'
 #' Reads a `plotly_relayout` event payload and records user-driven
 #' repositioning/edits of the legend and annotations (including draggable axis
-#' titles) into a persistent list. Annotation entries are keyed via
-#' [.annotation_edit_key()] so they survive index shifts on rebuild.
-#' Range/zoom and autosize keys are ignored so panning does not pin the axes.
+#' titles), and the text of a main title typed into the plot, into a persistent
+#' list. Annotation entries are keyed via [.annotation_edit_key()] so they
+#' survive index shifts on rebuild. Range/zoom and autosize keys are ignored so
+#' panning does not pin the axes.
 #'
-#' @param edits A list with components `legend` and `annotations`
-#'   (typically `reactiveValuesToList()` of the module's edit store).
+#' @param edits A list with components `legend`, `annotations`, `colorbar`, and
+#'   `title` (typically `reactiveValuesToList()` of the module's edit store).
 #' @param relayout The named list returned by `event_data("plotly_relayout")`.
 #' @param fig The most recently rendered plotly figure, used to map annotation
 #'   indices in the event to stable keys.
@@ -442,6 +462,12 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
         }
     }
 
+    # A main title typed into the plot.
+    title <- relayout[["title.text"]] %||% if (is.character(relayout[["title"]])) relayout[["title"]]
+    if (is.character(title) && length(title) == 1) {
+        edits$title <- title
+    }
+
     # Continuous-colour legends are colorbars, whose drag emits keys containing
     # ".colorbar.x"/".colorbar.y" (per-trace or via coloraxis). 
     cb_keys <- grep("colorbar\\.(x|y)$", keys, value = TRUE)
@@ -470,6 +496,14 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 
         if (is.null(anns) || idx > length(anns)) next
 
+        # The parts of a grouped annotation (a size legend) share one anchor and
+        # move together, so a drag of any of them moves the group.
+        group <- .annotation_group_key(anns[[idx]])
+        if (!is.null(group) && prop %in% c("x", "y")) {
+            edits$annotations[[group]][[prop]] <- relayout[[k]]
+            next
+        }
+
         ann_key <- edit_keys[idx]
         if (is.na(ann_key)) next
 
@@ -478,6 +512,15 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
         }
 
         edits$annotations[[ann_key]][[prop]] <- relayout[[k]]
+
+        # An axis title is drawn a pixel shift away from its x/y (see
+        # .place_titles()), and the dropped x/y leave that shift out. Keep the
+        # shift it was dropped with, so the title stays where it was dropped when
+        # a later restyle changes the shift.
+        if (startsWith(ann_key, "axis:") && prop %in% c("x", "y")) {
+            shift <- paste0(prop, "shift")
+            edits$annotations[[ann_key]][[shift]] <- anns[[idx]][[shift]] %||% 0
+        }
     }
 
     edits
@@ -486,13 +529,14 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 
 #' Re-apply captured manual edits onto a freshly built plotly figure
 #'
-#' Merges legend position and annotation position/text edits (captured by
-#' [.capture_manual_edits()]) into a rebuilt figure so manual layout
-#' tweaks persist across re-renders. Annotations are matched by stable key, so
-#' edits are preserved even if their order changed.
+#' Merges legend position, colorbar position, annotation position/text, and
+#' main title text edits (captured by [.capture_manual_edits()]) into a rebuilt
+#' figure so manual layout tweaks persist across re-renders. Annotations are
+#' matched by stable key, so edits are preserved even if their order changed.
 #'
 #' @param fig A plotly figure object.
-#' @param edits A list with components `legend` and `annotations`.
+#' @param edits A list with components `legend`, `annotations`, `colorbar`, and
+#'   `title`.
 #' @param regen_keys Character vector of annotation keys (e.g. `"axis:y"`) whose
 #'   `text` is regenerated from scratch on every rebuild and must therefore not
 #'   be overwritten by a captured edit. Used for axis titles carrying an active
@@ -515,6 +559,17 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
         for (k in names(edits$legend)) {
             fig$x$layout$legend[[k]] <- edits$legend[[k]]
         }
+    }
+
+    # A main title typed into the plot, unless the figure offers no title to edit
+    # (a faceted one); it comes back when the figure offers one again.
+    if (!is.null(edits$title) && !isFALSE(fig$x$config$edits$titleText)) {
+        title <- fig$x$layout$title
+        if (!is.list(title)) {
+            title <- if (is.null(title)) list() else list(text = title)
+        }
+        title$text <- edits$title
+        fig$x$layout$title <- title
     }
 
     # Restore a dragged colorbar onto whichever trace/coloraxis carries one.
@@ -541,6 +596,12 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
         edit_keys <- .annotation_edit_keys(anns)
 
         for (i in seq_along(anns)) {
+            group <- .annotation_group_key(anns[[i]])
+            if (!is.null(group)) {
+                for (prop in intersect(names(edits$annotations[[group]]), c("x", "y"))) {
+                    anns[[i]][[prop]] <- edits$annotations[[group]][[prop]]
+                }
+            }
             ann_key <- edit_keys[i]
             if (is.na(ann_key)) next
             e <- edits$annotations[[ann_key]]
@@ -714,12 +775,111 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 }
 
 
+#' Drag grouped annotations as one
+#'
+#' plotly drags each annotation on its own. The parts of a size legend (see
+#' [add_size_legend()]) share an `annotationGroup` and one anchor, offset from it
+#' in pixels, so this attaches an `onRender` listener that moves them as one:
+#'
+#' * while one part is dragged (plotly moves only that one), the rest of its
+#'   group are drawn shifted by the pointer's travel, so the whole legend follows
+#'   it; and
+#' * when it is dropped, the rest are moved to its new anchor.
+#'
+#' That relayout reaches the server too, where [.capture_manual_edits()] records
+#' it as a move of the group.
+#'
+#' The pointer listeners are attached once per plot, since they read the
+#' plot's current annotations; plotly's `plotly_relayout` listeners are cleared
+#' before each render (see [.update_in_place()]), so that one is attached on
+#' every render.
+#'
+#' @param fig A plotly figure object.
+#'
+#' @return The figure with the listener attached.
+#'
+#' @importFrom htmlwidgets onRender JS
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_add_group_drag_listener
+.add_group_drag_listener <- function(fig) {
+    if (is.null(fig)) {
+        return(fig)
+    }
+
+    js <- r"---(function(el){
+    if (!el.__vizmodulesGroupDrag) {
+        el.__vizmodulesGroupDrag = true;
+        var live = null;
+        var restore = function(drag){
+            drag.others.forEach(function(o){
+                if (o.base) o.node.setAttribute('transform', o.base); else o.node.removeAttribute('transform');
+            });
+        };
+        el.addEventListener('pointerdown', function(e){
+            live = null;
+            if (e.button !== 0 || !e.target || !e.target.closest) return;
+            var g = e.target.closest('g.annotation');
+            var anns = (el.layout && el.layout.annotations) || [];
+            var i = g && el.contains(g) ? +g.getAttribute('data-index') : -1;
+            var group = anns[i] && anns[i].annotationGroup;
+            if (!group) return;
+            var others = [];
+            anns.forEach(function(a, j){
+                if (j === i || a.annotationGroup !== group) return;
+                var node = el.querySelector('g.annotation[data-index="' + j + '"]');
+                if (node) others.push({node: node, base: node.getAttribute('transform')});
+            });
+            live = {x: e.clientX, y: e.clientY, others: others};
+        }, true);
+        window.addEventListener('pointermove', function(e){
+            if (!live) return;
+            var shift = 'translate(' + (e.clientX - live.x) + ',' + (e.clientY - live.y) + ')';
+            live.others.forEach(function(o){
+                o.node.setAttribute('transform', o.base ? shift + ' ' + o.base : shift);
+            });
+        }, true);
+        // Undone after the drop's relayouts have redrawn the group (or at once
+        // in effect, if the press was a click), so the parts do not jump back.
+        window.addEventListener('pointerup', function(){
+            if (!live) return;
+            var drag = live;
+            live = null;
+            setTimeout(function(){ restore(drag); }, 0);
+        }, true);
+    }
+    el.on('plotly_relayout', function(d){
+        if (el.__vizmodulesGroupMove || !d || !window.Plotly) return;
+        var anns = (el.layout && el.layout.annotations) || [];
+        var update = {}, moved = false;
+        Object.keys(d).forEach(function(k){
+            var m = /^annotations\[(\d+)\]\.(x|y)$/.exec(k);
+            var group = m && anns[+m[1]] && anns[+m[1]].annotationGroup;
+            if (!group) return;
+            anns.forEach(function(a, j){
+                if (a.annotationGroup === group) {
+                    update['annotations[' + j + '].' + m[2]] = d[k];
+                    moved = true;
+                }
+            });
+        });
+        if (!moved) return;
+        el.__vizmodulesGroupMove = true;
+        var done = function(){ el.__vizmodulesGroupMove = false; };
+        Plotly.relayout(el, update).then(done, done);
+    });
+})---"
+
+    htmlwidgets::onRender(fig, htmlwidgets::JS(js))
+}
+
+
 #' Set up persistent manual plot layout edits across re-renders
 #'
 #' VizModules plots are fully rebuilt on every input change, which would normally
 #' discard any layout tweaks a user made by hand: dragging the legend, moving or
-#' editing annotations, repositioning the (draggable) axis titles, or sliding a
-#' continuous-colour legend (colorbar). `setup_manual_edits()` together with
+#' editing annotations, repositioning the (draggable) axis titles, sliding a
+#' continuous-colour legend (colorbar), or typing a title. `setup_manual_edits()` together with
 #' its companion [finalize_manual_edits()] add this persistence to a
 #' plotting module with two short lines of wiring, so manually repositioned
 #' elements survive subsequent rebuilds.
@@ -728,7 +888,7 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 #' [shiny::moduleServer()] body, so the observers it registers belong
 #' to the module's reactive domain. It creates a reactive store and registers the
 #' observers that capture `plotly_relayout` events (legend, annotation, and
-#' axis-title drags) plus the JavaScript-forwarded colorbar drag. Then, inside
+#' axis-title drags, and title edits) plus the JavaScript-forwarded colorbar drag. Then, inside
 #' your [plotly::renderPlotly()], pass the freshly built figure through
 #' [finalize_manual_edits()] before returning it.
 #'
@@ -744,7 +904,7 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 #'   with components:
 #'   \describe{
 #'     \item{`edits`}{A [shiny::reactiveValues()] holding the
-#'       captured `legend`, `annotations`, and `colorbar` edits.}
+#'       captured `legend`, `annotations`, `colorbar`, and `title` edits.}
 #'     \item{`rendered_fig`}{A [shiny::reactiveVal()] holding the
 #'       most recently rendered figure, used to map relayout annotation indices to
 #'       stable, rebuild-proof keys.}
@@ -784,7 +944,7 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 #' edit_store <- setup_manual_edits(input, session, plot_source)
 #' }
 setup_manual_edits <- function(input, session, plot_source) {
-    edits <- reactiveValues(legend = NULL, annotations = list(), colorbar = NULL)
+    edits <- reactiveValues(legend = NULL, annotations = list(), colorbar = NULL, title = NULL)
     rendered_fig <- reactiveVal(NULL)
 
     observeEvent(event_data("plotly_relayout", source = plot_source), {
@@ -794,6 +954,8 @@ setup_manual_edits <- function(input, session, plot_source) {
         edits$annotations <- new$annotations
         # A coloraxis colorbar drag arrives here rather than through the JS listener.
         edits$colorbar <- new$colorbar
+        # Read in the render, which a new title redraws (see finalize_manual_edits()).
+        edits$title <- new$title
     })
 
     # Colorbars live on a trace marker, so their drag arrives via JS (see
@@ -819,6 +981,84 @@ setup_manual_edits <- function(input, session, plot_source) {
 }
 
 
+#' A `defaults` entry for a parameter set by editing the plot
+#'
+#' For parameters a module has no control for, set by editing the plot (typing
+#' a title, dragging the legend) or with `defaults`, such as `title.text` and
+#' `legend.x`. A reactive default reaches the plot through the store
+#' [setup_reactive_defaults()] makes, so the plot follows it, and a change to it
+#' discards the matching edit, as a reactive default's change replaces a value
+#' typed into a control.
+#'
+#' Call it once per parameter in the module server, after
+#' [setup_reactive_defaults()] and [setup_manual_edits()].
+#'
+#' @param defaults The module's `defaults` list.
+#' @param params The value of [setup_reactive_defaults()].
+#' @param store The edit store from [setup_manual_edits()].
+#' @param key The `defaults` entry.
+#' @param edit The entry of `store$edits` a change to a reactive default discards
+#'   (`"title"` or `"legend"`).
+#' @param fallback The value used when the default is missing or fails `validator`.
+#' @param validator A function of the value, returning `TRUE` when it is usable.
+#'
+#' @return A function of the plot reactive's `isolate_fn` (from
+#'   [setup_auto_update_logic()]), returning the value.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_setup_edit_default
+.setup_edit_default <- function(defaults, params, store, key, edit, fallback, validator) {
+    is_reactive <- !is.null(params) && params$has(key)
+    if (is_reactive) {
+        # Ahead of the render, so it draws the new default rather than the edit.
+        observeEvent(params$get(key),
+            {
+                store$edits[[edit]] <- NULL
+            },
+            ignoreInit = TRUE, priority = 1000
+        )
+    }
+
+    function(isolate_fn) {
+        value <- if (is_reactive) isolate_fn(params$get(key)) else get_default(defaults, key, fallback)
+        if (isTRUE(validator(value))) value else fallback
+    }
+}
+
+
+#' Main title and legend position from a module's `defaults`
+#'
+#' [.setup_edit_default()] for `title.text` and, when `legend` is `TRUE`,
+#' `legend.x` and `legend.y`.
+#'
+#' @inheritParams .setup_edit_default
+#' @param legend Whether the module also takes `legend.x` and `legend.y`.
+#' @param legend.x,legend.y The legend position used when no default is set.
+#'
+#' @return A function of the plot reactive's `isolate_fn`, returning a list of
+#'   `title.text` and, when `legend` is `TRUE`, `legend.x` and `legend.y`, to
+#'   pass to the plot function.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_setup_edit_defaults
+.setup_edit_defaults <- function(defaults, params, store, legend = FALSE, legend.x = 0.5, legend.y = -0.1) {
+    is_string <- function(x) is.character(x) && nz_value(x)
+    is_number <- function(x) is.numeric(x) && .has_value(x)
+
+    getters <- list(title.text = .setup_edit_default(defaults, params, store, "title.text", "title", "", is_string))
+    if (legend) {
+        getters$legend.x <- .setup_edit_default(defaults, params, store, "legend.x", "legend", legend.x, is_number)
+        getters$legend.y <- .setup_edit_default(defaults, params, store, "legend.y", "legend", legend.y, is_number)
+    }
+
+    function(isolate_fn) {
+        lapply(getters, function(get) get(isolate_fn))
+    }
+}
+
+
 #' Render persistent manual plot layout edits across re-renders
 #'
 #' Render-step companion to [setup_manual_edits()]. Call this inside
@@ -830,10 +1070,12 @@ setup_manual_edits <- function(input, session, plot_source) {
 #' 1. tags the figure with the module's plotly event `source` so its
 #'   `plotly_relayout` events are captured by `setup_manual_edits()`;
 #' 2. restores any manually repositioned legend, annotations, axis titles,
-#'   and colorbar captured so far;
+#'   and colorbar captured so far, and the text of a title typed into the plot,
+#'   widening the top margin to fit that title (a new title redraws the figure);
 #' 3. records the figure so future relayout events can be matched to stable
 #'   annotation keys (surviving re-ordering on rebuild);
-#' 4. attaches the JavaScript listener that forwards colorbar drags;
+#' 4. attaches the JavaScript listeners that forward colorbar drags and move a
+#'   dragged size legend (see [add_size_legend()]) as one piece;
 #' 5. has the figure re-rendered in place: `layout.transition = TRUE` makes the
 #'   plotly widget update its graph with `Plotly.react()` instead of purging and
 #'   recreating it, which is faster and keeps the user's zoom and toggled legend
@@ -886,19 +1128,88 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
         return(fig)
     }
 
+    in_render <- !is.null(getCurrentOutputInfo(session)) && is.environment(store$sent)
+    # The one edit read reactively: a title typed into the plot redraws it, so the
+    # top margin is widened to fit the title (plotly's title automargin would, in
+    # the browser, but leaves the traces behind when the plot has a colorbar).
+    if (in_render) {
+        store$edits$title
+    }
+
     fig$x$source <- plot_source
     fig <- .reapply_manual_edits(fig, isolate(reactiveValuesToList(store$edits)), regen_keys)
+    fig <- .fit_title_margin(fig)
     fig <- .update_in_place(fig)
     fig <- .add_colorbar_listener(fig, session$ns("colorbar.move"))
-    in_render <- !is.null(getCurrentOutputInfo(session)) && is.environment(store$sent)
+    fig <- .add_group_drag_listener(fig)
     if (in_render) {
         # Built here so the layout compared and sent is the one the widget would
         # draw; renderPlotly() builds it again anyway, so its own hook can go.
         fig <- .ensure_built(fig)
-        fig$preRenderHook <- NULL
+        fig$preRenderHook <- .keep_margin_hook(fig$x$layout$margin)
     }
     store$rendered_fig(fig)
     if (in_render) .send_layout_only(fig, store, session) else fig
+}
+
+
+#' Widen a figure's top margin to fit its main title
+#'
+#' A title anchored just above the plot area (`yref = "paper"`, `yanchor =
+#' "bottom"`, as [apply_title_layout()] and `.title_above_plot()` place it) is
+#' raised `pad.b` pixels, over anything drawn there, so it needs that plus its
+#' own height above the plot area. A title typed into the plot is only known
+#' once the margins are set, so this is applied after it is restored.
+#'
+#' @param fig A plotly figure with its margins written into `fig$x$layout`.
+#'
+#' @return The figure, its top margin widened if the title needs more.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_fit_title_margin
+.fit_title_margin <- function(fig) {
+    title <- fig$x$layout$title
+    top <- suppressWarnings(as.numeric(fig$x$layout$margin$t)[1])
+    anchored <- is.list(title) && identical(title$yref, "paper") && identical(title$yanchor, "bottom")
+    if (!anchored || !nz_value(title$text) || !length(top) || !is.finite(top)) {
+        return(fig)
+    }
+    pad <- function(side) {
+        value <- suppressWarnings(as.numeric(title$pad[[side]])[1])
+        if (length(value) && is.finite(value)) value else 0
+    }
+    needed <- ceiling(pad("b") + pad("t") + .text_height_px(title$text, title$font$size) + 4)
+    if (needed > top) {
+        fig$x$layout$margin$t <- needed
+    }
+    fig
+}
+
+
+#' Keep a figure's margins through renderPlotly()'s build
+#'
+#' [plotly::renderPlotly()] builds the figure it is given once more, and plotly's
+#' build removes the top margin of a figure drawn only with `parcoords` traces,
+#' leaving plotly's 100 pixel default. htmlwidgets runs a widget's
+#' `preRenderHook` after that build, so this one puts the margins back.
+#'
+#' @param margin The figure's `layout.margin`, as built.
+#'
+#' @return A function of the widget, returning it with `margin` as its margins,
+#'   or unchanged when `margin` is `NULL`.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_keep_margin_hook
+.keep_margin_hook <- function(margin) {
+    force(margin)
+    function(widget) {
+        if (!is.null(margin)) {
+            widget$x$layout$margin <- margin
+        }
+        widget
+    }
 }
 
 
@@ -950,7 +1261,8 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
     sent <- store$sent
     id <- getCurrentOutputInfo(session)$name
     rest <- fig
-    rest$x[c("layout", "layoutAttrs", "visdat", "cur_data", "attrs")] <- NULL
+    # The room the titles need only feeds the layout's margins.
+    rest$x[c("layout", "layoutAttrs", "visdat", "cur_data", "attrs", ".vizmodules_room")] <- NULL
     rest$preRenderHook <- NULL
     layout <- fig$x$layout
     # A figure with no uirevision of its own (one not drawn through
@@ -1067,7 +1379,8 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
 #' Discard every captured manual layout edit
 #'
 #' Used by module Reset buttons, so a dragged legend, annotation, axis title or
-#' colorbar goes back to where the rebuilt figure puts it. The store's fields are
+#' colorbar goes back to where the rebuilt figure puts it, and a typed title is
+#' cleared. The store's fields are
 #' reactive values, so they are cleared in place; reassigning the list returned
 #' by [setup_manual_edits()] would only change a local copy.
 #'
@@ -1090,6 +1403,7 @@ reset_manual_edits <- function(store) {
     edits$legend <- NULL
     edits$annotations <- list()
     edits$colorbar <- NULL
+    edits$title <- NULL
     invisible(NULL)
 }
 

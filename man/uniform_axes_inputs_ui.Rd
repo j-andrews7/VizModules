@@ -34,6 +34,11 @@ A \code{tagList} containing the axis input UI elements.
 Creates a standardized tagList of axis-related inputs for use across plot modules.
 }
 \details{
+Tick labels take a size and color for each axis (\code{axis.tickfont.size.x},
+\code{axis.tickfont.size.y}, \code{axis.tickfont.color.x}, \code{axis.tickfont.color.y}) and
+one font (\code{axis.tickfont.family}). A \code{defaults} entry for \code{axis.tickfont.size}
+or \code{axis.tickfont.color} sets both axes.
+
 Alongside the fonts, lines, gridlines, and ticks, the inputs include
 \code{axis.scientific}, which writes numeric tick labels in scientific notation
 (off by default, so they never switch to it on their own; see

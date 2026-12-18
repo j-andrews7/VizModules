@@ -9,7 +9,7 @@ apply_uniform_styling(
   input,
   isolate_fn = isolate,
   facet.by = NULL,
-  title_y = 0.95,
+  title_y = NULL,
   include.modebar.buttons = TRUE,
   fig.fn = NULL,
   ggplot.axis.styling = TRUE,
@@ -31,7 +31,9 @@ input read goes through.}
 shared axis titles drawn as annotations, which are styled to match, and no
 main title (see \code{\link[=add_plot_config]{add_plot_config()}}).}
 
-\item{title_y}{Vertical position of the main title, in paper coordinates.}
+\item{title_y}{Passed to \code{\link[=apply_title_layout]{apply_title_layout()}}: \code{NULL} (the default) puts the
+main title just above the plot area; a number puts its top at that fraction
+of the figure's height instead.}
 
 \item{include.modebar.buttons}{Passed to \code{\link[=add_plot_config]{add_plot_config()}}.}
 

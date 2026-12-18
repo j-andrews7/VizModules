@@ -48,10 +48,12 @@ It performs six jobs:
 \item tags the figure with the module's plotly event \code{source} so its
 \code{plotly_relayout} events are captured by \code{setup_manual_edits()};
 \item restores any manually repositioned legend, annotations, axis titles,
-and colorbar captured so far;
+and colorbar captured so far, and the text of a title typed into the plot,
+widening the top margin to fit that title (a new title redraws the figure);
 \item records the figure so future relayout events can be matched to stable
 annotation keys (surviving re-ordering on rebuild);
-\item attaches the JavaScript listener that forwards colorbar drags;
+\item attaches the JavaScript listeners that forward colorbar drags and move a
+dragged size legend (see \code{\link[=add_size_legend]{add_size_legend()}}) as one piece;
 \item has the figure re-rendered in place: \code{layout.transition = TRUE} makes the
 plotly widget update its graph with \code{Plotly.react()} instead of purging and
 recreating it, which is faster and keeps the user's zoom and toggled legend

@@ -9,7 +9,9 @@ toggle_input_cell(session, ids, show)
 \arguments{
 \item{session}{The module \code{session} object (provides \code{session$ns}).}
 
-\item{ids}{Character vector of un-namespaced input IDs to toggle.}
+\item{ids}{Character vector of un-namespaced input IDs to toggle. The ids of
+inputs since split in two toggle both (\code{axis.tickfont.size} and
+\code{axis.tickfont.color}, now one per axis).}
 
 \item{show}{Logical; \code{TRUE} to show the cell, \code{FALSE} to hide it.}
 }

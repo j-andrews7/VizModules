@@ -24,6 +24,10 @@ linePlot(
   axis.linewidth = 0.5,
   axis.tickfont.size = 12,
   axis.tickfont.color = "black",
+  axis.tickfont.size.x = axis.tickfont.size,
+  axis.tickfont.size.y = axis.tickfont.size,
+  axis.tickfont.color.x = axis.tickfont.color,
+  axis.tickfont.color.y = axis.tickfont.color,
   axis.tickfont.family = "Arial",
   axis.tickangle.x = 0,
   axis.tickangle.y = 0,
@@ -118,6 +122,12 @@ May be a single value (applied to both directions) or a length-2 vector
 \item{axis.tickfont.size}{Numeric, font size for axis tick labels. Default: 12.}
 
 \item{axis.tickfont.color}{Character, hex color for axis tick labels. Default: "black".}
+
+\item{axis.tickfont.size.x, axis.tickfont.size.y}{Numeric, font size for the x- or y-axis tick
+labels. Default: \code{axis.tickfont.size}.}
+
+\item{axis.tickfont.color.x, axis.tickfont.color.y}{Character, color for the x- or y-axis tick
+labels. Default: \code{axis.tickfont.color}.}
 
 \item{axis.tickfont.family}{Character, font family for axis tick labels. Default: "Arial".}
 

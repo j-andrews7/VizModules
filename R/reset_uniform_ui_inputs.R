@@ -42,8 +42,10 @@ reset_axes_inputs <- function(session, defaults = NULL) {
     updateColourInput(session, "grid.color", value = get_default(defaults, "grid.color", "#CCCCCC"))
     updateColourInput(session, "axis.linecolor", value = get_default(defaults, "axis.linecolor", "black"))
     updateNumericInput(session, "axis.linewidth", value = get_default(defaults, "axis.linewidth", 0.5, is.numeric))
-    updateNumericInput(session, "axis.tickfont.size", value = get_default(defaults, "axis.tickfont.size", 12, is.numeric))
-    updateColourInput(session, "axis.tickfont.color", value = get_default(defaults, "axis.tickfont.color", "black"))
+    for (side in c("x", "y")) {
+        updateNumericInput(session, paste0("axis.tickfont.size.", side), value = .tick_default(defaults, "size", side))
+        updateColourInput(session, paste0("axis.tickfont.color.", side), value = .tick_default(defaults, "color", side))
+    }
     update_viz_select(session, "axis.tickfont.family", selected = get_default(defaults, "axis.tickfont.family", "Arial"))
     updateNumericInput(session, "axis.tickangle.x", value = get_default(defaults, "axis.tickangle.x", 0, is.numeric))
     updateNumericInput(session, "axis.tickangle.y", value = get_default(defaults, "axis.tickangle.y", 0, is.numeric))
@@ -191,10 +193,10 @@ reset_plotly_inputs <- function(session, defaults = NULL) {
     update_viz_select(session, "download.format", selected = get_default(defaults, "download.format", "svg"))
     # Fallbacks match uniform_plotly_inputs_ui(), so Reset returns to where the
     # controls started.
-    updateNumericInput(session, "margin.t", value = get_default(defaults, "margin.t", 70, is.numeric))
-    updateNumericInput(session, "margin.b", value = get_default(defaults, "margin.b", 70, is.numeric))
-    updateNumericInput(session, "margin.l", value = get_default(defaults, "margin.l", 70, is.numeric))
-    updateNumericInput(session, "margin.r", value = get_default(defaults, "margin.r", 90, is.numeric))
+    updateNumericInput(session, "margin.t", value = get_default(defaults, "margin.t", 40, is.numeric))
+    updateNumericInput(session, "margin.b", value = get_default(defaults, "margin.b", 30, is.numeric))
+    updateNumericInput(session, "margin.l", value = get_default(defaults, "margin.l", 30, is.numeric))
+    updateNumericInput(session, "margin.r", value = get_default(defaults, "margin.r", 30, is.numeric))
     spacing <- subplot_spacing_defaults(defaults)
     updateNumericInput(session, "subplot.margin.x", value = spacing$x)
     updateNumericInput(session, "subplot.margin.y", value = spacing$y)

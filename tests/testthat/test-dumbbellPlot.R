@@ -310,3 +310,13 @@ test_that("the dumbbellPlot module offers the shape drawing tools its Shape inpu
         }
     )
 })
+
+test_that("dumbbellPlot styles each axis's tick labels separately", {
+    df <- data.frame(School = c("MIT", "Stanford"), Women = c(94, 96), Men = c(152, 151))
+    layout <- suppressWarnings(plotly::plotly_build(dumbbellPlot(
+        data = df, x = c("Women", "Men"), y = "School", palette.selection = c("pink", "blue"),
+        axis.tickfont.size = 11, axis.tickfont.size.y = 16, axis.tickfont.color.x = "#00FF00"
+    )))$x$layout
+    expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(11, 16))
+    expect_equal(c(layout$xaxis$tickfont$color, layout$yaxis$tickfont$color), c("#00FF00", "black"))
+})

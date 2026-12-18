@@ -107,10 +107,10 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
 #' Plotly's native axis titles can have their text edited interactively but
 #' cannot be dragged to a new position. Faceted figures already render their
 #' shared x/y axis titles as paper-anchored annotations (via
-#' `build_facet_annotations()`), which the plot configuration makes
-#' both editable and draggable. This helper brings the same behaviour to
-#' single-panel (non-faceted) figures by replacing the native x/y axis titles
-#' with equivalent paper-anchored annotations.
+#' `build_facet_annotations()` or [plotly::ggplotly()]), which the plot
+#' configuration makes both editable and draggable. This helper brings the same
+#' behaviour to single-panel (non-faceted) figures by replacing the native x/y
+#' axis titles with equivalent paper-anchored annotations.
 #'
 #' The figure is first built with `plotly::plotly_build()` so that titles
 #' assigned via `layout()` (which are otherwise held in
@@ -120,14 +120,25 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
 #' carried over to the corresponding annotation.
 #'
 #' Multi-panel figures (faceting or `split.by`, detected by the presence
-#' of secondary axes such as `xaxis2`/`yaxis2`) are returned
-#' unchanged, since their shared titles are already draggable annotations.
+#' of secondary axes such as `xaxis2`/`yaxis2`) keep their shared title
+#' annotations.
+#'
+#' Then every axis title annotation, single-panel or shared, is placed a fixed
+#' number of pixels beyond the tick labels: the y title just left of the
+#' leftmost column's tick labels and the x title just below the bottom row's.
+#' The distance is worked out from the tick labels as styled (their text, font
+#' size and family, angle, and the tick length), and held as the annotation's
+#' `xshift`/`yshift` from the panel edge, so it stays the same however large the
+#' plot is drawn. A main title placed above the plot area (see
+#' [apply_title_layout()]) is lifted clear of any facet strip titles. The room
+#' each side of the figure then needs is recorded for [apply_render_margins()],
+#' which widens a margin too narrow to show its title.
 #'
 #' @param fig A plotly figure object.
 #'
-#' @return The plotly figure with single-panel axis titles converted to
-#'   paper-anchored, draggable annotations. Returns the figure unchanged when
-#'   it is faceted/split or has no axis titles.
+#' @return The built plotly figure with single-panel axis titles converted to
+#'   paper-anchored, draggable annotations, and every axis title placed beside
+#'   its tick labels.
 #'
 #' @author Jared Andrews
 #' @export
@@ -152,11 +163,11 @@ axis_titles_as_annotations <- function(fig) {
     layout_names <- setdiff(names(fig$x$layout), fig$x$.vizmodules_overlay_axes)
 
     # Multi-panel (faceted / split) figures already render their shared axis
-    # titles as draggable annotations, so leave them untouched.
+    # titles as draggable annotations; they only need placing.
     has_secondary_axes <- any(grepl("^xaxis[2-9][0-9]*$", layout_names)) ||
         any(grepl("^yaxis[2-9][0-9]*$", layout_names))
     if (has_secondary_axes) {
-        return(fig)
+        return(.place_titles(fig))
     }
 
     extract <- function(title) {
@@ -178,7 +189,7 @@ axis_titles_as_annotations <- function(fig) {
     has_x <- !is.null(x_axis$text) && nzchar(x_axis$text)
     has_y <- !is.null(y_axis$text) && nzchar(y_axis$text)
     if (!has_x && !has_y) {
-        return(fig)
+        return(.place_titles(fig))
     }
 
     # Clear native titles so they do not render alongside the annotations.
@@ -192,15 +203,10 @@ axis_titles_as_annotations <- function(fig) {
 
     new_anns <- list()
 
-    # Centred on the plot panel, which overlay panels beside it can narrow.
-    centre <- function(domain) {
-        d <- suppressWarnings(as.numeric(unlist(domain)))
-        if (length(d) == 2 && all(is.finite(d))) mean(d) else 0.5
-    }
-
+    # Placed beside the tick labels by .place_titles() below.
     if (has_x) {
         new_anns[[length(new_anns) + 1L]] <- list(
-            x = centre(fig$x$layout$xaxis$domain), y = -0.1, xref = "paper", yref = "paper",
+            x = 0.5, y = 0, xref = "paper", yref = "paper",
             text = x_axis$text, showarrow = FALSE, xanchor = "center",
             yanchor = "top", annotationType = "axis", font = x_axis$font
         )
@@ -208,8 +214,8 @@ axis_titles_as_annotations <- function(fig) {
 
     if (has_y) {
         new_anns[[length(new_anns) + 1L]] <- list(
-            x = -0.05, y = centre(fig$x$layout$yaxis$domain), xref = "paper", yref = "paper",
-            text = y_axis$text, showarrow = FALSE, xanchor = "center",
+            x = 0, y = 0.5, xref = "paper", yref = "paper",
+            text = y_axis$text, showarrow = FALSE, xanchor = "right",
             yanchor = "middle", textangle = -90, annotationType = "axis",
             font = y_axis$font
         )
@@ -223,6 +229,386 @@ axis_titles_as_annotations <- function(fig) {
 
     fig$x$layout$annotations <- c(existing, new_anns)
 
+    .place_titles(fig)
+}
+
+
+# Advance widths of Helvetica, whose metrics Arial shares, in em, for printable ASCII.
+.helvetica_widths <- stats::setNames(c(
+    0.278, 0.278, 0.355, 0.556, 0.556, 0.889, 0.667, 0.191, 0.333, 0.333, 0.389, 0.584, 0.278, 0.333,
+    0.278, 0.278, rep(0.556, 10), 0.278, 0.278, 0.584, 0.584, 0.584, 0.556, 1.015,
+    0.667, 0.667, 0.722, 0.722, 0.667, 0.611, 0.778, 0.722, 0.278, 0.5, 0.667, 0.556, 0.833, 0.722,
+    0.778, 0.667, 0.778, 0.722, 0.667, 0.611, 0.722, 0.667, 0.944, 0.667, 0.667, 0.611,
+    0.278, 0.278, 0.278, 0.469, 0.556, 0.333,
+    0.556, 0.556, 0.5, 0.556, 0.556, 0.278, 0.556, 0.556, 0.222, 0.222, 0.5, 0.222, 0.833, 0.556,
+    0.556, 0.556, 0.556, 0.333, 0.5, 0.278, 0.556, 0.5, 0.722, 0.5, 0.5, 0.5,
+    0.334, 0.26, 0.334, 0.584
+), intToUtf8(32:126, multiple = TRUE))
+
+
+# How much wider than Arial a font family's text runs, for the families the font
+# inputs offer. Web fonts a browser may not have fall back to something else, so
+# unknown families get a slightly generous factor.
+.font_width_factor <- function(family) {
+    family <- tolower(trimws(as.character(family %||% "")[1]))
+    if (is.na(family) || !nzchar(family)) {
+        return(1)
+    }
+    switch(family,
+        "arial" = , "helvetica" = , "sans-serif" = , "droid sans" = , "overpass" = 1,
+        "times new roman" = , "times" = , "serif" = , "droid serif" = , "old standard tt" = 0.95,
+        "verdana" = 1.2,
+        1.1
+    )
+}
+
+
+# The estimated width in pixels of the widest line of `text`, drawn at `size` px in
+# `family`. HTML tags are dropped, superscripts (scientific-notation exponents)
+# count at 0.7 size, and lines break at <br> or a newline. Monospaced families take
+# 0.6 em per character.
+.text_width_px <- function(text, size = 12, family = NULL) {
+    text <- as.character(unlist(text))
+    if (!length(text)) {
+        return(0)
+    }
+    mono <- tolower(as.character(family %||% "")[1]) %in% c("courier new", "courier", "monospace", "droid sans mono")
+    em <- function(s) {
+        s <- gsub("<[^>]+>", "", s)
+        s <- gsub("&[#a-zA-Z0-9]+;", "x", s)
+        chars <- strsplit(s, "", fixed = TRUE)[[1]]
+        if (!length(chars)) {
+            return(0)
+        }
+        if (mono) {
+            return(0.6 * length(chars))
+        }
+        w <- unname(.helvetica_widths[chars])
+        w[is.na(w)] <- 0.6
+        sum(w)
+    }
+    lines <- unlist(strsplit(text, "<br\\s*/?>|\n", perl = TRUE))
+    widths <- vapply(lines, function(line) {
+        sup <- regmatches(line, gregexpr("<sup>.*?</sup>", line, perl = TRUE))[[1]]
+        em(gsub("<sup>.*?</sup>", "", line, perl = TRUE)) + 0.7 * sum(vapply(sup, em, numeric(1)))
+    }, numeric(1))
+    max(c(0, widths)) * size * (if (mono) 1 else .font_width_factor(family))
+}
+
+
+# Numbers as plotly labels its own ticks by default: SI suffixes from ten thousand
+# up (50k, 1.5M), or powers of ten under `exponentformat = "power"`.
+.plotly_number_labels <- function(values, exponentformat = NULL) {
+    values <- values[is.finite(values)]
+    if (!length(values)) {
+        return(character(0))
+    }
+    if (identical(exponentformat, "power")) {
+        return(.power_labels(values))
+    }
+    big <- max(abs(values))
+    if (big >= 1e4) {
+        power <- min(3L, as.integer(floor(log10(big) / 3)))
+        suffix <- c("k", "M", "B")[power]
+        return(paste0(format(values / 10^(3 * power), trim = TRUE, drop0trailing = TRUE), suffix))
+    }
+    format(values, trim = TRUE, drop0trailing = TRUE, scientific = FALSE)
+}
+
+
+# The tick labels an axis shows, or a stand-in of the same width: its fixed tick
+# text, else its categories, else round numbers across its range as plotly would
+# write them, else a month for a date axis.
+.axis_tick_labels <- function(fig, name) {
+    ax <- fig$x$layout[[name]]
+    if (length(ax$ticktext)) {
+        return(as.character(unlist(ax$ticktext)))
+    }
+    type <- ax$type %||% ""
+    if (identical(type, "date")) {
+        return("May 2020")
+    }
+    shown <- .axis_categories(fig, name)
+    if (type %in% c("category", "multicategory") ||
+        (length(shown) && anyNA(suppressWarnings(as.numeric(shown))))) {
+        return(shown)
+    }
+    log_axis <- identical(type, "log")
+    rng <- suppressWarnings(as.numeric(unlist(ax$range)))
+    if (length(rng) != 2 || !all(is.finite(rng))) {
+        rng <- .axis_data_extents(fig, name)[[name]]
+        if (is.null(rng)) {
+            rng <- suppressWarnings(as.numeric(shown))
+        }
+        if (log_axis) {
+            rng <- log10(rng[is.finite(rng) & rng > 0])
+        }
+        rng <- rng[is.finite(rng)]
+        if (!length(rng)) {
+            return(character(0))
+        }
+        rng <- range(rng)
+    }
+    # Plotly labels only the ticks within the axis, which autorange pads by about 5%.
+    pad <- 0.05 * diff(range(rng))
+    ticks <- pretty(rng, n = 6)
+    ticks <- ticks[ticks >= min(rng) - pad - 1e-9 & ticks <= max(rng) + pad + 1e-9]
+    if (log_axis) {
+        ticks <- 10^ticks
+    }
+    .plotly_number_labels(ticks, ax$exponentformat)
+}
+
+
+# How far an axis' tick labels reach from the edge of its panel, in pixels: the
+# tick length when the ticks are outside, plotly's 3 px gap, and the depth of the
+# widest label turned to the tick angle.
+.tick_label_extent <- function(fig, name) {
+    ax <- fig$x$layout[[name]]
+    ticklen <- suppressWarnings(as.numeric(ax$ticklen %||% 5)[1])
+    ticks <- if (identical(ax$ticks, "outside") && is.finite(ticklen)) ticklen else 0
+    if (isFALSE(ax$showticklabels) || isFALSE(ax$visible)) {
+        return(ticks)
+    }
+    labels <- .axis_tick_labels(fig, name)
+    if (!length(labels)) {
+        return(ticks)
+    }
+    size <- suppressWarnings(as.numeric(ax$tickfont$size %||% 12)[1])
+    if (!is.finite(size)) {
+        size <- 12
+    }
+    w <- max(vapply(labels, .text_width_px, numeric(1), size = size, family = ax$tickfont$family))
+    lines <- max(lengths(strsplit(labels, "<br\\s*/?>|\n", perl = TRUE)), 1L)
+    h <- 1.25 * size * lines
+    angle <- suppressWarnings(as.numeric(ax$tickangle)[1])
+    theta <- if (length(angle) && is.finite(angle)) abs(angle) * pi / 180 else 0
+    depth <- if (startsWith(name, "y")) {
+        w * abs(cos(theta)) + h * abs(sin(theta))
+    } else {
+        w * abs(sin(theta)) + h * abs(cos(theta))
+    }
+    ticks + 3 + depth
+}
+
+
+# Height in pixels of a block of text: its lines at 1.3 times the font size.
+.text_height_px <- function(text, size) {
+    size <- suppressWarnings(as.numeric(size %||% 14)[1])
+    if (!is.finite(size)) {
+        size <- 14
+    }
+    lines <- max(lengths(strsplit(as.character(unlist(text)), "<br\\s*/?>|\n", perl = TRUE)), 1L)
+    1.3 * size * lines
+}
+
+
+#' Record the room a figure needs beyond its plot area
+#'
+#' Elements drawn outside the plot area (axis titles, a main title, a size
+#' legend, or the labels of a pie, radar, or parallel coordinates plot) record the
+#' pixels they need on each side in `fig$x$.vizmodules_room`, and
+#' [apply_render_margins()] widens any margin input that leaves less. Each side
+#' keeps the largest room asked of it.
+#'
+#' @param fig A plotly figure.
+#' @param ... Named pixel amounts, any of `l`, `r`, `t`, and `b`.
+#'
+#' @return The figure, with the room recorded.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_add_room
+#' @keywords internal
+.add_room <- function(fig, ...) {
+    room <- fig$x$.vizmodules_room %||% list()
+    asked <- list(...)
+    for (s in intersect(names(asked), c("l", "r", "t", "b"))) {
+        value <- suppressWarnings(as.numeric(asked[[s]])[1])
+        if (length(value) && is.finite(value)) {
+            room[[s]] <- max(room[[s]], value)
+        }
+    }
+    fig$x$.vizmodules_room <- room
+    fig
+}
+
+
+#' A main title placed just above the plot area
+#'
+#' The title is anchored to the top of the plot area and raised `title.gap`
+#' pixels above it, plus the height of anything drawn there (`above`), so its
+#' distance from the plot does not change with the figure's size. The room it
+#' then needs above the plot area is returned with it.
+#'
+#' That room holds a line of title even when the title is empty: a module plot
+#' draws plotly's "Click to enter Plot title" placeholder there, which has to be
+#' inside the figure to be clicked, and with labels above the plot it would not
+#' be. A longer title typed in is fitted by [finalize_manual_edits()], which
+#' widens the top margin when it needs more.
+#'
+#' @param title A plotly `layout.title` list, holding at least `text` and `font`.
+#' @param above Pixels already taken above the plot area, by labels drawn there.
+#' @param title.gap Pixels between those labels (or the plot) and the title.
+#'
+#' @return A list: `title`, the title list to give [plotly::layout()], and `room`,
+#'   the pixels the top margin needs.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_title_above_plot
+#' @keywords internal
+.title_above_plot <- function(title, above = 0, title.gap = 10) {
+    title$yref <- "paper"
+    title$y <- 1
+    title$yanchor <- "bottom"
+    title$pad <- list(b = title.gap + above)
+    has_title <- is.character(title$text) && length(title$text) == 1 && !is.na(title$text) && nzchar(title$text)
+    list(
+        title = title,
+        room = above + 4 + title.gap + .text_height_px(if (has_title) title$text else "x", title$font$size)
+    )
+}
+
+
+#' Place a figure's axis titles and main title beside what they label
+#'
+#' Sets every axis title annotation (`annotationType = "axis"`) a fixed `gap` in
+#' pixels beyond the tick labels: the y title right-aligned at the left edge of
+#' the leftmost column of panels, the x title top-aligned at the bottom edge of
+#' the bottom row, each pushed out by an `xshift`/`yshift` the depth of the
+#' tick labels there (see `.tick_label_extent()`). They are centred on the panels,
+#' leaving out overlay panels (see [mark_overlay_axes()]). A main title anchored
+#' to the top of the plot area (`yref = "paper"`, `yanchor = "bottom"`) is raised
+#' above the top row's facet strip titles. Placing a figure twice gives the same
+#' result as placing it once.
+#'
+#' The room each side of the figure needs to show these (`l`, `b`, `t`, in
+#' pixels) is recorded in `fig$x$.vizmodules_room` for [apply_render_margins()]
+#' (see `.add_room()`).
+#'
+#' @param fig A plotly figure.
+#' @param gap Pixels between the tick labels and an axis title.
+#' @param title.gap Pixels between the top of the plot area (or its strips) and
+#'   the main title.
+#'
+#' @return The built figure.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_place_titles
+#' @keywords internal
+.place_titles <- function(fig, gap = 6, title.gap = 10) {
+    if (is.null(fig)) {
+        return(fig)
+    }
+    fig <- .ensure_built(fig)
+    layout <- fig$x$layout
+    if (is.null(layout)) {
+        return(fig)
+    }
+
+    axes <- .styled_axis_names(fig)
+    domain <- function(a) {
+        d <- suppressWarnings(as.numeric(unlist(layout[[a]]$domain)))
+        if (length(d) == 2 && all(is.finite(d))) d else c(0, 1)
+    }
+    # The edge of the panel an axis sits on: the start of its counter axis' domain.
+    edge <- function(a) {
+        letter <- substr(a, 1, 1)
+        other <- if (letter == "x") "y" else "x"
+        anchor <- layout[[a]]$anchor
+        counter <- if (is.character(anchor) && grepl(paste0("^", other, "[0-9]*$"), anchor)) {
+            .axis_layout_name(anchor)
+        } else {
+            sub(paste0("^", letter), other, a)
+        }
+        domain(counter)[1]
+    }
+    on_side <- function(a, away) {
+        is.null(layout[[a]]$overlaying) && !identical(layout[[a]]$side, away)
+    }
+    xs <- grep("^xaxis", axes, value = TRUE)
+    ys <- grep("^yaxis", axes, value = TRUE)
+    centre <- function(names) {
+        if (!length(names)) {
+            return(0.5)
+        }
+        mean(range(unlist(lapply(names, domain))))
+    }
+    # The tick labels by the title: those of the outermost panels on that side.
+    reach <- function(names) {
+        if (!length(names)) {
+            return(list(edge = 0, extent = 0))
+        }
+        edges <- vapply(names, edge, numeric(1))
+        outer <- names[edges <= min(edges) + 1e-6]
+        list(edge = min(edges), extent = max(vapply(outer, function(a) .tick_label_extent(fig, a), numeric(1))))
+    }
+    left <- reach(Filter(function(a) on_side(a, "right"), ys))
+    bottom <- reach(Filter(function(a) on_side(a, "top"), xs))
+
+    room <- list()
+    anns <- layout$annotations
+    for (i in seq_along(anns)) {
+        a <- anns[[i]]
+        if (!identical(a$annotationType, "axis")) {
+            next
+        }
+        shift <- if (identical(.annotation_edit_key(a), "axis:y")) "x" else "y"
+        a$xref <- "paper"
+        a$yref <- "paper"
+        a$showarrow <- FALSE
+        if (shift == "x") {
+            a$x <- left$edge
+            a$xanchor <- "right"
+            a$xshift <- -(left$extent + gap)
+            a$y <- centre(ys)
+            a$yanchor <- "middle"
+            a$yshift <- NULL
+            room$l <- max(room$l, left$extent + gap + .text_height_px(a$text, a$font$size) + 4)
+        } else {
+            a$y <- bottom$edge
+            a$yanchor <- "top"
+            a$yshift <- -(bottom$extent + gap)
+            a$x <- centre(xs)
+            a$xanchor <- "center"
+            a$xshift <- NULL
+            room$b <- max(room$b, bottom$extent + gap + .text_height_px(a$text, a$font$size) + 4)
+        }
+        anns[[i]] <- a
+    }
+    fig$x$layout$annotations <- anns
+
+    # Facet strip titles along the top of the plot: paper-anchored, bottom-aligned
+    # annotations at or above its top edge.
+    top <- max(c(1, unlist(lapply(ys, function(a) domain(a)[2]))))
+    strips <- Filter(function(a) {
+        is.null(a$annotationType) && identical(a$xref, "paper") && identical(a$yref, "paper") &&
+            identical(a$yanchor, "bottom") && is.numeric(a$y) && length(a$y) == 1 && a$y >= top - 1e-6
+    }, anns)
+    strip_top <- if (length(strips)) max(vapply(strips, function(a) a$y, numeric(1))) else top
+    strip_height <- if (length(strips)) {
+        max(vapply(strips, function(a) {
+            .text_height_px(a$text, a$font$size) + max(0, as.numeric(a$yshift %||% 0))
+        }, numeric(1)))
+    } else {
+        0
+    }
+
+    title <- layout$title
+    if (is.list(title) && identical(title$yref, "paper") && identical(title$yanchor, "bottom")) {
+        title$y <- strip_top
+        title$pad <- utils::modifyList(as.list(title$pad), list(b = title.gap + strip_height))
+        fig$x$layout$title <- title
+        has_title <- is.character(title$text) && length(title$text) == 1 && nzchar(title$text)
+        room$t <- strip_height + 4 + if (has_title) title.gap + .text_height_px(title$text, title$font$size) else 0
+    } else if (strip_height > 0) {
+        room$t <- strip_height + 4
+    }
+
+    # These sides are this function's to set, so a second placement replaces them;
+    # the room other elements recorded (a size legend's, on the right) is kept.
+    kept <- fig$x$.vizmodules_room %||% list()
+    kept[c("l", "b", "t")] <- NULL
+    fig$x$.vizmodules_room <- c(kept, room)
     fig
 }
 
@@ -306,15 +692,16 @@ adjusted_axis_label <- function(base, adjustment = NULL, adj.fxn = NULL) {
 #' @param input Shiny input object. Expected to contain axis-related fields
 #'   such as `title.font.family`, `text.colour`, `axis.showline`,
 #'   `axis.mirror`, `axis.linecolor`, `axis.linewidth`,
-#'   `axis.tickfont.size`, `axis.tickfont.color`,
+#'   `axis.tickfont.size.x`, `axis.tickfont.size.y`,
+#'   `axis.tickfont.color.x`, `axis.tickfont.color.y`,
 #'   `axis.tickfont.family`, `axis.tickangle.x`,
 #'   `axis.tickangle.y`, `axis.ticks`, `axis.tickcolor`,
 #'   `axis.ticklen`, `axis.tickwidth`, `show.grid.x`,
-#'   `show.grid.y`, and `grid.color`.
+#'   `show.grid.y`, and `grid.color`. A missing per-axis tick label size
+#'   or color falls back on `axis.tickfont.size` or `axis.tickfont.color`.
 #' @param axis_side Character. Which axis to style, either `"x"` or
-#'   `"y"`. Determines whether `axis.tickangle.x` or
-#'   `axis.tickangle.y` is used for the tick angle, and which
-#'   gridline inputs are applied.
+#'   `"y"`. Determines which axis's tick label size, color, and angle
+#'   are used, and which gridline inputs are applied.
 #' @param isolate_fn Function. A function used to isolate Shiny inputs,
 #'   typically `shiny::isolate`. Defaults to `isolate`.
 #' @param ggplot.axis.styling Logical. Whether ggplot axis styling is applied.
@@ -336,8 +723,8 @@ adjusted_axis_label <- function(base, adjustment = NULL, adj.fxn = NULL) {
 #' # Build a fake input list and use identity as the isolate function
 #' input <- list(
 #'     axis.title.font.size = 14, axis.title.font.family = "Arial",
-#'     axis.title.font.color = "black", axis.tickfont.size = 10,
-#'     axis.tickfont.color = "black", axis.tickfont.family = "Arial",
+#'     axis.title.font.color = "black", axis.tickfont.size.x = 10, axis.tickfont.size.y = 12,
+#'     axis.tickfont.color.x = "black", axis.tickfont.color.y = "grey30", axis.tickfont.family = "Arial",
 #'     axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
 #'     axis.tickcolor = "black", axis.ticklen = 5, axis.tickwidth = 1,
 #'     show.grid.x = TRUE, show.grid.y = TRUE, grid.color = "grey90"
@@ -352,6 +739,15 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
         isolate_fn(input$show.grid.x),
         isolate_fn(input$show.grid.y)
     )
+    # Each axis has its own tick label size and color; a caller passing the
+    # shared keys styles both axes alike.
+    if (axis_side == "x") {
+        tick_size <- isolate_fn(input$axis.tickfont.size.x)
+        tick_color <- isolate_fn(input$axis.tickfont.color.x)
+    } else {
+        tick_size <- isolate_fn(input$axis.tickfont.size.y)
+        tick_color <- isolate_fn(input$axis.tickfont.color.y)
+    }
     style <- list(
         title = list(
             font = list(
@@ -361,8 +757,8 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
             )
         ),
         tickfont = list(
-            size   = isolate_fn(input$axis.tickfont.size),
-            color  = isolate_fn(input$axis.tickfont.color),
+            size   = tick_size %||% isolate_fn(input$axis.tickfont.size),
+            color  = tick_color %||% isolate_fn(input$axis.tickfont.color),
             family = isolate_fn(input$axis.tickfont.family)
         ),
         tickangle = ifelse(axis_side == "x",
@@ -526,15 +922,19 @@ apply_axis_title_to_annotations <- function(fig, input, isolate_fn = isolate) {
 #' Apply plot title styling to a plotly figure
 #'
 #' Applies title font settings from the Shiny input object to an
-#' existing plotly figure. The title is centered horizontally and
-#' positioned using the supplied `title_y` value in the plotly
-#' layout.
+#' existing plotly figure. The title is centered horizontally on `title_x` and,
+#' by default, sits 10 pixels above the top of the plot area whatever the
+#' figure's height; [axis_titles_as_annotations()] raises it further above any
+#' facet strip titles. [finalize_manual_edits()] widens the top margin to fit a
+#' title typed into the plot.
 #'
 #' @param plot A plotly figure object.
 #' @param input Shiny input object containing title font fields.
 #' @param isolate_fn Function to isolate reactive values.
-#' @param title_y Numeric y position for the plot title in the plotly
-#'   layout. Defaults to `0.95`. 
+#' @param title_y `NULL` (the default) to place the title just above the plot
+#'   area, or a number to place its top at that fraction of the figure's height
+#'   instead, which puts it closer to or further from the plot as the figure is
+#'   drawn shorter or taller.
 #' @param title_x Numeric position for the title in the plotly layout.
 #' @return The modified plotly figure with updated title styling.
 #'
@@ -548,19 +948,21 @@ apply_axis_title_to_annotations <- function(fig, input, isolate_fn = isolate) {
 #' )
 #' apply_title_layout(p, input, isolate_fn = identity)
 #' }
-apply_title_layout <- function(plot, input, isolate_fn, title_y = 0.95, title_x = 0.5){
-    fig <- ggplotly(plot) |> 
-        layout(
-            title = list(
-                font = list(
-                    size = isolate_fn(input$title.font.size),
-                    family = isolate_fn(input$title.font.family),
-                    color = isolate_fn(input$title.font.color)
-                ),
-                x = title_x, xanchor = "center", y = title_y, yanchor = "top"
-            )
-        )
-    return(fig)
+apply_title_layout <- function(plot, input, isolate_fn, title_y = NULL, title_x = 0.5) {
+    title <- list(
+        font = list(
+            size = isolate_fn(input$title.font.size),
+            family = isolate_fn(input$title.font.family),
+            color = isolate_fn(input$title.font.color)
+        ),
+        x = title_x, xanchor = "center"
+    )
+    title <- c(title, if (is.null(title_y)) {
+        list(yref = "paper", y = 1, yanchor = "bottom", pad = list(b = 10))
+    } else {
+        list(y = title_y, yanchor = "top")
+    })
+    ggplotly(plot) |> layout(title = title)
 }
 
 
@@ -569,11 +971,23 @@ apply_title_layout <- function(plot, input, isolate_fn, title_y = 0.95, title_x 
 #' The `renderPlotly` block in every plot module server applies the same
 #' user-configurable margins. This helper extracts that block into one call.
 #'
+#' The inputs are minimums: a side is widened to the room what is drawn beyond
+#' the plot area there needs, when the input leaves less. That room is recorded
+#' by [axis_titles_as_annotations()] (axis titles and the main title),
+#' [add_size_legend()] (on the right), and [piePlot()], [radarPlot()], and
+#' [parallelCoordinatesPlot()] (their titles and outer labels). A main title
+#' typed into the plot arrives after the margins are set, so
+#' [finalize_manual_edits()] widens the top margin for that one.
+#'
+#' The margins are written into the built figure, rather than queued with
+#' [plotly::layout()], because building a parallel coordinates plot drops a
+#' queued top margin.
+#'
 #' @param fig A plotly figure object.
 #' @param input Shiny input object. Expected to contain `margin.t`,
 #'   `margin.b`, `margin.l`, and `margin.r`.
 #'
-#' @return The plotly figure with margins applied.
+#' @return The built plotly figure with margins applied.
 #'
 #' @author Jacob Martin
 #' @export
@@ -581,17 +995,30 @@ apply_title_layout <- function(plot, input, isolate_fn, title_y = 0.95, title_x 
 #' fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")
 #' input <- list(margin.t = 40, margin.b = 40, margin.l = 40, margin.r = 40)
 #' apply_render_margins(fig, input)
+#'
+#' # Axis titles placed beside their tick labels widen a margin too narrow for them.
+#' fig <- plotly::layout(fig, xaxis = list(title = "Weight"), yaxis = list(title = "MPG"))
+#' fig <- axis_titles_as_annotations(fig)
+#' apply_render_margins(fig, list(margin.l = 10, margin.b = 10))$x$layout$margin
 apply_render_margins <- function(fig, input) {
-    fig |>
-        layout(
-            margin = list(
-                t = input$margin.t,
-                b = input$margin.b,
-                l = input$margin.l,
-                r = input$margin.r,
-                autoexpand = TRUE
-            )
+    if (is.null(fig)) {
+        return(fig)
+    }
+    room <- fig$x$.vizmodules_room
+    side <- function(s) {
+        value <- suppressWarnings(as.numeric(input[[paste0("margin.", s)]])[1])
+        needed <- suppressWarnings(as.numeric(room[[s]])[1])
+        values <- c(
+            if (length(value) && is.finite(value)) value,
+            if (length(needed) && is.finite(needed)) ceiling(needed)
         )
+        if (length(values)) max(values)
+    }
+    fig$x$.vizmodules_room <- NULL
+    fig <- .ensure_built(fig)
+    margin <- list(t = side("t"), b = side("b"), l = side("l"), r = side("r"), autoexpand = TRUE)
+    fig$x$layout$margin <- utils::modifyList(as.list(fig$x$layout$margin), Filter(Negate(is.null), margin))
+    fig
 }
 
 

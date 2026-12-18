@@ -14,7 +14,8 @@ Invisibly \code{NULL}; called for its side effect.
 }
 \description{
 Used by module Reset buttons, so a dragged legend, annotation, axis title or
-colorbar goes back to where the rebuilt figure puts it. The store's fields are
+colorbar goes back to where the rebuilt figure puts it, and a typed title is
+cleared. The store's fields are
 reactive values, so they are cleared in place; reassigning the list returned
 by \code{\link[=setup_manual_edits]{setup_manual_edits()}} would only change a local copy.
 }

@@ -13,16 +13,34 @@ apply_render_margins(fig, input)
 \code{margin.b}, \code{margin.l}, and \code{margin.r}.}
 }
 \value{
-The plotly figure with margins applied.
+The built plotly figure with margins applied.
 }
 \description{
 The \code{renderPlotly} block in every plot module server applies the same
 user-configurable margins. This helper extracts that block into one call.
 }
+\details{
+The inputs are minimums: a side is widened to the room what is drawn beyond
+the plot area there needs, when the input leaves less. That room is recorded
+by \code{\link[=axis_titles_as_annotations]{axis_titles_as_annotations()}} (axis titles and the main title),
+\code{\link[=add_size_legend]{add_size_legend()}} (on the right), and \code{\link[=piePlot]{piePlot()}}, \code{\link[=radarPlot]{radarPlot()}}, and
+\code{\link[=parallelCoordinatesPlot]{parallelCoordinatesPlot()}} (their titles and outer labels). A main title
+typed into the plot arrives after the margins are set, so
+\code{\link[=finalize_manual_edits]{finalize_manual_edits()}} widens the top margin for that one.
+
+The margins are written into the built figure, rather than queued with
+\code{\link[plotly:layout]{plotly::layout()}}, because building a parallel coordinates plot drops a
+queued top margin.
+}
 \examples{
 fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")
 input <- list(margin.t = 40, margin.b = 40, margin.l = 40, margin.r = 40)
 apply_render_margins(fig, input)
+
+# Axis titles placed beside their tick labels widen a margin too narrow for them.
+fig <- plotly::layout(fig, xaxis = list(title = "Weight"), yaxis = list(title = "MPG"))
+fig <- axis_titles_as_annotations(fig)
+apply_render_margins(fig, list(margin.l = 10, margin.b = 10))$x$layout$margin
 }
 \author{
 Jacob Martin

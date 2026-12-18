@@ -565,7 +565,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_SplitBarPlot()
             apply_uniform_styling(base$fig, input, isolate_fn,
-                facet.by = base$facet.by, title_y = 0.98, padding.axes = "y"
+                facet.by = base$facet.by, padding.axes = "y"
             )
         })
 

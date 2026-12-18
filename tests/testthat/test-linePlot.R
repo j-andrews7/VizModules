@@ -1000,3 +1000,12 @@ test_that("the linePlot module offers the shape drawing tools its Shape inputs s
         }
     )
 })
+
+test_that("linePlot styles each axis's tick labels separately", {
+    layout <- plotly::plotly_build(linePlot(
+        data = mtcars, x = "cyl", y = "mpg", colour.group.by = "gear", palette.selection = "Set2",
+        axis.tickfont.size.x = 9, axis.tickfont.color.y = "#FF0000"
+    ))$x$layout
+    expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(9, 12))
+    expect_equal(c(layout$xaxis$tickfont$color, layout$yaxis$tickfont$color), c("black", "#FF0000"))
+})

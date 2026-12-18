@@ -119,9 +119,10 @@ default: "<"); combined with \code{fill_cutoff} into a \code{plotthis} expressio
 \item \code{upper_cutoff} - Explicit upper cutoff for the continuous fill color scale
 (UI: "Upper Cutoff", default: NA); overrides \code{upper_quantile} when set
 \item \code{size.legend.x} - Custom size-legend x position (UI: "Size Legend X Position",
-default: 1.04); nudges the manual size legend (drawn when \code{size.by} is set) along the x-axis.
+default: 1.02); nudges the manual size legend (drawn when \code{size.by} is set) along the x-axis.
 \item \code{size.legend.y} - Custom size-legend y position (UI: "Size Legend Y Position",
-default: 0.35); nudges the manual size legend (drawn when \code{size.by} is set) along the y-axis.
+default: 0.5, just below the colorbar); nudges the top of the manual size legend (drawn when
+\code{size.by} is set) along the y-axis.
 \item \code{legend.show} - Show the legend, colorbar and size legend (UI: "Show Legend", default: TRUE)
 \item \code{legend.font.family} - Font family of the legend title and labels (UI: "Legend Font", default: "Arial")
 \item \code{legend.font.color} - Font color of the legend title and labels (UI: "Legend Font Color", default: "#000000")

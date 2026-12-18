@@ -23,7 +23,10 @@ The plotly figure with the legend inputs applied.
 \description{
 Reads the inputs created by \code{\link[=uniform_legend_inputs_ui]{uniform_legend_inputs_ui()}} (\code{legend.show},
 \code{legend.font.family}, \code{legend.font.color}, \code{legend.title.size} and
-\code{legend.text.size}) and applies them with \code{\link[=apply_legend_styling]{apply_legend_styling()}}. An input
+\code{legend.text.size}) and applies them with \code{\link[=apply_legend_styling]{apply_legend_styling()}}, with no
+gap between legend groups (\code{item.gap = 0}). A ggplotly legend puts each
+entry in a group of its own, and plotly's default 10 pixel gap between them
+makes a long legend scroll. An input
 that has not reported yet (\code{NULL}) leaves its property unchanged, so the
 legend stays visible until \code{legend.show} is \code{FALSE}.
 }

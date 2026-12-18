@@ -27,7 +27,9 @@
 #' @param facet.by The facetting column(s), or `NULL`. A faceted figure has
 #'   shared axis titles drawn as annotations, which are styled to match, and no
 #'   main title (see [add_plot_config()]).
-#' @param title_y Vertical position of the main title, in paper coordinates.
+#' @param title_y Passed to [apply_title_layout()]: `NULL` (the default) puts the
+#'   main title just above the plot area; a number puts its top at that fraction
+#'   of the figure's height instead.
 #' @param include.modebar.buttons Passed to [add_plot_config()].
 #' @param fig.fn Optional `function(fig, input, isolate_fn)` returning the figure,
 #'   run after the legend is styled and before the axis titles become draggable
@@ -69,7 +71,7 @@
 #' )
 #' apply_uniform_styling(fig, input, isolate_fn = identity)
 apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = NULL,
-                                  title_y = 0.95, include.modebar.buttons = TRUE, fig.fn = NULL,
+                                  title_y = NULL, include.modebar.buttons = TRUE, fig.fn = NULL,
                                   ggplot.axis.styling = TRUE, legend.position = NULL,
                                   padding.axes = c("x", "y")) {
     if (is.null(fig)) {
@@ -132,7 +134,8 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
         fig <- fig.fn(fig, input, isolate_fn)
     }
 
-    # Make single-panel x/y axis titles draggable (matches faceted behaviour)
+    # Make single-panel x/y axis titles draggable (matches faceted behaviour),
+    # and place every axis title beside its tick labels.
     axis_titles_as_annotations(fig)
 }
 
@@ -153,7 +156,8 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
     "axis.title.font.size", "axis.title.font.color", "axis.title.font.family",
     "facet.title.font.size", "facet.title.font.color", "facet.title.font.family",
     # Ticks and gridlines
-    "axis.tickfont.size", "axis.tickfont.color", "axis.tickfont.family",
+    "axis.tickfont.size.x", "axis.tickfont.size.y", "axis.tickfont.color.x", "axis.tickfont.color.y",
+    "axis.tickfont.family",
     "axis.tickangle.x", "axis.tickangle.y", "axis.ticks", "axis.tickcolor", "axis.ticklen",
     "axis.tickwidth", "show.grid.x", "show.grid.y", "grid.color", "axis.scientific",
     # Padding around the data

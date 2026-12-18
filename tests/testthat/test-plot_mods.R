@@ -730,8 +730,24 @@ test_that("apply_legend_inputs applies the uniform Legend inputs", {
     expect_equal(built$x$layout$legend$font, list(family = "Courier New", color = "#333333", size = 11))
     expect_equal(built$x$layout$legend$title$font$size, 16)
 
-    # Inputs that have not reported yet change nothing.
-    expect_identical(VizModules::apply_legend_inputs(fig, list(), isolate_fn = identity), fig)
+    # Inputs that have not reported yet leave the legend's fonts and visibility alone.
+    unset <- VizModules::apply_legend_inputs(fig, list(), isolate_fn = identity)
+    expect_null(unset$x$layout$legend$font)
+    expect_false(isFALSE(unset$x$layout$showlegend))
+})
+
+test_that("apply_legend_styling sets the gap between legend entries", {
+    fig <- plotly::plot_ly(iris, x = ~Sepal.Length, y = ~Sepal.Width, color = ~Species,
+        type = "scatter", mode = "markers")
+    expect_equal(VizModules::apply_legend_styling(fig, item.gap = 2)$x$layout$legend$tracegroupgap, 2)
+    expect_equal(VizModules::apply_legend_styling(fig, item.gap = 0)$x$layout$legend$tracegroupgap, 0)
+    for (bad in list(NULL, NA_real_, -1, "2")) {
+        out <- plotly::plotly_build(VizModules::apply_legend_styling(fig, item.gap = bad))
+        expect_null(out$x$layout$legend$tracegroupgap)
+    }
+
+    # The uniform Legend inputs pack the entries with no gap.
+    expect_equal(VizModules::apply_legend_inputs(fig, list(), isolate_fn = identity)$x$layout$legend$tracegroupgap, 0)
 })
 
 
@@ -1161,6 +1177,23 @@ test_that("create_axis_styles styles each side from its own tick angle and grid 
     expect_equal(y$gridcolor, "#CCCCCC")
 })
 
+test_that("create_axis_styles takes each axis's tick label size and color, else the shared ones", {
+    input <- .axis_input(
+        axis.tickfont.size.x = 9, axis.tickfont.size.y = 15,
+        axis.tickfont.color.x = "#111111", axis.tickfont.color.y = "#222222"
+    )
+    x <- VizModules::create_axis_styles(input, axis_side = "x", isolate_fn = identity)
+    y <- VizModules::create_axis_styles(input, axis_side = "y", isolate_fn = identity)
+    expect_equal(x$tickfont[c("size", "color")], list(size = 9, color = "#111111"))
+    expect_equal(y$tickfont[c("size", "color")], list(size = 15, color = "#222222"))
+
+    # A caller passing only the shared keys styles both axes alike.
+    for (side in c("x", "y")) {
+        shared <- VizModules::create_axis_styles(.axis_input(), axis_side = side, isolate_fn = identity)
+        expect_equal(shared$tickfont[c("size", "color")], list(size = 12, color = "#333"), info = side)
+    }
+})
+
 test_that("create_axis_styles excludes line props when ggplot.axis.styling is TRUE", {
     mock_input <- .axis_input(axis.mirror = TRUE, axis.linecolor = "red", axis.linewidth = 2)
 
@@ -1265,13 +1298,10 @@ test_that("add_size_legend() appends one title, and one circle and label per bre
     expect_equal(length(unique(labels)), 5)
     expect_true(all(vapply(label_anns, function(a) a$font$size, numeric(1)) == 9))
 
-    # Labels are anchored at the circle x (paper) and offset purely in pixels,
-    # so the marker-to-label spacing is independent of plot width.
+    # The labels form one left-aligned column, a pixel gap right of the widest circle.
     expect_true(all(vapply(label_anns, function(a) isTRUE(a$xanchor == "left"), logical(1))))
-    expect_true(all(vapply(label_anns, function(a) !is.null(a$xshift) && a$xshift > 0, logical(1))))
-    # The xshift grows with the glyph size (larger circles push labels further).
     shifts <- vapply(label_anns, function(a) a$xshift, numeric(1))
-    expect_equal(shifts, sort(shifts))
+    expect_equal(shifts, rep(50 * VizModules:::.CIRCLE_GLYPH_DIAMETER_RATIO + 6, 5))
 
     # Annotations live in the built layout, so a second build does not double them.
     rebuilt <- plotly::plotly_build(built)
@@ -1327,6 +1357,46 @@ test_that("add_size_legend() takes a title and rounds its break labels", {
     expect_true("% expressing" %in% tidy)
     expect_false("pct_expressed" %in% tidy)
     expect_true(all(c("5", "26", "48", "69", "90") %in% tidy))
+})
+
+test_that("add_size_legend() lays its parts out in pixels from one anchor", {
+    fx <- .size_legend_fixture()
+    built <- .size_legend(fx, start.x = 1.05, start.y = 0.6, title.size = 14, text.size = 12)
+    anns <- built$x$layout$annotations
+    expect_true(all(vapply(anns, function(a) identical(c(a$x, a$y), c(1.05, 0.6)), logical(1))))
+    expect_true(all(vapply(anns, function(a) identical(a$annotationGroup, "size legend"), logical(1))))
+
+    # The title hangs from the anchor; the entries stack beneath it, a fixed
+    # number of pixels apart: half of each of two neighbouring entries, plus the gap.
+    title <- anns[[1]]
+    expect_equal(c(title$xanchor, title$yanchor), c("left", "top"))
+    expect_null(title$yshift)
+    circles <- Filter(function(a) grepl("font-size", a$text), anns)
+    centres <- -vapply(circles, function(a) a$yshift, numeric(1))
+    heights <- pmax(c(10, 20, 30, 40, 50) * VizModules:::.CIRCLE_GLYPH_DIAMETER_RATIO, 1.3 * 12)
+    expect_equal(diff(centres), (head(heights, -1) + heights[-1]) / 2 + 6)
+    expect_gt(centres[1] - heights[1] / 2, 1.3 * 14)
+    wider <- Filter(function(a) grepl("font-size", a$text), .size_legend(fx, gap = 20)$x$layout$annotations)
+    expect_equal(diff(-vapply(wider, function(a) a$yshift, numeric(1))), diff(centres) + 14)
+
+    # The circles share one centre line, the widest at the anchor's edge.
+    expect_equal(unique(vapply(circles, function(a) a$xshift, numeric(1))),
+        50 * VizModules:::.CIRCLE_GLYPH_DIAMETER_RATIO / 2)
+})
+
+test_that("add_size_legend() records the right margin it needs, which apply_render_margins() gives it", {
+    fx <- .size_legend_fixture()
+    room <- function(...) .size_legend(fx, ...)$x$.vizmodules_room$r
+    expect_gt(room(), 0.02 * 1000 + 50 * VizModules:::.CIRCLE_GLYPH_DIAMETER_RATIO)
+    # Further out, or with longer labels, it needs more; inside the plot area, none.
+    expect_equal(room(start.x = 1.12), room() + 100)
+    expect_gt(room(title = "a much longer legend title"), room())
+    expect_lt(room(start.x = 0.5), 0)
+
+    m <- apply_render_margins(.size_legend(fx), list(margin.r = 10))$x$layout$margin
+    expect_equal(m$r, ceiling(room()))
+    m <- apply_render_margins(.size_legend(fx, start.x = 0.5), list(margin.r = 10))$x$layout$margin
+    expect_equal(m$r, 10)
 })
 
 test_that("add_size_legend() start.x and start.y move the legend column, ignoring invalid values", {
@@ -1516,6 +1586,61 @@ test_that(".capture_manual_edits records legend, annotation and colorbar drags, 
     edits <- .capture_manual_edits(empty, list(`xaxis.range[0]` = 1, `xaxis.range[1]` = 2), NULL)
     expect_null(edits$legend)
     expect_length(edits$annotations, 0)
+})
+
+test_that("a dragged axis title keeps the pixel shift it was dropped with", {
+    # The dropped x/y leave the title's shift out, so the shift is kept with them,
+    # and a later restyle that moves the shift cannot move the dropped title.
+    fig <- list(x = list(layout = list(annotations = list(
+        list(text = "Y", annotationType = "axis", textangle = -90, x = 0, xshift = -40)
+    ))))
+    edits <- .capture_manual_edits(
+        list(legend = NULL, annotations = list()),
+        list(`annotations[0].x` = 0.1, `annotations[0].y` = 0.6),
+        fig
+    )
+    expect_equal(edits$annotations[["axis:y#1"]][c("x", "xshift", "y", "yshift")],
+        list(x = 0.1, xshift = -40, y = 0.6, yshift = 0))
+
+    restyled <- list(x = list(layout = list(annotations = list(
+        list(text = "Y", annotationType = "axis", textangle = -90, x = 0, y = 0.5, xshift = -70)
+    ))))
+    out <- .reapply_manual_edits(restyled, edits)$x$layout$annotations[[1]]
+    expect_equal(c(out$x, out$xshift, out$y, out$yshift), c(0.1, -40, 0.6, 0))
+})
+
+test_that("a drag of any part of a size legend moves the whole legend, and only it", {
+    fx <- .size_legend_fixture()
+    fig <- .size_legend(fx)
+    fig$x$layout$annotations <- c(list(list(text = "note", x = 0.2, y = 0.2)), fig$x$layout$annotations)
+    # The sixth annotation is a label in the middle of the legend; its text is edited too.
+    edits <- .capture_manual_edits(
+        list(legend = NULL, annotations = list()),
+        list(`annotations[5].x` = 0.8, `annotations[5].y` = 0.4, `annotations[5].text` = "half"),
+        fig
+    )
+    expect_equal(edits$annotations[["group:size legend"]], list(x = 0.8, y = 0.4))
+
+    rebuilt <- .size_legend(fx)
+    rebuilt$x$layout$annotations <- c(list(list(text = "note", x = 0.2, y = 0.2)), rebuilt$x$layout$annotations)
+    out <- .reapply_manual_edits(rebuilt, edits)$x$layout$annotations
+    parts <- Filter(function(a) identical(a$annotationGroup, "size legend"), out)
+    expect_length(parts, 11)
+    for (a in parts) {
+        expect_equal(c(a$x, a$y), c(0.8, 0.4))
+    }
+    # The pixel offsets within the legend, the other annotation, and the other labels' text are untouched.
+    expect_equal(lapply(parts, `[[`, "yshift"), lapply(Filter(function(a) !is.null(a$annotationGroup),
+        rebuilt$x$layout$annotations), `[[`, "yshift"))
+    expect_equal(c(out[[1]]$x, out[[1]]$y), c(0.2, 0.2))
+    expect_equal(sum(vapply(out, function(a) identical(a$text, "half"), logical(1))), 1)
+})
+
+test_that("module figures carry the listener that drags a size legend as one", {
+    fig <- .add_group_drag_listener(plotly::plot_ly(x = 1, y = 1, type = "scatter", mode = "markers"))
+    hook <- fig$jsHooks$render[[1]]$code
+    expect_match(hook, "annotationGroup", fixed = TRUE)
+    expect_match(hook, "Plotly.relayout", fixed = TRUE)
 })
 
 test_that(".capture_manual_edits disambiguates repeated annotation text", {

@@ -108,7 +108,9 @@ Options: "auto", "horizontal", "radial", or "tangential". Default: "auto".}
 A plotly object.
 }
 \description{
-Create a plotly pie chart
+The title sits a fixed number of pixels above the plot area, raised clear of
+slice labels drawn outside the pie, which widen the margins as they need. The
+room the title needs is recorded for \code{\link[=apply_render_margins]{apply_render_margins()}}.
 }
 \examples{
 status_counts <- data.frame(

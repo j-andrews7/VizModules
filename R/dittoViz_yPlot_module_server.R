@@ -901,7 +901,7 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             }
 
             apply_uniform_styling(base$fig, input, isolate_fn,
-                facet.by = base$facet.by, title_y = 0.98, padding.axes = "x"
+                facet.by = base$facet.by, padding.axes = "x"
             )
         })
 

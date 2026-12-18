@@ -91,9 +91,10 @@
 #' - `upper_cutoff` - Explicit upper cutoff for the continuous fill color scale
 #'   (UI: "Upper Cutoff", default: NA); overrides `upper_quantile` when set
 #' - `size.legend.x` - Custom size-legend x position (UI: "Size Legend X Position",
-#'   default: 1.04); nudges the manual size legend (drawn when `size.by` is set) along the x-axis.
+#'   default: 1.02); nudges the manual size legend (drawn when `size.by` is set) along the x-axis.
 #' - `size.legend.y` - Custom size-legend y position (UI: "Size Legend Y Position",
-#'   default: 0.35); nudges the manual size legend (drawn when `size.by` is set) along the y-axis.
+#'   default: 0.5, just below the colorbar); nudges the top of the manual size legend (drawn when
+#'   `size.by` is set) along the y-axis.
 #' - `legend.show` - Show the legend, colorbar and size legend (UI: "Show Legend", default: TRUE)
 #' - `legend.font.family` - Font family of the legend title and labels (UI: "Legend Font", default: "Arial")
 #' - `legend.font.color` - Font color of the legend title and labels (UI: "Legend Font Color", default: "#000000")
@@ -132,7 +133,6 @@
 plotthis_DotPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, columns = 2) {
     ns <- NS(id)
     if (is.null(defaults)) defaults <- list()
-    if (is.null(defaults[["margin.r"]])) defaults[["margin.r"]] <- 140
     # Get variables of data.
     num.choices <- c("", names(data)[vapply(data, is.numeric, logical(1))])
     char.choices <- c("", names(data)[vapply(data, function(x) !is.numeric(x), logical(1))])
@@ -308,19 +308,19 @@ plotthis_DotPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, co
                 "values are drawn at the Max Dot Size."
             ), placement = "top", options = list(container = "body")),
             tipify(numericInput(ns("size.legend.x"), "Size Legend X Position",
-                value = get_default(defaults, "size.legend.x", 1.04, is.numeric),
+                value = get_default(defaults, "size.legend.x", 1.02, is.numeric),
                 step = 0.02
             ), paste(
-                "Horizontal position (paper coordinates) of the custom size",
+                "Horizontal position (paper coordinates) of the left edge of the custom size",
                 "legend drawn when 'Size By' is set. Values just above 1 sit to",
                 "the right of the plot; lower it to pull the legend inward on",
                 "narrow plots or raise it to push it further out."
             ), placement = "top", options = list(container = "body")),
             tipify(numericInput(ns("size.legend.y"), "Size Legend Y Position",
-                value = get_default(defaults, "size.legend.y", 0.35, is.numeric),
+                value = get_default(defaults, "size.legend.y", 0.5, is.numeric),
                 step = 0.05
             ), paste(
-                "Vertical position (paper coordinates) of the custom size",
+                "Vertical position (paper coordinates) of the top of the custom size",
                 "legend drawn when 'Size By' is set. Lower it to offset the",
                 "size legend from an overlapping color or shape legend."
             ), placement = "top", options = list(container = "body")),

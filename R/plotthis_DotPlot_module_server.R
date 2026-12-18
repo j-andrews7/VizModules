@@ -55,7 +55,6 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         edit_store <- setup_manual_edits(input, session, plot_source)
 
         if (is.null(defaults)) defaults <- list()
-        if (is.null(defaults[["margin.r"]])) defaults[["margin.r"]] <- 140
         # Reset functionality
         observeEvent(input$reset, {
             updateCheckboxInput(session, "webgl", value = get_default(defaults, "webgl", TRUE, is.logical))
@@ -134,10 +133,10 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
             # Legend
             updateNumericInput(session, "size.legend.x",
-                value = get_default(defaults, "size.legend.x", 1.04, is.numeric)
+                value = get_default(defaults, "size.legend.x", 1.02, is.numeric)
             )
             updateNumericInput(session, "size.legend.y",
-                value = get_default(defaults, "size.legend.y", 0.35, is.numeric)
+                value = get_default(defaults, "size.legend.y", 0.5, is.numeric)
             )
             reset_legend_inputs(session, defaults)
             updateNumericInput(session, "size.min", value = get_default(defaults, "size.min", 1, is.numeric))
@@ -261,6 +260,15 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 p <- suppressMessages(p + .size_scale(size.range, size.limits))
             }
             fig <- ggplotly(p)
+            # The colorbar (half the plot's height) hangs from the top of the plot,
+            # as a legend does, so the size legend can sit beneath it (Size Legend Y
+            # Position 0.5) rather than across its middle.
+            for (i in seq_along(fig$x$data)) {
+                if (!is.null(fig$x$data[[i]]$marker$colorbar)) {
+                    fig$x$data[[i]]$marker$colorbar$y <- 1
+                    fig$x$data[[i]]$marker$colorbar$yanchor <- "top"
+                }
+            }
 
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
@@ -279,7 +287,6 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 size.by = if (isFALSE(isolate_fn(input$legend.show))) NULL else size.by,
                 limits = size.limits,
                 size.range = size.range,
-                gap = 0.04,
                 title.size = isolate_fn(input$legend.title.size),
                 text.size = isolate_fn(input$legend.text.size),
                 start.y = isolate_fn(input$size.legend.y),
@@ -303,7 +310,7 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         generate_DotPlot <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_DotPlot()
-            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by, title_y = 0.95)
+            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by)
         })
 
         # Render the plot output

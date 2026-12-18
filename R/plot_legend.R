@@ -47,6 +47,11 @@
 #'   entry labels (and colorbar title and ticks), or `NULL` to leave unchanged.
 #' @param show Logical. `FALSE` hides the legend and every colorbar; `TRUE` or
 #'   `NULL` (the default) leave their visibility unchanged.
+#' @param item.gap Numeric space in pixels between legend groups (plotly's
+#'   `legend.tracegroupgap`), or `NULL` to leave unchanged. A ggplotly legend
+#'   puts each entry in a group of its own, so this is the gap between its
+#'   entries; a legend with sections (see [split_color_shape_legend()]) has one
+#'   group per section. Entries in one group sit as close as plotly draws them.
 #' @return The plotly figure with the requested legend styling applied.
 #'   Returns the figure unchanged when `fig` is `NULL` or nothing valid is
 #'   supplied.
@@ -63,7 +68,7 @@
 #' apply_legend_styling(fig, title.size = 16, text.size = 10, font.family = "Courier New")
 #' apply_legend_styling(fig, show = FALSE)
 apply_legend_styling <- function(fig, title.size = NULL, text.size = NULL, position = NULL,
-                                 font.family = NULL, font.color = NULL, show = NULL) {
+                                 font.family = NULL, font.color = NULL, show = NULL, item.gap = NULL) {
     if (is.null(fig)) {
         return(fig)
     }
@@ -90,7 +95,8 @@ apply_legend_styling <- function(fig, title.size = NULL, text.size = NULL, posit
         title_font$size <- title.size
     }
 
-    if (length(legend_font) == 0L && length(title_font) == 0L && is.null(position) && !hide) {
+    valid_gap <- valid_size(item.gap) && item.gap >= 0
+    if (length(legend_font) == 0L && length(title_font) == 0L && is.null(position) && !hide && !valid_gap) {
         return(fig)
     }
 
@@ -110,6 +116,9 @@ apply_legend_styling <- function(fig, title.size = NULL, text.size = NULL, posit
     if (!is.null(position)) {
         legend_args$x <- position[1]
         legend_args$xanchor <- position[2]
+    }
+    if (valid_gap) {
+        legend_args$tracegroupgap <- item.gap
     }
 
     if (length(legend_args) > 0L) {
@@ -186,7 +195,10 @@ apply_legend_styling <- function(fig, title.size = NULL, text.size = NULL, posit
 #'
 #' Reads the inputs created by [uniform_legend_inputs_ui()] (`legend.show`,
 #' `legend.font.family`, `legend.font.color`, `legend.title.size` and
-#' `legend.text.size`) and applies them with [apply_legend_styling()]. An input
+#' `legend.text.size`) and applies them with [apply_legend_styling()], with no
+#' gap between legend groups (`item.gap = 0`). A ggplotly legend puts each
+#' entry in a group of its own, and plotly's default 10 pixel gap between them
+#' makes a long legend scroll. An input
 #' that has not reported yet (`NULL`) leaves its property unchanged, so the
 #' legend stays visible until `legend.show` is `FALSE`.
 #'
@@ -220,7 +232,8 @@ apply_legend_inputs <- function(fig, input, isolate_fn = isolate, position = NUL
         position = position,
         font.family = isolate_fn(input$legend.font.family),
         font.color = isolate_fn(input$legend.font.color),
-        show = isolate_fn(input$legend.show)
+        show = isolate_fn(input$legend.show),
+        item.gap = 0
     )
 }
 
@@ -458,13 +471,22 @@ split_color_shape_legend <- function(fig, color.levels, shape.levels,
 #'
 #' plotly drops the size legend when marker size encodes a numeric column
 #' (plotly.R#705), whether the figure comes from [plotly::ggplotly()] or is
-#' built by hand. This draws one in its place: a vertical column of circles
-#' with numeric labels, outside the right edge of the plot area in
-#' paper-referenced coordinates so it does not overlap the data. The breaks run
-#' evenly across the size scale's `limits`, and each circle is drawn at the size
-#' the scale gives its value, so the legend follows the plot's size scaling. The
-#' DotPlot and scatter plot modules use it, and a module in another package can
-#' too.
+#' built by hand. This draws one in its place: a title over a column of circles
+#' with numeric labels, outside the right edge of the plot area so it does not
+#' overlap the data. The breaks run evenly across the size scale's `limits`, and
+#' each circle is drawn at the size the scale gives its value, so the legend
+#' follows the plot's size scaling. The DotPlot and scatter plot modules use it,
+#' and a module in another package can too.
+#'
+#' The legend's top left corner is placed at one point, `(start.x, start.y)`, in
+#' paper coordinates, and its title, circles, and labels sit a fixed number of
+#' pixels from that point, so their spacing does not change with the plot's size. Its
+#' annotations share `annotationGroup = "size legend"`, which makes a module
+#' plot move the whole legend when any part of it is dragged (see
+#' [finalize_manual_edits()]). The room it needs right of the plot area is
+#' recorded for [apply_render_margins()], which widens the right margin to fit.
+#' How far the legend sits from the plot is a fraction of the plot's width, so
+#' that room is worked out for a plot 1000 pixels wide.
 #'
 #' For a ggplot drawn with `scale_size(range = r, limits = l)`, pass
 #' `size.range = r` and `limits = l`. Without `size.range`, the circles are read
@@ -482,8 +504,8 @@ split_color_shape_legend <- function(fig, color.levels, shape.levels,
 #' @param size.by Character string, or `NULL`. Name of the column in
 #'   `data` whose range determines the legend break labels. When `NULL`
 #'   or empty (no size mapping is in effect), the figure is returned unchanged.
-#' @param gap Numeric. Vertical spacing (in paper units, 0–1) between
-#'   consecutive legend entries. Defaults to `0.05`.
+#' @param gap Numeric. Pixels between consecutive legend entries. Defaults to
+#'   `6`.
 #' @param size.values Numeric vector of font sizes (px) used to render the
 #'   circle glyphs, one per legend entry. When `NULL` (the default), the
 #'   glyph sizes follow the plot's size scaling: from `size.range` when it is
@@ -500,16 +522,14 @@ split_color_shape_legend <- function(fig, color.levels, shape.levels,
 #'   title annotation. When `NULL`, plotly's default is used.
 #' @param text.size Numeric, or `NULL`. Font size (px) of the numeric
 #'   label annotations. Defaults to `12` when `NULL`.
-#' @param start.y Numeric. Paper-space y coordinate (0–1) at which the legend
-#'   column begins; the title sits just above it and subsequent entries stack
-#'   downward. Lower it to vertically offset the size legend from an overlapping
-#'   color/shape legend. Invalid values fall back to the default. Defaults to
-#'   `0.95`.
-#' @param start.x Numeric. Paper-space x coordinate at which the legend column
-#'   (circles, labels and title) is anchored. Values just above `1` place
-#'   the legend to the right of the plot area; nudge it lower to pull the whole
-#'   set inward when it would otherwise overflow a narrow plot, or higher to push
-#'   it further out. Defaults to `1.02`.
+#' @param start.y Numeric. Paper-space y coordinate (0–1) of the legend's top
+#'   edge, the top of its title; the entries stack downward beneath the title.
+#'   Lower it to offset the size legend from an overlapping color/shape legend.
+#'   Invalid values fall back to the default. Defaults to `0.95`.
+#' @param start.x Numeric. Paper-space x coordinate of the legend's left edge.
+#'   Values just above `1` place the legend to the right of the plot area; the
+#'   default, `1.02`, lines it up with plotly's own legend and colorbar. Invalid
+#'   values fall back to the default.
 #' @param font.family Character, or `NULL`. Font family of the title and label
 #'   annotations. When `NULL`, plotly's default is used.
 #' @param font.color Character, or `NULL`. Font color of the title and label
@@ -550,7 +570,7 @@ split_color_shape_legend <- function(fig, color.levels, shape.levels,
 #'     geom_point() +
 #'     scale_size(range = c(2, 8), limits = c(0, 100))
 #' add_size_legend(ggplotly(p), df, size.by = "n", limits = c(0, 100), size.range = c(2, 8))
-add_size_legend <- function(fig, data, size.by, gap = 0.05, size.values = NULL, title = size.by,
+add_size_legend <- function(fig, data, size.by, gap = 6, size.values = NULL, title = size.by,
                             digits = NULL, title.size = NULL, text.size = NULL, start.y = 0.95,
                             start.x = 1.02, font.family = NULL, font.color = NULL,
                             limits = NULL, size.range = NULL, breaks = NULL) {
@@ -632,32 +652,8 @@ add_size_legend <- function(fig, data, size.by, gap = 0.05, size.values = NULL, 
         }
     }
 
-    x_pos <- start.x
-    # Constant pixel gap inserted between a circle's right edge and its numeric
-    # label. The labels are anchored at the circle's x (paper space) but offset
-    # via the annotation `xshift`, which plotly measures in pixels. Pairing a
-    # paper-space anchor with a pixel-space shift keeps the marker-to-label
-    # spacing fixed regardless of plot width; a relative paper offset (as used
-    # previously) instead grew with the plot, drifting the labels away from the
-    # circles on wide plots and crowding them on narrow ones.
-    label_gap_px <- 6
-
-    # Vertical centres (paper units) for each legend entry. Advance by each
-    # glyph's rendered radius plus the requested gap so larger circles claim
-    # proportionally more room and do not overlap once their font-sizes are
-    # scaled up to match the plotted marker diameters. A nominal figure height
-    # converts the px diameters to paper-space radii. The exact value only
-    # affects absolute spacing; if the real figure height differs the entries
-    # simply sit a little closer/further apart while staying proportional.
-    nominal_height_px <- 500
-    rendered_radii <- (size.values * .CIRCLE_GLYPH_DIAMETER_RATIO) / 2 / nominal_height_px
-    centers <- numeric(length(size.values))
-    for (i in seq_along(size.values)) {
-        centers[i] <- if (i == 1L) {
-            start.y - rendered_radii[i]
-        } else {
-            centers[i - 1L] - rendered_radii[i - 1L] - gap - rendered_radii[i]
-        }
+    if (!valid_size(gap) || gap < 0) {
+        gap <- 6
     }
 
     valid_string <- function(s) is.character(s) && length(s) == 1L && !is.na(s) && nzchar(s)
@@ -690,57 +686,60 @@ add_size_legend <- function(fig, data, size.by, gap = 0.05, size.values = NULL, 
         }
     }
 
-    # Assemble the legend annotations and append them directly to the built
-    # layout (see plotly_build() note above) so they are not duplicated by
-    # subsequent builds.
-    # The title's foot sits just above the first entry, so a title of several
-    # lines grows upwards instead of running into a small first circle.
-    new_anns <- list(
-        list(
-            x = x_pos + 0.02, y = min(start.y + gap / 2, 1),
-            xref = "paper", yref = "paper",
-            text = title, showarrow = FALSE,
-            xanchor = "center", yanchor = "bottom", font = title_font,
-            # Tagged so facet-title styling (apply_axis_title_to_annotations())
-            # does not take these centred paper annotations for strip labels.
-            annotationType = "legend"
-        )
-    )
+    # Every part of the legend shares one anchor, (start.x, start.y), its top
+    # left corner, and is offset from it in pixels: plotly measures
+    # `xshift`/`yshift` in pixels, so the spacing within the legend does not
+    # change with the plot's size. The title hangs from the anchor, left-aligned
+    # like plotly's own legend titles; the entries stack down beneath it, circles
+    # centred on one vertical line with the widest at the anchor's left edge, and
+    # labels in a column beside them. Sharing the anchor and a group (see
+    # .add_group_drag_listener()) lets the legend be dragged as one piece.
+    diameters <- size.values * .CIRCLE_GLYPH_DIAMETER_RATIO
+    widest <- max(diameters, 0)
+    label_gap_px <- 6
+    label_height <- .text_height_px("0", label_font$size)
+    heights <- pmax(diameters, label_height)
+    title_height <- .text_height_px(title, title_font$size %||% 12) + 3
+    centers <- title_height + cumsum(heights + gap) - gap - heights / 2
+
+    member <- function(...) {
+        # Tagged so facet-title styling (apply_axis_title_to_annotations()) does
+        # not take these paper annotations for strip labels.
+        list(xref = "paper", yref = "paper", x = start.x, y = start.y, showarrow = FALSE,
+             annotationType = "legend", annotationGroup = "size legend", ...)
+    }
+    new_anns <- list(member(text = title, xanchor = "left", yanchor = "top", font = title_font))
     for (i in seq_along(size.values)) {
-        yc <- centers[i]
-
-        # Circle annotation
-        new_anns[[length(new_anns) + 1L]] <- list(
-            x = x_pos, y = yc, xref = "paper", yref = "paper",
-            text = paste0(
-                "<span style='font-size:", size.values[i],
-                "px; color:#000000;'>&#9679;</span>"
-            ),
-            showarrow = FALSE, xanchor = "center", yanchor = "middle",
-            annotationType = "legend"
+        new_anns[[length(new_anns) + 1L]] <- member(
+            text = paste0("<span style='font-size:", size.values[i], "px; color:#000000;'>&#9679;</span>"),
+            xanchor = "center", yanchor = "middle", xshift = widest / 2, yshift = -centers[i]
         )
-
-        # Label annotation. Offset from the circle by a fixed pixel distance
-        # (the glyph's rendered radius plus a constant gap) so the spacing does
-        # not scale with plot width.
-        rendered_diameter_px <- size.values[i] * .CIRCLE_GLYPH_DIAMETER_RATIO
-        label_xshift <- rendered_diameter_px / 2 + label_gap_px
-        new_anns[[length(new_anns) + 1L]] <- list(
-            x = x_pos, y = yc, xref = "paper", yref = "paper",
-            text = labels[i], showarrow = FALSE,
-            xanchor = "left", yanchor = "middle", xshift = label_xshift,
-            font = label_font, annotationType = "legend"
+        new_anns[[length(new_anns) + 1L]] <- member(
+            text = labels[i], xanchor = "left", yanchor = "middle",
+            xshift = widest + label_gap_px, yshift = -centers[i], font = label_font
         )
     }
 
-    existing <- fig$x$layout$annotations
-    if (is.null(existing)) {
-        existing <- list()
-    }
-    fig$x$layout$annotations <- c(existing, new_anns)
+    # Appended to the built layout (see the plotly_build() note above), so later
+    # builds do not duplicate them.
+    fig$x$layout$annotations <- c(fig$x$layout$annotations %||% list(), new_anns)
 
-    return(fig)
+    # The right margin has to hold the legend. Its distance from the plot is a
+    # fraction of the plot's width, which is not known here, so a plot
+    # .SIZE_LEGEND_PLOT_WIDTH pixels wide is assumed.
+    width <- max(
+        .text_width_px(title, title_font$size %||% 12, title_font$family),
+        widest + label_gap_px + max(vapply(labels, .text_width_px, numeric(1),
+            size = label_font$size, family = label_font$family
+        ))
+    )
+    .add_room(fig, r = (start.x - 1) * .SIZE_LEGEND_PLOT_WIDTH + width + 4)
 }
+
+
+# The plot width, in pixels, assumed when working out how far beyond the plot
+# area a size legend reaches (see add_size_legend()).
+.SIZE_LEGEND_PLOT_WIDTH <- 1000
 
 
 #' Extract marker sizes from a plotly figure

@@ -162,6 +162,34 @@ organize_inputs <- function(
     )
 }
 
+#' Input ids that stand for others
+#'
+#' Ids of inputs split in two, mapped to the inputs that replaced them, so a
+#' `hide.inputs` naming the old id hides both.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_input_aliases
+.input_aliases <- list(
+    axis.tickfont.size = c("axis.tickfont.size.x", "axis.tickfont.size.y"),
+    axis.tickfont.color = c("axis.tickfont.color.x", "axis.tickfont.color.y")
+)
+
+
+#' Replace aliased input ids with the ids they stand for
+#'
+#' @param ids Character vector of input ids.
+#'
+#' @return `ids`, with each id in [.input_aliases] replaced by its inputs.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_expand_input_aliases
+.expand_input_aliases <- function(ids) {
+    unique(unlist(lapply(ids, function(id) .input_aliases[[id]] %||% id), use.names = FALSE))
+}
+
+
 #' Hide or show the grid cell wrapping a module input
 #'
 #' Toggles the visibility of the `.vizmodules-input-cell` that wraps a given input
@@ -170,7 +198,9 @@ organize_inputs <- function(
 #' leaving an empty gap, as a plain `shinyjs::hide()` on the input would.
 #'
 #' @param session The module `session` object (provides `session$ns`).
-#' @param ids Character vector of un-namespaced input IDs to toggle.
+#' @param ids Character vector of un-namespaced input IDs to toggle. The ids of
+#'   inputs since split in two toggle both (`axis.tickfont.size` and
+#'   `axis.tickfont.color`, now one per axis).
 #' @param show Logical; `TRUE` to show the cell, `FALSE` to hide it.
 #'
 #' @return Invisibly `NULL`, called for the side effect of running client-side JS.
@@ -189,7 +219,7 @@ toggle_input_cell <- function(session, ids, show) {
         return(invisible(NULL))
     }
     display <- if (isTRUE(show)) "" else "none"
-    for (id in ids) {
+    for (id in .expand_input_aliases(ids)) {
         dom.id <- session$ns(id)
         runjs(sprintf(
             paste0(

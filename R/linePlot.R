@@ -38,6 +38,10 @@
 #' @param axis.linewidth Numeric, width of axis lines in pixels. Default: 0.5.
 #' @param axis.tickfont.size Numeric, font size for axis tick labels. Default: 12.
 #' @param axis.tickfont.color Character, hex color for axis tick labels. Default: "black".
+#' @param axis.tickfont.size.x,axis.tickfont.size.y Numeric, font size for the x- or y-axis tick
+#'   labels. Default: `axis.tickfont.size`.
+#' @param axis.tickfont.color.x,axis.tickfont.color.y Character, color for the x- or y-axis tick
+#'   labels. Default: `axis.tickfont.color`.
 #' @param axis.tickfont.family Character, font family for axis tick labels. Default: "Arial".
 #' @param axis.tickangle.x Numeric, rotation angle for x-axis tick labels in degrees. Default: 0.
 #' @param axis.tickangle.y Numeric, rotation angle for y-axis tick labels in degrees. Default: 0.
@@ -154,7 +158,10 @@ linePlot <- function(data, x, y, palette.selection,
                      facet.nrow = NULL, facet.ncol = NULL,
                      subplot.margin = 0.05,
                      axis.showline = TRUE, axis.mirror = TRUE, axis.linecolor = "black", axis.linewidth = 0.5, axis.tickfont.size = 12,
-                     axis.tickfont.color = "black", axis.tickfont.family = "Arial", axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
+                     axis.tickfont.color = "black", axis.tickfont.size.x = axis.tickfont.size,
+                     axis.tickfont.size.y = axis.tickfont.size, axis.tickfont.color.x = axis.tickfont.color,
+                     axis.tickfont.color.y = axis.tickfont.color,
+                     axis.tickfont.family = "Arial", axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
                      axis.tickcolor = "black", axis.ticklen = 5, axis.tickwidth = 1, show.grid.x = TRUE, show.grid.y = TRUE,
                      grid.color = "#CCCCCC",
                      axis.title.font.size = 18, axis.title.font.color = "black", axis.title.font.family = "Arial",
@@ -193,7 +200,7 @@ linePlot <- function(data, x, y, palette.selection,
     # it cannot be removed from the UI, and a reference line adds one on request.
     xaxis_style <- list(
         showline = axis.showline, mirror = axis.mirror, linecolor = axis.linecolor, linewidth = axis.linewidth,
-        tickfont = list(size = axis.tickfont.size, color = axis.tickfont.color, family = axis.tickfont.family),
+        tickfont = list(size = axis.tickfont.size.x, color = axis.tickfont.color.x, family = axis.tickfont.family),
         tickangle = axis.tickangle.x, ticks = axis.ticks, tickcolor = axis.tickcolor, ticklen = axis.ticklen, tickwidth = axis.tickwidth,
         title = .axis_title_spec(x.title, axis_title_font), autorange = TRUE,
         showgrid = show.grid.x, gridcolor = grid.color, zeroline = FALSE
@@ -320,6 +327,8 @@ linePlot <- function(data, x, y, palette.selection,
     # Y axis styling by editing unique aspects of the x axis styling
     yaxis_style <- xaxis_style
     yaxis_style$tickangle <- axis.tickangle.y
+    yaxis_style$tickfont$size <- axis.tickfont.size.y
+    yaxis_style$tickfont$color <- axis.tickfont.color.y
     yaxis_style$title <- .axis_title_spec(y.title, axis_title_font)
     yaxis_style$showgrid <- show.grid.y
 
@@ -538,7 +547,9 @@ linePlot <- function(data, x, y, palette.selection,
         title = list(
             text = title.text,
             font = list(size = title.font.size, family = title.font.family, color = title.font.color),
-            x = title.x.position, xanchor = "center", y = 0.95, yanchor = "top", pad = list(t = 20)
+            # Just above the plot area, however tall the figure is drawn.
+            x = title.x.position, xanchor = "center", yref = "paper", y = 1, yanchor = "bottom",
+            pad = list(b = 10)
         ),
         margin = list(t = 70),
         showlegend = isTRUE(show.legend),
@@ -548,6 +559,12 @@ linePlot <- function(data, x, y, palette.selection,
 
     # Apply axis styling to all subplot axes (handles faceting)
     fig <- apply_subplot_axis_styling(fig, xaxis_style, yaxis_style)
+
+    # A faceted figure's shared axis titles are annotations: place them beside the
+    # tick labels, as the module does after styling.
+    if (!is.null(facet.by) && facet.by != "") {
+        fig <- .place_titles(fig)
+    }
 
     return(fig)
 }

@@ -56,18 +56,21 @@
 #'     library(shiny)
 #'
 #'     ui <- fluidPage(
-#'         viz_select_input("sample", "Sample", c("S1", "S2", "S3")),
-#'         dittoViz_scatterPlotInputsUI("p", mtcars),
+#'         viz_select_input("colour_col", "Colour by", c("cyl", "gear", "carb")),
+#'         uiOutput("controls"),
 #'         dittoViz_scatterPlotOutputUI("p")
 #'     )
 #'
 #'     server <- function(input, output, session) {
-#'         # The plot title follows the selected sample, but stays editable.
-#'         dittoViz_scatterPlotServer(
-#'             "p",
-#'             data = reactive(mtcars),
-#'             defaults = list(main = reactive(input$sample))
-#'         )
+#'         # Color By follows the app's selector, but stays editable in the module.
+#'         plot_defaults <- list(x.by = "wt", y.by = "mpg", color.by = reactive(input$colour_col))
+#'
+#'         # Built in renderUI() so the controls can read the reactive; its seed is
+#'         # isolated, so they are not rebuilt when it changes.
+#'         output$controls <- renderUI({
+#'             dittoViz_scatterPlotInputsUI("p", mtcars, defaults = plot_defaults)
+#'         })
+#'         dittoViz_scatterPlotServer("p", data = reactive(mtcars), defaults = plot_defaults)
 #'     }
 #'
 #'     shinyApp(ui, server)
@@ -165,7 +168,7 @@ setup_reactive_defaults <- function(defaults, input, session) {
 #' Extract the input name from an `input$key` expression
 #'
 #' Used by [setup_auto_update_logic()] to recognise which parameter a call such
-#' as `isolate_fn(input$main)` is reading, so the value can be sourced from the
+#' as `isolate_fn(input$color.by)` is reading, so the value can be sourced from the
 #' reactive-defaults store instead. Anything that is not a direct `input$key` or
 #' `input[["key"]]` access yields `NULL` and is read normally.
 #'

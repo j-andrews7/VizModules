@@ -1,5 +1,9 @@
 #' Create a plotly pie chart
 #'
+#' The title sits a fixed number of pixels above the plot area, raised clear of
+#' slice labels drawn outside the pie, which widen the margins as they need. The
+#' room the title needs is recorded for [apply_render_margins()].
+#'
 #' @param df A data frame where each row already represents a summarized slice
 #'   (e.g., counts per category) with label and value columns.
 #' @param labels Character, name of the column to use for the slice labels.
@@ -140,6 +144,8 @@ piePlot <- function(df, labels, values,
         textinfo = textinfo,
         textposition = textposition,
         insidetextorientation = insidetextorientation,
+        # Labels drawn outside the pie widen the margins rather than being cut off.
+        automargin = TRUE,
         marker = list(
             colors = colour_vector,
             line = list(color = slice.line.color, width = slice.line.width)
@@ -151,22 +157,22 @@ piePlot <- function(df, labels, values,
         )
     )
 
+    # A slice label drawn outside the pie can sit above it, one line per part of
+    # `textinfo`, so the title is raised clear of one.
+    parts <- setdiff(unlist(strsplit(as.character(textinfo), "+", fixed = TRUE)), "none")
+    outside <- length(parts) > 0 && any(textposition %in% c("auto", "outside"))
+    above <- if (outside) .text_height_px(paste(parts, collapse = "<br>"), text.font.size) + 4 else 0
+    title <- .title_above_plot(list(
+        text = title.text,
+        font = list(family = title.font.family, size = title.font.size, color = title.font.color),
+        x = title.x,
+        xanchor = "center"
+    ), above = above)
+
     fig <- layout(
         fig,
-        title = list(
-            text = title.text,
-            font = list(
-                family = title.font.family,
-                size = title.font.size,
-                color = title.font.color
-            ),
-            x = title.x,
-            xanchor = "center",
-            y = 0.95,
-            yanchor = "top",
-            pad = list(t = 20)
-        ),
-        margin = list(t = 80),
+        title = title$title,
+        margin = list(t = max(80, ceiling(title$room))),
         showlegend = show.legend,
         legend = list(
             orientation = legend.orientation,
@@ -180,5 +186,5 @@ piePlot <- function(df, labels, values,
         )
     )
 
-    return(fig)
+    .add_room(fig, t = title$room)
 }

@@ -9,7 +9,9 @@ hide_input(session, ids)
 \arguments{
 \item{session}{The module \code{session} object (provides \code{session$ns}).}
 
-\item{ids}{Character vector of un-namespaced input IDs to toggle.}
+\item{ids}{Character vector of un-namespaced input IDs to toggle. The ids of
+inputs since split in two toggle both (\code{axis.tickfont.size} and
+\code{axis.tickfont.color}, now one per axis).}
 }
 \value{
 Invisibly \code{NULL}, called for the side effect of running client-side JS.

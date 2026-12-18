@@ -383,3 +383,27 @@ test_that("no module server tests a bare input with nzchar/is.na/== ''", {
     ok <- function(input) if (!is.null(input$x) && nzchar(input$x)) 1 else 2
     expect_length(flag_lines(paste(deparse(body(ok)), collapse = "\n")), 0)
 })
+
+test_that("the Axes tab sets each axis's tick labels, seeded by the shared defaults", {
+    ids <- c("axis.tickfont.size.x", "axis.tickfont.size.y")
+    cases <- list(NULL, list(axis.tickfont.size = 9), list(axis.tickfont.size = 9, axis.tickfont.size.y = 14))
+    expected <- list(c(12, 12), c(9, 9), c(9, 14))
+    for (i in seq_along(cases)) {
+        start <- .ui_start_values(uniform_axes_inputs_ui(identity, cases[[i]]), ids)
+        sent <- .reset_sent_values(reset_axes_inputs, cases[[i]])
+        expect_equal(unname(unlist(start)), expected[[i]], info = i)
+        expect_equal(unname(unlist(sent[ids])), expected[[i]], info = i)
+    }
+
+    sent <- .reset_sent_values(reset_axes_inputs, list(axis.tickfont.color = "red", axis.tickfont.color.y = "blue"))
+    expect_equal(sent[["axis.tickfont.color.x"]], "red")
+    expect_equal(sent[["axis.tickfont.color.y"]], "blue")
+    expect_equal(VizModules:::.tick_default(NULL, "color", "x"), "black")
+})
+
+test_that("hiding an input since split in two hides both halves", {
+    expect_equal(
+        VizModules:::.expand_input_aliases(c("axis.tickfont.size", "size", "axis.tickfont.color")),
+        c("axis.tickfont.size.x", "axis.tickfont.size.y", "size", "axis.tickfont.color.x", "axis.tickfont.color.y")
+    )
+})

@@ -8,7 +8,7 @@ add_size_legend(
   fig,
   data,
   size.by,
-  gap = 0.05,
+  gap = 6,
   size.values = NULL,
   title = size.by,
   digits = NULL,
@@ -32,8 +32,8 @@ add_size_legend(
 \code{data} whose range determines the legend break labels. When \code{NULL}
 or empty (no size mapping is in effect), the figure is returned unchanged.}
 
-\item{gap}{Numeric. Vertical spacing (in paper units, 0–1) between
-consecutive legend entries. Defaults to \code{0.05}.}
+\item{gap}{Numeric. Pixels between consecutive legend entries. Defaults to
+\code{6}.}
 
 \item{size.values}{Numeric vector of font sizes (px) used to render the
 circle glyphs, one per legend entry. When \code{NULL} (the default), the
@@ -56,17 +56,15 @@ title annotation. When \code{NULL}, plotly's default is used.}
 \item{text.size}{Numeric, or \code{NULL}. Font size (px) of the numeric
 label annotations. Defaults to \code{12} when \code{NULL}.}
 
-\item{start.y}{Numeric. Paper-space y coordinate (0–1) at which the legend
-column begins; the title sits just above it and subsequent entries stack
-downward. Lower it to vertically offset the size legend from an overlapping
-color/shape legend. Invalid values fall back to the default. Defaults to
-\code{0.95}.}
+\item{start.y}{Numeric. Paper-space y coordinate (0–1) of the legend's top
+edge, the top of its title; the entries stack downward beneath the title.
+Lower it to offset the size legend from an overlapping color/shape legend.
+Invalid values fall back to the default. Defaults to \code{0.95}.}
 
-\item{start.x}{Numeric. Paper-space x coordinate at which the legend column
-(circles, labels and title) is anchored. Values just above \code{1} place
-the legend to the right of the plot area; nudge it lower to pull the whole
-set inward when it would otherwise overflow a narrow plot, or higher to push
-it further out. Defaults to \code{1.02}.}
+\item{start.x}{Numeric. Paper-space x coordinate of the legend's left edge.
+Values just above \code{1} place the legend to the right of the plot area; the
+default, \code{1.02}, lines it up with plotly's own legend and colorbar. Invalid
+values fall back to the default.}
 
 \item{font.family}{Character, or \code{NULL}. Font family of the title and label
 annotations. When \code{NULL}, plotly's default is used.}
@@ -101,15 +99,24 @@ the unmodified figure when \code{size.by} is \code{NULL}/empty, not present in
 \description{
 plotly drops the size legend when marker size encodes a numeric column
 (plotly.R#705), whether the figure comes from \code{\link[plotly:ggplotly]{plotly::ggplotly()}} or is
-built by hand. This draws one in its place: a vertical column of circles
-with numeric labels, outside the right edge of the plot area in
-paper-referenced coordinates so it does not overlap the data. The breaks run
-evenly across the size scale's \code{limits}, and each circle is drawn at the size
-the scale gives its value, so the legend follows the plot's size scaling. The
-DotPlot and scatter plot modules use it, and a module in another package can
-too.
+built by hand. This draws one in its place: a title over a column of circles
+with numeric labels, outside the right edge of the plot area so it does not
+overlap the data. The breaks run evenly across the size scale's \code{limits}, and
+each circle is drawn at the size the scale gives its value, so the legend
+follows the plot's size scaling. The DotPlot and scatter plot modules use it,
+and a module in another package can too.
 }
 \details{
+The legend's top left corner is placed at one point, \verb{(start.x, start.y)}, in
+paper coordinates, and its title, circles, and labels sit a fixed number of
+pixels from that point, so their spacing does not change with the plot's size. Its
+annotations share \code{annotationGroup = "size legend"}, which makes a module
+plot move the whole legend when any part of it is dragged (see
+\code{\link[=finalize_manual_edits]{finalize_manual_edits()}}). The room it needs right of the plot area is
+recorded for \code{\link[=apply_render_margins]{apply_render_margins()}}, which widens the right margin to fit.
+How far the legend sits from the plot is a fraction of the plot's width, so
+that room is worked out for a plot 1000 pixels wide.
+
 For a ggplot drawn with \code{scale_size(range = r, limits = l)}, pass
 \code{size.range = r} and \code{limits = l}. Without \code{size.range}, the circles are read
 from the figure's own markers instead, taking its smallest and largest to be

@@ -111,3 +111,18 @@ test_that("parallelCoordinatesPlot Color By keeps numerics but leaves out wide c
     html <- as.character(parallelCoordinatesPlotInputsUI("pc", df, defaults = list(color.by = "id")))
     expect_true("id" %in% .select_choices(html, "pc-color.by"))
 })
+
+test_that("parallelCoordinatesPlotServer draws the title set in defaults", {
+    df <- data.frame(a = 1:5, b = c(2, 4, 1, 5, 3), g = 5:1)
+    shiny::testServer(
+        parallelCoordinatesPlotServer,
+        args = list(data = shiny::reactive(df), defaults = list(title.text = "Sales")),
+        {
+            session$setInputs(
+                auto.update = TRUE, dimensions = c("a", "b"), color.by = "g", color.scale = "Viridis",
+                label.font.size = 12, tick.font.size = 10, title.font.size = 26
+            )
+            expect_identical(plotly::plotly_build(generate_parallelCoordinatesPlot())$x$layout$title$text, "Sales")
+        }
+    )
+})

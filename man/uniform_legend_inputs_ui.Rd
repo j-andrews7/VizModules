@@ -28,7 +28,8 @@ default: "#000000")
 \item \code{legend.text.size} - Font size of the legend entry labels (UI: "Legend Text Size", default: 12)
 }
 
-Apply them to a figure with \code{\link[=apply_legend_inputs]{apply_legend_inputs()}} and restore them with \code{\link[=reset_legend_inputs]{reset_legend_inputs()}}.
+Apply them to a figure with \code{\link[=apply_legend_inputs]{apply_legend_inputs()}}, which also packs the legend's entries
+with no gap between them, and restore them with \code{\link[=reset_legend_inputs]{reset_legend_inputs()}}.
 }
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}

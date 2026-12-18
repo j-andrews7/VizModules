@@ -98,7 +98,7 @@
             # reads straight off the plot. Fifty year labels only fit upright.
             defaults = list(
                 "x.data" = "year", "y.data" = "count", "group.by" = "age_group",
-                "scale.y" = TRUE, "axis.tickfont.size" = 9, "axis.tickangle.x" = -90
+                "scale.y" = TRUE, "axis.tickfont.size.x" = 9, "axis.tickangle.x" = -90
             )
         ),
         bar = list(

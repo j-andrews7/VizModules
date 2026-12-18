@@ -4,7 +4,7 @@
 \alias{apply_title_layout}
 \title{Apply plot title styling to a plotly figure}
 \usage{
-apply_title_layout(plot, input, isolate_fn, title_y = 0.95, title_x = 0.5)
+apply_title_layout(plot, input, isolate_fn, title_y = NULL, title_x = 0.5)
 }
 \arguments{
 \item{plot}{A plotly figure object.}
@@ -13,8 +13,10 @@ apply_title_layout(plot, input, isolate_fn, title_y = 0.95, title_x = 0.5)
 
 \item{isolate_fn}{Function to isolate reactive values.}
 
-\item{title_y}{Numeric y position for the plot title in the plotly
-layout. Defaults to \code{0.95}.}
+\item{title_y}{\code{NULL} (the default) to place the title just above the plot
+area, or a number to place its top at that fraction of the figure's height
+instead, which puts it closer to or further from the plot as the figure is
+drawn shorter or taller.}
 
 \item{title_x}{Numeric position for the title in the plotly layout.}
 }
@@ -23,9 +25,11 @@ The modified plotly figure with updated title styling.
 }
 \description{
 Applies title font settings from the Shiny input object to an
-existing plotly figure. The title is centered horizontally and
-positioned using the supplied \code{title_y} value in the plotly
-layout.
+existing plotly figure. The title is centered horizontally on \code{title_x} and,
+by default, sits 10 pixels above the top of the plot area whatever the
+figure's height; \code{\link[=axis_titles_as_annotations]{axis_titles_as_annotations()}} raises it further above any
+facet strip titles. \code{\link[=finalize_manual_edits]{finalize_manual_edits()}} widens the top margin to fit a
+title typed into the plot.
 }
 \examples{
 \dontrun{

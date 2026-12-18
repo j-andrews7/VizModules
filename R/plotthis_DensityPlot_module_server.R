@@ -264,7 +264,7 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         generate_DensityPlot <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_DensityPlot()
-            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by, title_y = 0.98)
+            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by)
         })
 
         # Render the plot output

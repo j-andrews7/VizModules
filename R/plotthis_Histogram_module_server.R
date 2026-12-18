@@ -303,7 +303,7 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
         generate_Histogram <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_Histogram()
-            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by, title_y = 0.98)
+            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by)
         })
 
         # Render the plot output

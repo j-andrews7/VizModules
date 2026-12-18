@@ -110,7 +110,7 @@ Semantics worth knowing:
 
 #### Why not `update*Input()` from the parent?
 
-The obvious alternative is an `observeEvent()` in the parent calling `updateTextInput(session, "p-main", ...)`. That works, but `update*Input()` is an asynchronous round-trip to the browser, so each change renders the plot **twice**: once with the stale value, then again when the new value arrives back from the client. Reactive defaults exist to avoid that second render. `dev-notes/reactive-defaults-repro.R` in the package source runs both approaches side by side with render counters if you want to see the difference.
+The obvious alternative is an `observeEvent()` in the parent calling `updateSelectInput(session, "p-color.by", ...)`. That works, but `update*Input()` is an asynchronous round-trip to the browser, so each change renders the plot **twice**: once with the stale value, then again when the new value arrives back from the client. Reactive defaults exist to avoid that second render. `dev-notes/reactive-defaults-repro.R` in the package source runs both approaches side by side with render counters if you want to see the difference.
 
 ### Passing defaults through `createModuleApp()` and `*App()`
 

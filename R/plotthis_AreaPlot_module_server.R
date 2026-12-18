@@ -265,7 +265,7 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         generate_AreaPlot <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_AreaPlot()
-            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by, title_y = 0.98)
+            apply_uniform_styling(base$fig, input, isolate_fn, facet.by = base$facet.by)
         })
 
         # Render the plot output

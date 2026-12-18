@@ -47,3 +47,15 @@ test_that("dots beyond the Size Scale limits are drawn at the end sizes, not dro
     expect_length(sizes, length(pct))
     expect_equal(range(sizes), .size_scale_px(c(20, 60), c(2, 8), c(20, 60)))
 })
+
+test_that("the colorbar hangs from the top of the plot, and the size legend sits beneath it", {
+    fig <- plotly::plotly_build(.dot_figure(example_markers, .dot_inputs()))
+    bars <- Filter(Negate(is.null), lapply(fig$x$data, function(tr) tr$marker$colorbar))
+    expect_length(bars, 1)
+    expect_equal(bars[[1]][c("y", "yanchor", "len")], list(y = 1, yanchor = "top", len = 0.5))
+
+    legend <- Filter(function(a) identical(a$annotationGroup, "size legend"), fig$x$layout$annotations)
+    expect_equal(unique(vapply(legend, function(a) a$y, numeric(1))), 1 - bars[[1]]$len)
+    # The right margin is widened to hold it.
+    expect_gt(fig$x$.vizmodules_room$r, 30)
+})

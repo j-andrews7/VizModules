@@ -157,8 +157,9 @@ Hiding an input fixes it to one value. When a base module parameter instead need
 to *follow* something your wrapper computes, pass a `reactive()` as that entry of
 `defaults` rather than reaching for `update*Input()`. The key must name an input the
 module actually reads -- `get_default()` falls back silently, so a `defaults` entry for
-an unexposed key does nothing at all. (`main` is the one to watch: no module exposes a
-plot title, so `defaults = list(main = ...)` has no effect.)
+an unexposed key does nothing at all. (`main` is the one to watch: no module reads it, so
+`defaults = list(main = ...)` has no effect. The pie, radar, and parallel coordinates
+modules take a title default as `title.text`.)
 
 ```{r reactive-defaults}
 colouredModuleServer <- function(id, data_reactive) {

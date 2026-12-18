@@ -398,3 +398,21 @@ test_that("the X Order input sets the x order of the BarPlot", {
         }
     )
 })
+
+test_that("the Axes tab's per-axis tick labels reach the plot, and its legend entries have no gap", {
+    shiny::testServer(
+        plotthis_BoxPlotServer,
+        args = list(id = "box", data = shiny::reactive(example_demographics)),
+        {
+            do.call(session$setInputs, .box_inputs(
+                group.by = "job_level", axis.tickfont.size.x = 9, axis.tickfont.size.y = 15,
+                axis.tickfont.color.x = "#112233"
+            ))
+            suppressWarnings(session$flushReact())
+            layout <- plotly::plotly_build(generate_BoxPlot())$x$layout
+            expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(9, 15))
+            expect_equal(c(layout$xaxis$tickfont$color, layout$yaxis$tickfont$color), c("#112233", "black"))
+            expect_equal(layout$legend$tracegroupgap, 0)
+        }
+    )
+})

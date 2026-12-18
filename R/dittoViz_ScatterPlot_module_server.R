@@ -456,7 +456,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
             reset_manual_edits(edit_store)
             reset_legend_inputs(session, defaults)
             updateNumericInput(session, "size.legend.x",
-                value = get_default(defaults, "size.legend.x", 1.03, is.numeric)
+                value = get_default(defaults, "size.legend.x", 1.02, is.numeric)
             )
             updateNumericInput(session, "size.legend.y",
                 value = get_default(defaults, "size.legend.y", 0.35, is.numeric)
@@ -1011,7 +1011,6 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 size.by = if (isFALSE(isolate_fn(input$legend.show))) NULL else null.na.inputs$size.by,
                 limits = size.limits,
                 size.range = size.range,
-                gap = 0.04,
                 title.size = isolate_fn(input$legend.title.size),
                 text.size = isolate_fn(input$legend.text.size),
                 start.y = isolate_fn(input$size.legend.y),
@@ -1146,7 +1145,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             apply_uniform_styling(
                 base$fig, input, isolate_fn,
-                facet.by = base$split.by, title_y = 0.98, fig.fn = fig.fn
+                facet.by = base$split.by, fig.fn = fig.fn
             )
         })
 

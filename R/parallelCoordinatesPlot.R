@@ -3,6 +3,10 @@
 #' Generates a customizable interactive parallel coordinates plot using plotly,
 #' supporting dimension selection, color mapping, and font styling.
 #'
+#' The title sits a fixed number of pixels above the dimension labels. The room
+#' the title and the labels need beyond the plot area is recorded for
+#' [apply_render_margins()].
+#'
 #' @param data A data.frame or tibble containing the data to plot.
 #' @param dimensions Character vector of column names to use as dimensions (axes).
 #'   Must contain at least two columns. Non-numeric columns are mapped to integers.
@@ -195,20 +199,77 @@ parallelCoordinatesPlot <- function(
         )
     )
 
+    reach <- .parcoords_label_reach(dim_list, label.font.size, label.font.family, tick.font.size, tick.font.family)
+    title <- .title_above_plot(list(
+        text = title.text,
+        font = list(size = title.font.size, family = title.font.family, color = title.font.color),
+        x = 0.47, xanchor = "center"
+    ), above = reach$t)
+
     fig <- fig |> layout(
-        title = list(
-            text = title.text,
-            font = list(
-                size = title.font.size,
-                family = title.font.family,
-                color = title.font.color
-            ),
-            x = 0.47, xanchor = "center", y = 0.98, yanchor = "top", pad = list(t = 20)
-        ),
+        title = title$title,
         paper_bgcolor = bgcolor,
         plot_bgcolor = bgcolor,
         margin = list(t = 80, l = 80, r = 80, b = 60)
     )
 
-    return(fig)
+    .add_room(fig, t = title$room, b = reach$b + 4, l = reach$l + 4, r = reach$r + 4)
+}
+
+
+#' How far a parallel coordinates plot's labels reach beyond its plot area
+#'
+#' plotly draws a parallel coordinates trace's axes across the plot area, the
+#' first at its left edge and the last at its right, with each dimension's label
+#' 28 pixels above the axis, its range (the values at the axis' ends) just above
+#' and below it, and its tick labels left of it. So the labels reach above the
+#' plot area, below it, left of it (the first axis' tick labels, and half of its
+#' centred label and range), and right of it (half of the last axis' label and
+#' range).
+#'
+#' @param dimensions The trace's `dimensions`: lists holding `label`, `values`,
+#'   and, for a categorical dimension, `ticktext`.
+#' @param label.size,label.family The dimension labels' font size and family.
+#' @param tick.size,tick.family The tick labels' font size and family.
+#'
+#' @return A list of pixels, `t`, `b`, `l`, and `r`.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_parcoords_label_reach
+#' @keywords internal
+.parcoords_label_reach <- function(dimensions, label.size = 12, label.family = NULL,
+                                   tick.size = 10, tick.family = NULL) {
+    # The range is drawn in plotly's default 12 pixel font.
+    range_size <- 12
+    half_label <- function(d) {
+        lims <- if (is.null(d$ticktext) && is.numeric(d$values)) range(d$values, na.rm = TRUE)
+        range_w <- if (length(lims) == 2 && all(is.finite(lims))) {
+            max(vapply(format(signif(lims, 4), trim = TRUE), .text_width_px, numeric(1), size = range_size))
+        } else {
+            0
+        }
+        max(.text_width_px(as.character(d$label %||% ""), label.size, label.family), range_w) / 2
+    }
+    tick_width <- function(d) {
+        labels <- if (!is.null(d$ticktext)) {
+            as.character(d$ticktext)
+        } else if (is.numeric(d$values) && any(is.finite(d$values))) {
+            format(pretty(range(d$values, na.rm = TRUE)), trim = TRUE)
+        }
+        if (!length(labels)) {
+            return(0)
+        }
+        max(vapply(labels, .text_width_px, numeric(1), size = tick.size, family = tick.family))
+    }
+    if (!length(dimensions)) {
+        return(list(t = 0, b = 0, l = 0, r = 0))
+    }
+    first <- dimensions[[1]]
+    last <- dimensions[[length(dimensions)]]
+    list(
+        t = 28 + label.size,
+        b = 10 + range_size,
+        l = max(tick_width(first) + 4, half_label(first)),
+        r = half_label(last)
+    )
 }

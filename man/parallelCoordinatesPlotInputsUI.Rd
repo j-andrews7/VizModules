@@ -48,7 +48,7 @@ so see the help for that function for an exhaustive list.
 
 The following \code{\link[=parallelCoordinatesPlot]{parallelCoordinatesPlot()}} parameters are not exposed as UI inputs:
 \itemize{
-\item \code{title.text} - Plot title text (plotly allows interactive editing; use \code{defaults} to set)
+\item \code{title.text} - Plot title text (default: none). Type it into the plot or set it with \code{defaults}.
 }
 
 plotly draws parallel coordinates lines one pixel wide and fully opaque, with no way to

@@ -16,7 +16,7 @@
 
 .layout_store <- function() {
     list(
-        edits = reactiveValues(legend = NULL, annotations = list(), colorbar = NULL),
+        edits = reactiveValues(legend = NULL, annotations = list(), colorbar = NULL, title = NULL),
         rendered_fig = reactiveVal(NULL),
         sent = new.env(parent = emptyenv()),
         refresh = reactiveVal(0)
@@ -38,7 +38,12 @@ test_that("a render changing only the layout sends just the new layout", {
 
     first <- .finalize(.layout_fig("A"), store, session)
     expect_s3_class(first, "plotly")
-    expect_null(first$preRenderHook) # built here; renderPlotly() builds it once more
+    # Built here; renderPlotly() builds it once more, and the hook left runs after
+    # that build only to put its margins back.
+    unmargined <- first
+    unmargined$x$layout$margin <- NULL
+    expect_false(is.null(first$x$layout$margin))
+    expect_identical(first$preRenderHook(unmargined)$x$layout$margin, first$x$layout$margin)
     expect_length(session$messages, 0)
 
     expect_error(.finalize(.layout_fig("B"), store, session), class = "shiny.output.cancel")
@@ -145,6 +150,108 @@ test_that("a changed config, hook, or JavaScript in the layout sends the whole f
     with_js$x$layout$meta <- htmlwidgets::JS("1 + 1")
     expect_s3_class(.finalize(with_js, store, session), "plotly")
     expect_length(session$messages, 0)
+})
+
+test_that("a title typed into the plot is kept, with a top margin wide enough for it", {
+    # As apply_title_layout() places it: just above the plot area.
+    titled <- function(top, faceted = FALSE) {
+        fig <- plotly::plot_ly(x = mtcars$wt, y = mtcars$mpg, type = "scatter", mode = "markers") |>
+            plotly::layout(
+                title = list(font = list(size = 28), yref = "paper", y = 1, yanchor = "bottom", pad = list(b = 10)),
+                margin = list(t = top)
+            ) |>
+            plotly::config(edits = list(titleText = !faceted))
+        plotly::plotly_build(fig)
+    }
+
+    # Typing it reports title.text, which is captured.
+    edits <- VizModules:::.capture_manual_edits(list(), list("title.text" = "Typed"), NULL)
+    expect_identical(edits$title, "Typed")
+
+    session <- .layout_session()
+    store <- .layout_store()
+    store$edits$title <- "Typed"
+    out <- .finalize(titled(0), store, session)
+    expect_identical(out$x$layout$title$text, "Typed")
+    expect_equal(out$x$layout$margin$t, ceiling(10 + 1.3 * 28 + 4))
+
+    # A wider margin is left as it is.
+    store <- .layout_store()
+    store$edits$title <- "Typed"
+    wide <- .finalize(titled(90), store, .layout_session())
+    expect_equal(wide$x$layout$margin$t, 90)
+
+    # A faceted figure has no title to edit, so the typed one waits until it does.
+    store <- .layout_store()
+    store$edits$title <- "Typed"
+    faceted <- .finalize(titled(0, faceted = TRUE), store, .layout_session())
+    expect_null(faceted$x$layout$title$text)
+    expect_equal(faceted$x$layout$margin$t, 0)
+
+    reset_manual_edits(store)
+    expect_null(isolate(store$edits$title))
+})
+
+test_that("title and legend defaults reach the plot, and a change to a reactive one replaces the edit", {
+    values_of <- function(defaults, ...) {
+        VizModules:::.setup_edit_defaults(defaults, NULL, .layout_store(), ...)(identity)
+    }
+    expect_identical(values_of(list(title.text = "Fixed")), list(title.text = "Fixed"))
+    expect_identical(values_of(NULL), list(title.text = ""))
+    expect_identical(values_of(list(title.text = 3))$title.text, "")
+    expect_identical(values_of(list(title.text = c("a", "b")))$title.text, "")
+
+    # The legend position falls back to the plot function's defaults.
+    expect_identical(values_of(NULL, legend = TRUE), list(title.text = "", legend.x = 0.5, legend.y = -0.1))
+    legend <- values_of(list(legend.x = 1.02, legend.y = "top"), legend = TRUE)
+    expect_identical(legend[c("legend.x", "legend.y")], list(legend.x = 1.02, legend.y = -0.1))
+
+    title_rv <- reactiveVal("S1")
+    x_rv <- reactiveVal(0.2)
+    shiny::testServer(
+        function(id) {
+            moduleServer(id, function(input, output, session) {
+                params <- setup_reactive_defaults(list(title.text = title_rv, legend.x = x_rv), input, session)
+                store <- .layout_store()
+                edit_defaults <- VizModules:::.setup_edit_defaults(NULL, params, store, legend = TRUE)
+            })
+        },
+        {
+            first <- edit_defaults(identity)
+            expect_identical(first[c("title.text", "legend.x")], list(title.text = "S1", legend.x = 0.2))
+
+            # A typed title and a dragged legend are kept until their defaults change.
+            store$edits$title <- "Typed"
+            store$edits$legend <- list(x = 0.9, y = 0.9)
+            session$flushReact()
+            expect_identical(store$edits$title, "Typed")
+            expect_identical(store$edits$legend, list(x = 0.9, y = 0.9))
+
+            title_rv("S2")
+            session$flushReact()
+            expect_identical(edit_defaults(identity)$title.text, "S2")
+            expect_null(store$edits$title)
+            expect_identical(store$edits$legend, list(x = 0.9, y = 0.9))
+
+            x_rv(0.8)
+            session$flushReact()
+            expect_identical(edit_defaults(identity)$legend.x, 0.8)
+            expect_null(store$edits$legend)
+        }
+    )
+})
+
+test_that("a parallel coordinates plot keeps its top margin through renderPlotly()'s build", {
+    session <- .layout_session()
+    store <- .layout_store()
+    fig <- parallelCoordinatesPlot(example_sales, dimensions = c("units", "revenue", "profit"))
+    fig <- apply_render_margins(fig, list(margin.t = 120, margin.b = 30, margin.l = 30, margin.r = 30))
+    out <- .finalize(fig, store, session)
+    expect_equal(out$x$layout$margin$t, 120)
+
+    # As renderPlotly() and htmlwidgets do: build it, then run its hook.
+    built <- plotly::plotly_build(out)
+    expect_equal(built$preRenderHook(built)$x$layout$margin$t, 120)
 })
 
 test_that("layout-only updates need a render, the option, and a figure sent to that output", {

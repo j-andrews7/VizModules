@@ -122,7 +122,7 @@
 #' - `legend.color.title` - Color legend title (UI: "Legend Title", default: "make")
 #' - `legend.color.breaks` - Legend tick breaks (UI: "Legend Tick Breaks", default: "")
 #' - `size.legend.x` - Custom size-legend x position (UI: "Size Legend X Position",
-#'   default: 1.03); nudges the manual size legend (drawn when `size.by` is set) along the x-axis.
+#'   default: 1.02); nudges the manual size legend (drawn when `size.by` is set) along the x-axis.
 #' - `size.legend.y` - Custom size-legend y position (UI: "Size Legend Y Position",
 #'   default: 0.35); nudges the manual size legend (drawn when `size.by` is set) along the y-axis.
 #' - `min.value` - Minimum value (UI: "Min Value", default: NA)
@@ -168,8 +168,11 @@
 #' - `grid.color` - Gridline color (UI: "Gridline Color", default: "#CCCCCC")
 #' - `axis.linecolor` - Color of axis lines (UI: "Axis Line Color", default: "black")
 #' - `axis.linewidth` - Width of axis lines (UI: "Axis Line Width", default: 0.5)
-#' - `axis.tickfont.size` - Size of tick labels (UI: "Tick Label Size", default: 12)
-#' - `axis.tickfont.color` - Color of tick labels (UI: "Tick Label Color", default: "black")
+#' - `axis.tickfont.size.x` - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)
+#' - `axis.tickfont.size.y` - Size of y-axis tick labels (UI: "Y Tick Label Size", default: 12)
+#' - `axis.tickfont.color.x` - Color of x-axis tick labels (UI: "X Tick Label Color", default: "black")
+#' - `axis.tickfont.color.y` - Color of y-axis tick labels (UI: "Y Tick Label Color", default: "black")
+#'   (`axis.tickfont.size` and `axis.tickfont.color` in `defaults` set both axes)
 #' - `axis.tickfont.family` - Font family for tick labels (UI: "Tick Label Font", default: "Arial")
 #' - `axis.tickangle.x` - Rotation angle for X-axis tick labels (UI: "X Tick Label Angle", default: 0)
 #' - `axis.tickangle.y` - Rotation angle for Y-axis tick labels (UI: "Y Tick Label Angle", default: 0)
@@ -535,10 +538,10 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
                 value = get_default(defaults, "legend.color.breaks", "", is.character)
             ), documentParameters$legend.color.breaks, placement = "top", options = list(container = "body")),
             tipify(numericInput(ns("size.legend.x"), "Size Legend X Position",
-                value = get_default(defaults, "size.legend.x", 1.03, is.numeric),
+                value = get_default(defaults, "size.legend.x", 1.02, is.numeric),
                 step = 0.02
             ), paste(
-                "Horizontal position (paper coordinates) of the custom size",
+                "Horizontal position (paper coordinates) of the left edge of the custom size",
                 "legend drawn when 'Size By' is set. Values just above 1 sit to",
                 "the right of the plot; lower it to pull the legend inward on",
                 "narrow plots or raise it to push it further out."
@@ -547,7 +550,7 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
                 value = get_default(defaults, "size.legend.y", 0.35, is.numeric),
                 step = 0.05
             ), paste(
-                "Vertical position (paper coordinates) of the custom size",
+                "Vertical position (paper coordinates) of the top of the custom size",
                 "legend drawn when 'Size By' is set. Lower it to offset the",
                 "size legend from an overlapping color or shape legend."
             ), placement = "top", options = list(container = "body")),

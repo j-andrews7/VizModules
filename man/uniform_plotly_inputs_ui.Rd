@@ -26,6 +26,12 @@ and user-drawn shape styling for Plotly's drawing tools. (Subplot spacing
 controls live in each module's "Facet" tab via
 \code{uniform_subplot_spacing_inputs_ui()}.)
 }
+\details{
+The margins (40 pixels at the top, 30 on the other sides, by default) are
+minimums: \code{\link[=apply_render_margins]{apply_render_margins()}} widens one that is too narrow to show what
+is drawn beyond the plot area there, such as the plot title, an axis title
+beside its tick labels, or a size legend.
+}
 \examples{
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 ns <- shiny::NS("plot")

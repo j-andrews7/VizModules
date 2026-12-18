@@ -53,6 +53,8 @@ parallelCoordinatesPlotServer <- function(id, data, hide.inputs = NULL, hide.tab
         # Persist manual legend/annotation/colorbar repositioning across rebuilds.
         plot_source <- session$ns("parcoords")
         edit_store <- setup_manual_edits(input, session, plot_source)
+        # The title has no control: it is typed into the plot or set with defaults$title.text.
+        edit_defaults <- .setup_edit_defaults(defaults, params, edit_store)
 
         default_palette_name <- "dittoColors"
         palette_lookup <- flatten_palette_options(default_palettes()[["choices"]])
@@ -189,6 +191,7 @@ parallelCoordinatesPlotServer <- function(id, data, hide.inputs = NULL, hide.tab
         # Reactive expression to generate the plot (used by both output and download)
         generate_parallelCoordinatesPlot <- reactive({
             isolate_fn <- setup_auto_update_logic(input, params)
+            from_edits <- edit_defaults(isolate_fn)
 
             d <- data_reactive()
 
@@ -228,6 +231,7 @@ parallelCoordinatesPlotServer <- function(id, data, hide.inputs = NULL, hide.tab
                 tick.font.size = isolate_fn(input$tick.font.size),
                 tick.font.color = isolate_fn(input$tick.font.color),
                 tick.font.family = isolate_fn(input$tick.font.family),
+                title.text = from_edits$title.text,
                 title.font.size = isolate_fn(input$title.font.size),
                 title.font.family = isolate_fn(input$title.font.family),
                 title.font.color = isolate_fn(input$title.font.color),

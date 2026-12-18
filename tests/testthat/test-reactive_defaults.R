@@ -174,23 +174,23 @@ test_that("auto.update = FALSE still gates a reactive default behind the update 
 })
 
 test_that("a real module server accepts a reactive default without disturbing static ones", {
-    title_rv <- shiny::reactiveVal("First title")
+    y_rv <- shiny::reactiveVal("Sepal.Length")
 
     shiny::testServer(
         plotthis_BoxPlotServer,
         args = list(
             data = shiny::reactive(example_iris),
-            defaults = list(x.data = "Species", y.data = "Sepal.Length", main = title_rv)
+            defaults = list(x.data = "Species", y.data = y_rv)
         ),
         {
             expect_false(is.null(params))
-            expect_true(params$has("main"))
+            expect_true(params$has("y.data"))
             expect_false(params$has("x.data"))
 
-            title_rv("Second title")
+            y_rv("Petal.Width")
             # The module's plotly event observers warn without a browser attached.
             suppressWarnings(session$flushReact())
-            expect_equal(params$get("main"), "Second title")
+            expect_equal(params$get("y.data"), "Petal.Width")
         }
     )
 })

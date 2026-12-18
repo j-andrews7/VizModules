@@ -414,7 +414,7 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             isolate_fn <- setup_auto_update_logic(input, params)
             base <- base_BarPlot()
             apply_uniform_styling(base$fig, input, isolate_fn,
-                facet.by = base$facet.by, title_y = 0.95, padding.axes = "x"
+                facet.by = base$facet.by, padding.axes = "x"
             )
         })
 

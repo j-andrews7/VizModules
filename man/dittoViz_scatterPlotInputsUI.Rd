@@ -156,7 +156,7 @@ default: ""). Values containing spaces
 \item \code{legend.color.title} - Color legend title (UI: "Legend Title", default: "make")
 \item \code{legend.color.breaks} - Legend tick breaks (UI: "Legend Tick Breaks", default: "")
 \item \code{size.legend.x} - Custom size-legend x position (UI: "Size Legend X Position",
-default: 1.03); nudges the manual size legend (drawn when \code{size.by} is set) along the x-axis.
+default: 1.02); nudges the manual size legend (drawn when \code{size.by} is set) along the x-axis.
 \item \code{size.legend.y} - Custom size-legend y position (UI: "Size Legend Y Position",
 default: 0.35); nudges the manual size legend (drawn when \code{size.by} is set) along the y-axis.
 \item \code{min.value} - Minimum value (UI: "Min Value", default: NA)
@@ -205,8 +205,11 @@ The following parameters implementing new functionality or controlling plotly-sp
 \item \code{grid.color} - Gridline color (UI: "Gridline Color", default: "#CCCCCC")
 \item \code{axis.linecolor} - Color of axis lines (UI: "Axis Line Color", default: "black")
 \item \code{axis.linewidth} - Width of axis lines (UI: "Axis Line Width", default: 0.5)
-\item \code{axis.tickfont.size} - Size of tick labels (UI: "Tick Label Size", default: 12)
-\item \code{axis.tickfont.color} - Color of tick labels (UI: "Tick Label Color", default: "black")
+\item \code{axis.tickfont.size.x} - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)
+\item \code{axis.tickfont.size.y} - Size of y-axis tick labels (UI: "Y Tick Label Size", default: 12)
+\item \code{axis.tickfont.color.x} - Color of x-axis tick labels (UI: "X Tick Label Color", default: "black")
+\item \code{axis.tickfont.color.y} - Color of y-axis tick labels (UI: "Y Tick Label Color", default: "black")
+(\code{axis.tickfont.size} and \code{axis.tickfont.color} in \code{defaults} set both axes)
 \item \code{axis.tickfont.family} - Font family for tick labels (UI: "Tick Label Font", default: "Arial")
 \item \code{axis.tickangle.x} - Rotation angle for X-axis tick labels (UI: "X Tick Label Angle", default: 0)
 \item \code{axis.tickangle.y} - Rotation angle for Y-axis tick labels (UI: "Y Tick Label Angle", default: 0)

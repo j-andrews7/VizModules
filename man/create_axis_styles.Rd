@@ -15,16 +15,17 @@ create_axis_styles(
 \item{input}{Shiny input object. Expected to contain axis-related fields
 such as \code{title.font.family}, \code{text.colour}, \code{axis.showline},
 \code{axis.mirror}, \code{axis.linecolor}, \code{axis.linewidth},
-\code{axis.tickfont.size}, \code{axis.tickfont.color},
+\code{axis.tickfont.size.x}, \code{axis.tickfont.size.y},
+\code{axis.tickfont.color.x}, \code{axis.tickfont.color.y},
 \code{axis.tickfont.family}, \code{axis.tickangle.x},
 \code{axis.tickangle.y}, \code{axis.ticks}, \code{axis.tickcolor},
 \code{axis.ticklen}, \code{axis.tickwidth}, \code{show.grid.x},
-\code{show.grid.y}, and \code{grid.color}.}
+\code{show.grid.y}, and \code{grid.color}. A missing per-axis tick label size
+or color falls back on \code{axis.tickfont.size} or \code{axis.tickfont.color}.}
 
 \item{axis_side}{Character. Which axis to style, either \code{"x"} or
-\code{"y"}. Determines whether \code{axis.tickangle.x} or
-\code{axis.tickangle.y} is used for the tick angle, and which
-gridline inputs are applied.}
+\code{"y"}. Determines which axis's tick label size, color, and angle
+are used, and which gridline inputs are applied.}
 
 \item{isolate_fn}{Function. A function used to isolate Shiny inputs,
 typically \code{shiny::isolate}. Defaults to \code{isolate}.}
@@ -54,8 +55,8 @@ input object, defaults to showing gridlines.
 # Build a fake input list and use identity as the isolate function
 input <- list(
     axis.title.font.size = 14, axis.title.font.family = "Arial",
-    axis.title.font.color = "black", axis.tickfont.size = 10,
-    axis.tickfont.color = "black", axis.tickfont.family = "Arial",
+    axis.title.font.color = "black", axis.tickfont.size.x = 10, axis.tickfont.size.y = 12,
+    axis.tickfont.color.x = "black", axis.tickfont.color.y = "grey30", axis.tickfont.family = "Arial",
     axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
     axis.tickcolor = "black", axis.ticklen = 5, axis.tickwidth = 1,
     show.grid.x = TRUE, show.grid.y = TRUE, grid.color = "grey90"

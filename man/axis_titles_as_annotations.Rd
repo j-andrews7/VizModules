@@ -10,18 +10,18 @@ axis_titles_as_annotations(fig)
 \item{fig}{A plotly figure object.}
 }
 \value{
-The plotly figure with single-panel axis titles converted to
-paper-anchored, draggable annotations. Returns the figure unchanged when
-it is faceted/split or has no axis titles.
+The built plotly figure with single-panel axis titles converted to
+paper-anchored, draggable annotations, and every axis title placed beside
+its tick labels.
 }
 \description{
 Plotly's native axis titles can have their text edited interactively but
 cannot be dragged to a new position. Faceted figures already render their
 shared x/y axis titles as paper-anchored annotations (via
-\code{build_facet_annotations()}), which the plot configuration makes
-both editable and draggable. This helper brings the same behaviour to
-single-panel (non-faceted) figures by replacing the native x/y axis titles
-with equivalent paper-anchored annotations.
+\code{build_facet_annotations()} or \code{\link[plotly:ggplotly]{plotly::ggplotly()}}), which the plot
+configuration makes both editable and draggable. This helper brings the same
+behaviour to single-panel (non-faceted) figures by replacing the native x/y
+axis titles with equivalent paper-anchored annotations.
 }
 \details{
 The figure is first built with \code{plotly::plotly_build()} so that titles
@@ -32,8 +32,19 @@ are preserved, and the font already applied to each native axis title is
 carried over to the corresponding annotation.
 
 Multi-panel figures (faceting or \code{split.by}, detected by the presence
-of secondary axes such as \code{xaxis2}/\code{yaxis2}) are returned
-unchanged, since their shared titles are already draggable annotations.
+of secondary axes such as \code{xaxis2}/\code{yaxis2}) keep their shared title
+annotations.
+
+Then every axis title annotation, single-panel or shared, is placed a fixed
+number of pixels beyond the tick labels: the y title just left of the
+leftmost column's tick labels and the x title just below the bottom row's.
+The distance is worked out from the tick labels as styled (their text, font
+size and family, angle, and the tick length), and held as the annotation's
+\code{xshift}/\code{yshift} from the panel edge, so it stays the same however large the
+plot is drawn. A main title placed above the plot area (see
+\code{\link[=apply_title_layout]{apply_title_layout()}}) is lifted clear of any facet strip titles. The room
+each side of the figure then needs is recorded for \code{\link[=apply_render_margins]{apply_render_margins()}},
+which widens a margin too narrow to show its title.
 }
 \examples{
 fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")

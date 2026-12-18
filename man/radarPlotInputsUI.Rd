@@ -44,9 +44,9 @@ for that function for an exhaustive list.
 The following \code{\link[=radarPlot]{radarPlot()}} parameters are not exposed as UI inputs:
 \itemize{
 \item \code{palette} - Color palette name; use \code{colors} via the color picker UI instead
-\item \code{legend.x} - Legend horizontal position offset (use \code{defaults} to set)
-\item \code{legend.y} - Legend vertical position offset (use \code{defaults} to set)
-\item \code{title.text} - Plot title text (plotly allows interactive editing; use \code{defaults} to set)
+\item \code{legend.x} - Legend horizontal position (default: 0.5). Drag the legend or set it with \code{defaults}.
+\item \code{legend.y} - Legend vertical position (default: -0.1). Drag the legend or set it with \code{defaults}.
+\item \code{title.text} - Plot title text (default: none). Type it into the plot or set it with \code{defaults}.
 }
 }
 

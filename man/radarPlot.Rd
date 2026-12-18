@@ -125,7 +125,9 @@ or "v" (vertical). Default: "h".}
 A plotly object.
 }
 \description{
-Create a plotly radar chart
+The title sits a fixed number of pixels above the plot area, raised clear of
+the category labels drawn outside the circle. The room the title and those
+labels need beyond the plot area is recorded for \code{\link[=apply_render_margins]{apply_render_margins()}}.
 }
 \examples{
 # Single trace radar chart

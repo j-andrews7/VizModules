@@ -75,3 +75,26 @@ test_that("radarPlot Group leaves out categoricals with too many levels", {
     html <- as.character(radarPlotInputsUI("radar", df, defaults = list(group = "id")))
     expect_true("id" %in% .select_choices(html, "radar-group"))
 })
+
+test_that("radarPlotServer draws the title and legend position set in defaults", {
+    df <- data.frame(category = rep(c("a", "b", "c"), 2), value = 1:6, player = rep(c("P", "Q"), each = 3))
+    shiny::testServer(
+        radarPlotServer,
+        args = list(
+            data = shiny::reactive(df),
+            defaults = list(title.text = "Skills", legend.x = 1.02, legend.y = 0.5)
+        ),
+        {
+            session$setInputs(auto.update = TRUE, theta = "category", r = "value", group = "player", fill = "none")
+            layout <- suppressMessages(plotly::plotly_build(generate_radarPlot()))$x$layout
+            expect_identical(layout$title$text, "Skills")
+            expect_equal(c(layout$legend$x, layout$legend$y), c(1.02, 0.5))
+        }
+    )
+})
+
+test_that("radarPlotInputsUI starts Title Size at 26", {
+    df <- data.frame(category = c("a", "b"), value = 1:2)
+    html <- as.character(radarPlotInputsUI("radar", df))
+    expect_match(html, 'id="radar-title\\.font\\.size"[^>]*value="26"')
+})

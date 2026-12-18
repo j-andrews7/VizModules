@@ -145,8 +145,11 @@ test_that("the panel border and axis titles move into the shrunk panel", {
     titles <- Filter(function(a) identical(a$annotationType, "axis"), fig$x$layout$annotations)
     x.title <- titles[[which(vapply(titles, function(a) is.null(a$textangle), logical(1)))]]
     y.title <- titles[[which(vapply(titles, function(a) !is.null(a$textangle), logical(1)))]]
-    expect_equal(c(x.title$x, x.title$y), c(0.44, -0.1))
-    expect_equal(c(y.title$x, y.title$y), c(-0.05, 0.39))
+    # Anchored to the panel's edges, a pixel shift away from its tick labels.
+    expect_equal(c(x.title$x, x.title$y), c(0.44, 0))
+    expect_equal(c(y.title$x, y.title$y), c(0, 0.39))
+    expect_lt(x.title$yshift, 0)
+    expect_lt(y.title$xshift, 0)
 })
 
 test_that("styling applied after the marginals leaves their axes alone and centres the titles", {
@@ -176,8 +179,11 @@ test_that("styling applied after the marginals leaves their axes alone and centr
     expect_length(titles, 2)
     x.title <- titles[[which(vapply(titles, function(a) is.null(a$textangle), logical(1)))]]
     y.title <- titles[[which(vapply(titles, function(a) !is.null(a$textangle), logical(1)))]]
-    expect_equal(c(x.title$x, x.title$y), c(0.44, -0.1))
-    expect_equal(c(y.title$x, y.title$y), c(-0.05, 0.39))
+    expect_equal(c(x.title$x, x.title$y), c(0.44, 0))
+    expect_equal(c(y.title$x, y.title$y), c(0, 0.39))
+    # Clear of the main panel's restyled tick labels, which the overlays' do not change.
+    expect_lt(x.title$yshift, -1.25 * 31)
+    expect_lt(y.title$xshift, 0)
 })
 
 test_that("ungrouped marginals take the single colour, and non-finite values are dropped", {

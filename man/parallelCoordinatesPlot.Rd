@@ -77,6 +77,10 @@ Generates a customizable interactive parallel coordinates plot using plotly,
 supporting dimension selection, color mapping, and font styling.
 }
 \details{
+The title sits a fixed number of pixels above the dimension labels. The room
+the title and the labels need beyond the plot area is recorded for
+\code{\link[=apply_render_margins]{apply_render_margins()}}.
+
 plotly draws a parallel coordinates trace's lines with WebGL at a fixed width
 of one pixel and fully opaque: its \code{line} takes only a colour and colour
 scale, so line width and opacity cannot be set.

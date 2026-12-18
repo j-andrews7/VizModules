@@ -493,7 +493,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             base <- base_BoxPlot()
             notify(base)
             apply_uniform_styling(base$fig, input, isolate_fn,
-                facet.by = base$facet.by, title_y = 0.95, padding.axes = "x"
+                facet.by = base$facet.by, padding.axes = "x"
             )
         })
 

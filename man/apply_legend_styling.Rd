@@ -11,7 +11,8 @@ apply_legend_styling(
   position = NULL,
   font.family = NULL,
   font.color = NULL,
-  show = NULL
+  show = NULL,
+  item.gap = NULL
 )
 }
 \arguments{
@@ -38,6 +39,12 @@ entry labels (and colorbar title and ticks), or \code{NULL} to leave unchanged.}
 
 \item{show}{Logical. \code{FALSE} hides the legend and every colorbar; \code{TRUE} or
 \code{NULL} (the default) leave their visibility unchanged.}
+
+\item{item.gap}{Numeric space in pixels between legend groups (plotly's
+\code{legend.tracegroupgap}), or \code{NULL} to leave unchanged. A ggplotly legend
+puts each entry in a group of its own, so this is the gap between its
+entries; a legend with sections (see \code{\link[=split_color_shape_legend]{split_color_shape_legend()}}) has one
+group per section. Entries in one group sit as close as plotly draws them.}
 }
 \value{
 The plotly figure with the requested legend styling applied.

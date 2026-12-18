@@ -1,5 +1,9 @@
 #' Create a plotly radar chart
 #'
+#' The title sits a fixed number of pixels above the plot area, raised clear of
+#' the category labels drawn outside the circle. The room the title and those
+#' labels need beyond the plot area is recorded for [apply_render_margins()].
+#'
 #' @param df A data frame containing the data to plot. For a single trace, provide columns for
 #'   categories (theta) and values (r). For multiple traces, include a grouping column.
 #'   The function automatically closes the radar polygon by adding the first point to the end.
@@ -238,19 +242,20 @@ radarPlot <- function(df, theta, r,
         }
     }
 
+    # The category labels are drawn just outside the circle, which fills the plot
+    # area's width or height, so they can reach into any margin.
+    reach <- .radar_label_reach(df[[theta]], angular.rotation, angular.direction)
+    title <- .title_above_plot(list(
+        text = title.text,
+        font = list(family = title.font.family, size = title.font.size, color = title.font.color),
+        x = title.x,
+        xanchor = "center"
+    ), above = reach$t)
+
     # Configure layout
     fig <- layout(
         fig,
-        title = list(
-            text = title.text,
-            font = list(
-                family = title.font.family,
-                size = title.font.size,
-                color = title.font.color
-            ),
-            x = title.x,
-            xanchor = "center"
-        ),
+        title = title$title,
         polar = list(
             bgcolor = polar.bgcolor,
             radialaxis = list(
@@ -280,5 +285,49 @@ radarPlot <- function(df, theta, r,
         paper_bgcolor = bgcolor
     )
 
-    return(fig)
+    .add_room(fig, t = title$room, b = reach$b + 4, l = reach$l + 4, r = reach$r + 4)
+}
+
+
+#' How far a radar plot's category labels reach beyond its circle
+#'
+#' plotly draws each angular tick label just outside the circle, at its
+#' category's angle, and sizes the circle to the plot area alone, so labels near
+#' the top, bottom, or sides reach into those margins. A label within 45 degrees
+#' of a side counts its full height (top and bottom) or width (left and right)
+#' there, plus the tick and its gap; the labels are in plotly's default 12 pixel
+#' font.
+#'
+#' @param theta The values on the angular axis.
+#' @param rotation,direction The angular axis' `rotation` (degrees) and
+#'   `direction`.
+#'
+#' @return A list of pixels, `t`, `b`, `l`, and `r`.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_radar_label_reach
+#' @keywords internal
+.radar_label_reach <- function(theta, rotation = 90, direction = "clockwise") {
+    if (is.numeric(theta)) {
+        # A numeric angular axis is in degrees, labelled every 45.
+        angles <- seq(0, 315, by = 45)
+        labels <- paste0(angles, intToUtf8(176L))
+    } else {
+        labels <- if (is.factor(theta)) levels(droplevels(theta)) else unique(as.character(theta))
+        labels <- labels[!is.na(labels)]
+        angles <- 360 * (seq_along(labels) - 1) / max(length(labels), 1)
+    }
+    sign <- if (identical(direction, "counterclockwise")) 1 else -1
+    rotation <- suppressWarnings(as.numeric(rotation)[1])
+    theta_rad <- ((if (is.finite(rotation)) rotation else 90) + sign * angles) * pi / 180
+    tick <- 8
+    height <- .text_height_px("0", 12)
+    widths <- vapply(labels, .text_width_px, numeric(1), size = 12)
+    side <- function(near, extent) if (any(near)) tick + max(extent[near]) else 0
+    list(
+        t = side(sin(theta_rad) > 0.7, rep(height, length(labels))),
+        b = side(sin(theta_rad) < -0.7, rep(height, length(labels))),
+        l = side(cos(theta_rad) < -0.7, widths),
+        r = side(cos(theta_rad) > 0.7, widths)
+    )
 }
