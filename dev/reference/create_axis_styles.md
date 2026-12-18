@@ -21,16 +21,19 @@ create_axis_styles(
 
   Shiny input object. Expected to contain axis-related fields such as
   `title.font.family`, `text.colour`, `axis.showline`, `axis.mirror`,
-  `axis.linecolor`, `axis.linewidth`, `axis.tickfont.size`,
-  `axis.tickfont.color`, `axis.tickfont.family`, `axis.tickangle.x`,
+  `axis.linecolor`, `axis.linewidth`, `axis.tickfont.size.x`,
+  `axis.tickfont.size.y`, `axis.tickfont.color.x`,
+  `axis.tickfont.color.y`, `axis.tickfont.family`, `axis.tickangle.x`,
   `axis.tickangle.y`, `axis.ticks`, `axis.tickcolor`, `axis.ticklen`,
-  `axis.tickwidth`, `show.grid.x`, `show.grid.y`, and `grid.color`.
+  `axis.tickwidth`, `show.grid.x`, `show.grid.y`, and `grid.color`. A
+  missing per-axis tick label size or color falls back on
+  `axis.tickfont.size` or `axis.tickfont.color`.
 
 - axis_side:
 
   Character. Which axis to style, either `"x"` or `"y"`. Determines
-  whether `axis.tickangle.x` or `axis.tickangle.y` is used for the tick
-  angle, and which gridline inputs are applied.
+  which axis's tick label size, color, and angle are used, and which
+  gridline inputs are applied.
 
 - isolate_fn:
 
@@ -67,8 +70,8 @@ Jacob Martin
 # Build a fake input list and use identity as the isolate function
 input <- list(
     axis.title.font.size = 14, axis.title.font.family = "Arial",
-    axis.title.font.color = "black", axis.tickfont.size = 10,
-    axis.tickfont.color = "black", axis.tickfont.family = "Arial",
+    axis.title.font.color = "black", axis.tickfont.size.x = 10, axis.tickfont.size.y = 12,
+    axis.tickfont.color.x = "black", axis.tickfont.color.y = "grey30", axis.tickfont.family = "Arial",
     axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
     axis.tickcolor = "black", axis.ticklen = 5, axis.tickwidth = 1,
     show.grid.x = TRUE, show.grid.y = TRUE, grid.color = "grey90"

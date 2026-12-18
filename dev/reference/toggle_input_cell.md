@@ -23,7 +23,9 @@ toggle_input_cell(session, ids, show)
 
 - ids:
 
-  Character vector of un-namespaced input IDs to toggle.
+  Character vector of un-namespaced input IDs to toggle. The ids of
+  inputs since split in two toggle both (`axis.tickfont.size` and
+  `axis.tickfont.color`, now one per axis).
 
 - show:
 

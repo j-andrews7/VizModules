@@ -37,7 +37,7 @@ setup_reactive_defaults(defaults, input, session)
 behave exactly as they did before. Otherwise a list with two functions,
 `has(key)` and `get(key)`, for
 [`setup_auto_update_logic()`](https://j-andrews7.github.io/VizModules/dev/reference/setup_auto_update_logic.md)
-to read.
+to read, and `keys`, the input ids the store backs.
 
 ## Details
 
@@ -95,18 +95,21 @@ if (interactive()) {
     library(shiny)
 
     ui <- fluidPage(
-        viz_select_input("sample", "Sample", c("S1", "S2", "S3")),
-        dittoViz_scatterPlotInputsUI("p", mtcars),
+        viz_select_input("colour_col", "Colour by", c("cyl", "gear", "carb")),
+        uiOutput("controls"),
         dittoViz_scatterPlotOutputUI("p")
     )
 
     server <- function(input, output, session) {
-        # The plot title follows the selected sample, but stays editable.
-        dittoViz_scatterPlotServer(
-            "p",
-            data = reactive(mtcars),
-            defaults = list(main = reactive(input$sample))
-        )
+        # Color By follows the app's selector, but stays editable in the module.
+        plot_defaults <- list(x.by = "wt", y.by = "mpg", color.by = reactive(input$colour_col))
+
+        # Built in renderUI() so the controls can read the reactive; its seed is
+        # isolated, so they are not rebuilt when it changes.
+        output$controls <- renderUI({
+            dittoViz_scatterPlotInputsUI("p", mtcars, defaults = plot_defaults)
+        })
+        dittoViz_scatterPlotServer("p", data = reactive(mtcars), defaults = plot_defaults)
     }
 
     shinyApp(ui, server)

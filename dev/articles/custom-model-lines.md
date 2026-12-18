@@ -51,6 +51,12 @@ best fit** toggles.
 You can add multiple rows — each draws its own line with independent
 settings.
 
+Model lines are left out of the legend unless **Model Lines in Legend**
+is on (`model.legend.show = TRUE` in `defaults`), which lists each
+custom model, and the linear model and best fit lines, by name. While it
+is off, a linear model or best fit line drawn for a **Color By** group
+hides and shows with that group’s legend entry.
+
 ## Setting Defaults
 
 To pre-fill model rows on startup, pass them via the `defaults` argument
@@ -167,9 +173,18 @@ register_model_backend("gam", list(
 ```
 
 No `fields` needed here because GAM complexity is expressed in the
-formula itself (`s()`, `te()`, etc.). Note: you’d need to add `"s"`,
-`"te"`, etc. to the formula whitelist, `.formula_allowed_calls()` in
-`R/parse_utils.R`, for this to work.
+formula itself (`s()`, `te()`, etc.). Note, though, that typed formulas
+are checked against a fixed allowlist of operators and transforms (`~`,
+`+`, `-`, `*`, `/`, `^`, `:`, [`I()`](https://rdrr.io/r/base/AsIs.html),
+[`log()`](https://rdrr.io/r/base/Log.html),
+[`log2()`](https://rdrr.io/r/base/Log.html),
+[`log10()`](https://rdrr.io/r/base/Log.html),
+[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+[`exp()`](https://rdrr.io/r/base/Log.html),
+[`poly()`](https://rdrr.io/r/stats/poly.html)), and smooth terms such as
+`s()` and `te()` are not on it. Formulas using them are rejected, so
+this backend can currently only fit the parametric formulas the
+allowlist accepts (e.g. `y ~ poly(x, 2)`).
 
 ## Where to Register Backends
 

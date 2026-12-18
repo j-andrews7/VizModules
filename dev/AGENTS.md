@@ -11,7 +11,7 @@ color selection and dynamic feature generation. Built on dittoViz and
 plotthis, all plots use plotly for interactive features (except for
 ComplexHeatmap_Heatmap module).
 
-**Stack**: R 4.6.1+, Shiny, roxygen2 \| **Version**: 0.5.0.9000 (dev) \|
+**Stack**: R 4.6.1+, Shiny, roxygen2 \| **Version**: 0.6.0 \|
 **License**: MIT
 
 ## Repository Structure
@@ -19,10 +19,10 @@ ComplexHeatmap_Heatmap module).
 File counts below are deliberately approximate — check the directory
 rather than trusting a number here.
 
-- **R/** - ~85 source files: `*_module_ui.R` (UI), `*_module_server.R`
+- **R/** - ~90 source files: `*_module_ui.R` (UI), `*_module_server.R`
   (logic), `*_module_app.R` (examples), plus utils and standalone plot
   functions
-- **man/** - Auto-generated roxygen2 docs (~275 .Rd files).
+- **man/** - Auto-generated roxygen2 docs (~330 .Rd files).
   `INTERNAL_*.Rd` are gitignored by design
 - **data/** - 13 example datasets (`example_bar`, `example_composition`,
   `example_demographics`, `example_heatmap_column_data`,
@@ -40,7 +40,7 @@ rather than trusting a number here.
   custom-modules, custom-shiny-inputs, data-filtering,
   defaults-and-hiding, quick-start, statistical-testing (all
   `eval = FALSE`, so `R CMD check` never runs their code)
-- **tests/testthat/** - ~22 test files using testthat (expression
+- **tests/testthat/** - ~30 test files using testthat (expression
   safety, plots, stats, widgets, per-plot module tests)
 - **paper.md / paper.bib** - JOSS manuscript sources
 - **.github/workflows/** - `R-CMD-check.yaml`, `pkgdown.yaml` (docs site
@@ -93,11 +93,13 @@ R CMD check --no-build-vignettes VizModules_*.tar.gz     # Quick check
 
 ## CI/CD
 
-- **R-CMD-check.yaml** - Runs `R CMD check` on push/PR to main/master.
-- **pkgdown.yaml** - Triggers on push/PR to main/master, releases, or
-  manual dispatch. Builds docs website and deploys to gh-pages. Uses
-  `use-public-rspm: true` for fast binary installs on Ubuntu.
-- **draft-pdf.yaml** - Renders the JOSS paper.
+- **R-CMD-check.yaml** - Runs `R CMD check` on push to main/master and
+  on every pull request.
+- **pkgdown.yaml** - Triggers on push/PR to devel/main, published
+  releases, or manual dispatch. Builds docs website (plus `llms.txt`)
+  and deploys to gh-pages on non-PR events. Uses `use-public-rspm: true`
+  for fast binary installs on Ubuntu.
+- **draft-pdf.yaml** - Renders the JOSS paper on every push.
 
 ## Coding Conventions
 
@@ -185,11 +187,11 @@ markdown enabled. You do not need to specifically lint.
 DESCRIPTION is the source of truth; this is a summary.
 
 **Depends**: shiny, dittoViz, plotly, shinyBS, plotthis (\>= 0.13.0), R
-(\>= 4.5) \| **Imports**: roclang, colourpicker, dplyr, DT, readxl,
-shinyjs, scales, shinyjqui, ggplot2, htmltools, jsonlite, methods,
-shinyWidgets, htmlwidgets, zip \| **Suggests**: drc, withr,
-ComplexHeatmap, InteractiveComplexHeatmap, circlize, grid, svglite,
-knitr, rmarkdown, testthat (\>= 3.0.0)
+(\>= 4.5) \| **Imports**: colourpicker, dplyr, DT, readxl, shinyjs,
+scales, shinyjqui, ggplot2, htmltools, jsonlite, methods, shinyWidgets,
+htmlwidgets, rlang, zip \| **Suggests**: drc, withr, ComplexHeatmap,
+InteractiveComplexHeatmap, circlize, grid, svglite, knitr, rmarkdown,
+testthat (\>= 3.0.0)
 
 Anything in Suggests must be reached through
 [`requireNamespace(..., quietly = TRUE)`](https://rdrr.io/r/base/ns-load.html)
@@ -212,8 +214,9 @@ packages.
     `devtools::document()`
 2.  **ALWAYS run `devtools::document()`** after changing roxygen2
     comments or signatures
-3.  **Run `devtools::test()`** after changes to verify the testthat test
-    suite passes; also test modules interactively via example apps
+3.  **Run `devtools::test()` for affected modules** after changes to
+    verify the testthat test suite passes; also test modules
+    interactively via example apps
 4.  **Follow namespace pattern strictly** for wrapper modules (see
     Coding Conventions)
 5.  **All plots must use plotly unless specifically specified
@@ -224,15 +227,34 @@ packages.
 8.  **Ask user to validate** - rather than trying to run apps yourself
     continually, just ask user to validate specific changes to save time
     and tokens
+9.  **Search files rather than reading them whole where possible** -
+    many are \>100 lines; search files, or read only the lines you need
 
 ## Best Practices
 
 - Avoid `sapply` usage, it is unsafe in package code.
+- A plot module draws its figure in a function of `isolate_fn` handed to
+  [`cached_structure()`](https://j-andrews7.github.io/VizModules/dev/reference/cached_structure.md)
+  (`R/plot_tiers.R`), and styles it in `generate_*` with
+  [`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/dev/reference/apply_uniform_styling.md),
+  so a styling change never redraws the plot. The cache key is built
+  from the inputs the draw function reads, so read every one as
+  `isolate_fn(input$key)`, name every other reactive it reads in
+  `extra`, and give it no side effects (a cache hit skips it): return
+  stats tables, notes (`.structure_note()`) and the like in its value.
+  `tests/testthat/test-two-tier.R` holds each module to this.
+- Observers that write a store the plot reads (axis limits, group
+  colours, level order) run at `priority = 1000`, those recomputing a
+  column’s limits at 999, and those freezing an input the plot reads
+  while updating it (`freezeReactiveValue()`, e.g. `stat.pairs`) at 998,
+  all ahead of the render. Then the plot draws once with the new value
+  instead of once before it and once after; a freeze only pauses the
+  readers that run after it in the flush.
 - A Shiny input that has not reported yet is `NULL`, and both
   `nzchar(NULL)` and `NULL == ""` are `logical(0)`, which makes
-  `if (...)` an error rather than a `FALSE`. Use the internal
-  `.nz_value()` predicate for “is this input set to a non-empty
-  string?”.
+  `if (...)` an error rather than a `FALSE`. Use the exported
+  [`nz_value()`](https://j-andrews7.github.io/VizModules/dev/reference/nz_value.md)
+  predicate for “is this input set to a non-empty string?”.
 - User-typed expressions (filters, highlights, model formulas) go
   through
   [`safe_eval_filter()`](https://j-andrews7.github.io/VizModules/dev/reference/safe_eval_filter.md)
@@ -245,10 +267,12 @@ packages.
   point labels, axis limits, headroom) is computed from the values the
   plot *draws*, after any data adjustment, never raw
   [`data()`](https://rdrr.io/r/utils/data.html). Use dittoViz’s
-  `data.out` frame, `.as_plotted()` inside the package, or the exported
-  [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/dev/reference/adjust_column_values.md);
-  the adjustment choices live in `.adjustment_choices` /
-  `.adj_fxn_choices`. Check new overlays with the
+  `data.out` frame,
+  [`as_plotted()`](https://j-andrews7.github.io/VizModules/dev/reference/as_plotted.md)
+  or
+  [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/dev/reference/adjust_column_values.md)
+  (both exported); the adjustment choices live in `.adjustment_choices`
+  / `.adj_fxn_choices`. Check new overlays with the
   `expect_brackets_within_axes()` / `expect_fit_lines_on_points()` /
   `expect_point_labels_on_points()` expectations in
   `tests/testthat/helper-overlays.R`, which test the built figure.
@@ -256,9 +280,9 @@ packages.
   z-score/relative-to-max rescaling (log, then z-score); dittoViz does
   the reverse when given both. So never pass dittoViz both
   `*.adjustment` and `*.adj.fxn`: pass
-  `*.adj.fxn = .adjustment_fn(adjustment, fxn)` and no `*.adjustment`,
+  `*.adj.fxn = adjustment_fn(adjustment, fxn)` and no `*.adjustment`,
   which keeps its `.adj` columns and hover text while plotting
-  `.adjusted_values()`.
+  [`adjusted_values()`](https://j-andrews7.github.io/VizModules/dev/reference/adjusted_values.md).
 - Never queue a copy of an existing layout element (a whole axis, say)
   through `plotly::layout()`. Queued updates are merged in at build
   time, after anything written straight into `fig$x$layout`, so the copy
@@ -268,6 +292,7 @@ packages.
   (`.build_facet_axis_map()`, `.fit_panels()`), never by the order rows
   or axes appear in: ggplot orders facets alphabetically, and ggplotly
   shares axes across a row or column of panels.
+- Use the Oxford comma in documentation and `NEWS.md` entries.
 
 These instructions are a starting point, not an authority — verify
 against the code before relying on any specific claim here, and correct

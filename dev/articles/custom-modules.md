@@ -11,8 +11,8 @@ This vignette demonstrates how to create a custom module by building on
 top of the `scatterPlot` module.
 
 If you are working with an AI coding agent, the package ships an [Agent
-Skill](https://agentskills.io) covering exactly this material -
-**`vizmodules-custom-module`** - along with the namespace contract,
+Skill](https://agentskills.io) covering exactly this material
+(**`vizmodules-custom-module`**), along with the namespace contract,
 reactive `defaults`, avoiding double renders, manual-edit persistence,
 and model-line backends. Install it (and its two siblings) into your
 project with `VizModules::use_vizmodules_skills(".")`, or pass
@@ -23,7 +23,7 @@ README for details.
 ## The Pattern
 
 When building a custom module, you need to handle Shiny’s namespacing
-correctly. The key insight is:
+correctly. Some key tips include:
 
 1.  **Your module’s custom inputs** need to be namespaced with `NS(id)`.
 2.  **The base module’s UI and server functions** should receive the
@@ -176,8 +176,9 @@ entry of `defaults` rather than reaching for `update*Input()`. The key
 must name an input the module actually reads –
 [`get_default()`](https://j-andrews7.github.io/VizModules/dev/reference/get_default.md)
 falls back silently, so a `defaults` entry for an unexposed key does
-nothing at all. (`main` is the one to watch: no module exposes a plot
-title, so `defaults = list(main = ...)` has no effect.)
+nothing at all. (`main` is the one to watch: no module reads it, so
+`defaults = list(main = ...)` has no effect. The pie, radar, and
+parallel coordinates modules take a title default as `title.text`.)
 
 ``` r
 
@@ -199,6 +200,65 @@ resolves server-side, so the plot renders once per change instead of
 twice, and the control stays user-editable. See
 [`vignette("defaults-and-hiding", package = "VizModules")`](https://j-andrews7.github.io/VizModules/dev/articles/defaults-and-hiding.md)
 for the full semantics.
+
+## Adding Layers to the Scatter Figure (`fig.fn`)
+
+`defaults` sets what the base module draws; to draw something *more*,
+such as loading arrows on a PCA biplot, a threshold label, or axis
+titles your wrapper works out, pass
+[`dittoViz_scatterPlotServer()`](https://j-andrews7.github.io/VizModules/dev/reference/dittoViz_scatterPlotServer.md)
+a `fig.fn`. It is a `function(fig, input, isolate_fn)` that receives the
+built plotly figure and returns it. It runs in the figure’s styling step
+(see
+[`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/dev/reference/apply_uniform_styling.md)),
+after the legend is styled and before the axis titles become draggable
+annotations, so what it adds reaches the rendered plot, manual-edit
+persistence and the source download alike. The plot underneath is
+cached, but this step is not, so `fig.fn` can read any of your wrapper’s
+reactives as well as its inputs.
+
+``` r
+
+cutoffScatterInputsUI <- function(id, data, defaults = NULL) {
+    ns <- NS(id)
+    tagList(
+        numericInput(ns("cutoff"), "Y Cutoff", value = NA),
+        dittoViz_scatterPlotInputsUI(id, data, defaults = defaults)
+    )
+}
+
+cutoffScatterServer <- function(id, data_reactive, defaults = NULL) {
+    dittoViz_scatterPlotServer(
+        id, data_reactive,
+        defaults = defaults,
+        fig.fn = function(fig, input, isolate_fn) {
+            # The wrapper's input shares the module's id, so it is on this `input` too.
+            # isolate_fn() respects the module's Auto Update setting.
+            cutoff <- isolate_fn(input$cutoff)
+            if (is.null(cutoff) || is.na(cutoff)) {
+                return(fig)
+            }
+            # Append rather than replace: facet strips, brackets and line labels share this list.
+            fig$x$layout$annotations <- c(fig$x$layout$annotations, list(list(
+                text = paste("Cutoff:", cutoff), showarrow = FALSE,
+                xref = "paper", x = 1, xanchor = "right",
+                yref = "y", y = cutoff, yanchor = "bottom"
+            )))
+            fig$x$layout$yaxis$title$text <- paste0(isolate_fn(input$y.by), " (cutoff ", cutoff, ")")
+            fig
+        }
+    )
+}
+```
+
+Coordinates are those of the plot as drawn, so a cutoff on an adjusted
+(e.g. log10) Y axis is in adjusted units, and anything you derive from
+the data should come from the plotted values
+([`as_plotted()`](https://j-andrews7.github.io/VizModules/dev/reference/as_plotted.md)),
+not raw [`data()`](https://rdrr.io/r/utils/data.html). Edit
+`fig$x$layout` directly rather than queuing whole elements through
+`plotly::layout()`, which would overwrite the module’s own annotations
+and shapes at build time.
 
 ## Automatically Preserving Manual Title/Legend/Annotation Edits
 
@@ -223,7 +283,8 @@ customPlotServer <- function(id, data_reactive) {
         output$plot <- renderPlotly({
             # 2. Create your plotly object with your plotting function
             fig <- build_my_plotly_figure(data_reactive(), input)
-            # 3. Restore + capture edits on every render, then return the figure.
+            # 3. Restore + capture edits on every render. Last: when only the
+            #    layout changed, it sends just that and ends the render.
             finalize_manual_edits(fig, plot_source, edit_store, session)
         })
     })
@@ -232,6 +293,109 @@ customPlotServer <- function(id, data_reactive) {
 
 See the “Adding a New Module” vignette for the full description of these
 helpers, but this is pretty much all you need to do.
+
+## Drawing a Custom Plot Once, Styling It Often
+
+Wrapping a base module gets you this for free. A plot you draw yourself
+is rebuilt whenever anything it reads changes, so if titles, fonts, and
+gridlines are read alongside the data, changing a font redraws the plot.
+Split it in two, as the base modules do:
+[`cached_structure()`](https://j-andrews7.github.io/VizModules/dev/reference/cached_structure.md)
+draws the plot and caches it, and
+[`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/dev/reference/apply_uniform_styling.md)
+styles the cached figure.
+
+``` r
+
+customPlotServer <- function(id, data_reactive, defaults = NULL) {
+    moduleServer(id, function(input, output, session) {
+        params <- setup_reactive_defaults(defaults, input, session)
+        plot_source <- session$ns("customplot")
+        edit_store <- setup_manual_edits(input, session, plot_source)
+
+        # What is drawn: cached, keyed on the data and every input read here.
+        draw_plot <- function(isolate_fn) {
+            p <- my_plot_function(data_reactive(), x = isolate_fn(input$x.by))
+            list(fig = plotly::ggplotly(p))
+        }
+        base_plot <- cached_structure(draw_plot, input, session, data_reactive, params = params)
+
+        # How it looks: re-run for a styling change, without redrawing.
+        generate_plot <- reactive({
+            isolate_fn <- setup_auto_update_logic(input, params)
+            apply_uniform_styling(base_plot()$fig, input, isolate_fn)
+        })
+
+        output$plot <- renderPlotly({
+            finalize_manual_edits(apply_render_margins(generate_plot(), input), plot_source, edit_store, session)
+        })
+    })
+}
+```
+
+The traces then stay the same across a styling change, so
+[`finalize_manual_edits()`](https://j-andrews7.github.io/VizModules/dev/reference/finalize_manual_edits.md)
+sends the browser only the new layout. The cache is only as good as what
+it can see, so the draw function has three rules. Breaking one does not
+fail; it draws a stale plot:
+
+- **Read every input as `isolate_fn(input$key)`.** A wrapped read such
+  as `isolate_fn(as.numeric(input$size))`, or a bare `input$size`, never
+  reaches the cache key. Convert outside the call.
+- **Name every other reactive it reads in `extra`**: colour stores, a
+  debounced text input, a reactive argument. A reactive that only
+  derives from `data` is already covered.
+- **No side effects.** A cache hit skips the function, so it must not
+  show notifications or write
+  [`reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html)s.
+  Return anything else you need in the list.
+
+## Helpers for Modules in Extension Packages
+
+A module built on VizModules’ exports (in your own package, say) can
+reuse the helpers the built-in modules share, rather than keeping
+copies:
+
+``` r
+
+extendedServer <- function(id, data, defaults = NULL, hide.inputs = NULL) {
+    moduleServer(id, function(input, output, session) {
+        data <- require_data_frame(data)
+
+        # A faceted plot has no editable main title: swap in the facet title inputs.
+        observe({
+            toggle_facet_title_inputs(session, nz_value(input$facet.by), hidden = hide.inputs)
+        })
+
+        output$plot <- renderPlotly({
+            # "" (nothing chosen), NA and NULL all become NULL.
+            facet.by <- blank_to_null(input$facet.by)
+            # Jitter stays put across rebuilds instead of redrawing on every input change.
+            with_stable_seed(build_my_plotly_figure(data(), facet.by = facet.by))
+        })
+
+        observeEvent(input$reset, {
+            # Restore the group colour picker to the mapping in `defaults`.
+            reset_group_colors(session, "palette.colours", defaults, groups(), default_palette_values)
+            reset_plotly_inputs(session, defaults)
+        })
+    })
+}
+```
+
+On the UI side, `uniform_subplot_spacing_inputs_ui(ns, defaults)` adds
+the subplot spacing controls to a Facet tab
+([`reset_plotly_inputs()`](https://j-andrews7.github.io/VizModules/dev/reference/reset_plotly_inputs.md)
+already resets them, and
+[`apply_facet_subplot_spacing()`](https://j-andrews7.github.io/VizModules/dev/reference/apply_facet_subplot_spacing.md)
+applies them), and `uniform_stats_inputs_ui(ns, defaults)` adds the
+Stats tab
+([`reset_stats_inputs()`](https://j-andrews7.github.io/VizModules/dev/reference/reset_stats_inputs.md)
+resets it). Seed a
+[`multiColorPicker()`](https://j-andrews7.github.io/VizModules/dev/reference/multiColorPicker.md)
+built inside [`renderUI()`](https://rdrr.io/pkg/shiny/man/renderUI.html)
+from `default_group_colors(defaults, "palette.colours")`. See the
+“Adding a New Module” vignette for the full list.
 
 ## Best Practices
 
