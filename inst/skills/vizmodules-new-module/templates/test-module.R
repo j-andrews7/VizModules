@@ -48,7 +48,8 @@ test_that("<plotfn> rejects invalid input", {
         axis.title.font.family = "Arial", axis.title.horizontal.position = 0.5,
         axis.showline = TRUE, axis.mirror = TRUE, show.grid.x = TRUE, show.grid.y = TRUE,
         grid.color = "#CCCCCC", axis.linecolor = "black", axis.linewidth = 0.5,
-        axis.tickfont.size = 12, axis.tickfont.color = "black",
+        axis.tickfont.size.x = 12, axis.tickfont.size.y = 12,
+        axis.tickfont.color.x = "black", axis.tickfont.color.y = "black",
         axis.tickfont.family = "Arial", axis.tickangle.x = 0, axis.tickangle.y = 0,
         axis.ticks = "outside", axis.tickcolor = "black", axis.ticklen = 5,
         axis.tickwidth = 1, axis.scientific = FALSE, axis.padding.x = NA, axis.padding.y = NA,
@@ -57,7 +58,7 @@ test_that("<plotfn> rejects invalid input", {
         hline.intercepts = "", vline.intercepts = "", abline.slopes = "", abline.intercepts = "",
         shape.fill = "rgba(0, 0, 0, 0)", shape.line.color = "black", shape.line.width = 4,
         shape.linetype = "solid", shape.opacity = 1,
-        margin.l = 70, margin.r = 90, margin.t = 70, margin.b = 70
+        margin.l = 30, margin.r = 30, margin.t = 40, margin.b = 30
     )
     utils::modifyList(base, list(...))
 }

@@ -75,9 +75,10 @@ key against the `vizmodules-app` skill's `references/module-inventory.md` (insta
 this one by `use_vizmodules_skills()`) or the module's own
 **Plot parameters and defaults** roxygen section before relying on it.
 
-> Known trap: `main` (plot title) is **not** exposed by any module — every server passes
-> `main = NULL` and none reads `input$main`, so `defaults = list(main = ...)` is a silent
-> no-op. To drive a title, act on the plotly figure directly (e.g. `plotlyProxy()` against
+> Known trap: `main` (plot title) is **not** a key any module reads, so
+> `defaults = list(main = ...)` is a silent no-op. Only the pie, radar, and parallel
+> coordinates modules take a title default, as `title.text`. To drive the title of any
+> other module, act on the plotly figure directly (e.g. `plotlyProxy()` against
 > the base module's output id, or `layout(title = ...)` in a hand-built figure).
 
 ## Updating your *own* inputs from the server

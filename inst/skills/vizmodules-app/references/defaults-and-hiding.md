@@ -112,11 +112,12 @@ Reactive defaults exist precisely to avoid that.
 **The key must be one the module actually reads.** `get_default()` falls back silently,
 so a `defaults` entry for an unexposed key does nothing at all — no error, no warning.
 
-> Known trap: `main` (plot title) is **not** exposed by any module. Every module server
-> passes `main = NULL` and none reads `input$main`, and no module UI builds a title
-> control, so `defaults = list(main = ...)` is a silent no-op. Drive a title through the
-> plotly figure instead, or let the user edit it on the plot — the modules persist manual
-> title edits across re-renders.
+> Known trap: `main` (plot title) is **not** a key any module reads, and no module UI
+> builds a title control, so `defaults = list(main = ...)` is a silent no-op. The pie,
+> radar, and parallel coordinates modules take a title default as `title.text` (pie and
+> radar also take the legend position as `legend.x` / `legend.y`), and follow a reactive
+> one. For any other module, drive a title through the plotly figure, or let the user type
+> it on the plot — the modules keep a typed title across re-renders.
 
 ## Hiding
 

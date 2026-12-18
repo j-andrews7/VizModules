@@ -65,7 +65,7 @@ helpers — but only the ones you actually included.
 #' - `title.font.size` - Plot title font size (UI: "Title Size", default: 26)
 #' - `axis.title.font.size` - Axis title font size (UI: "Axis Title Size", default: 18)
 #' - `axis.showline` - Show axis border lines (UI: "Show axis lines", default: TRUE)
-#' - `axis.tickfont.size` - Size of tick labels (UI: "Tick label size", default: 12)
+#' - `axis.tickfont.size.x` - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)
 #' - `hline.intercepts` - Y-coordinates for horizontal reference lines (UI: "Y-intercepts", default: "")
 #' - `hline.colors` - Colors for horizontal lines (UI: "Colors", default: "#000000")
 #' - `hline.linetypes` - Line types for horizontal lines (UI: "Line types", default: "dashed")

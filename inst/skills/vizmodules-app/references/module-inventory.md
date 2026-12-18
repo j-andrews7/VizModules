@@ -121,7 +121,9 @@ onto, and `size.scale.min` / `size.scale.max` (NA = the column's own range) are 
 values drawn at those two sizes, so the size legend can run over round numbers such as 0 to 100;
 values beyond a limit are drawn at that end's size. `plotthis_DotPlot` has the same
 `size.scale.min` / `size.scale.max` keys alongside `size.by`, `size.min` and `size.max`. Both
-draw their own circle size legend (`size.legend.x`, `size.legend.y`), since plotly drops it.
+draw their own circle size legend, since plotly drops it, placed by its top left corner in paper
+coordinates: `size.legend.x` (1.02, in line with the color legend) and `size.legend.y` (0.35 in
+`dittoViz_scatterPlot`; 0.5, beneath the colorbar, in `plotthis_DotPlot`).
 
 Trajectories in `dittoViz_scatterPlot` (Trajectory tab): `trajectory.group.by` names the
 column whose groups a path visits, and `add.trajectory.by.groups` lists the paths as a **list
@@ -158,11 +160,11 @@ the same keys in every module. Full lists are on their help pages —
 `?uniform_axes_inputs_ui`, `?uniform_legend_inputs_ui`, `?uniform_lines_inputs_ui`,
 `?uniform_plotly_inputs_ui`. The ones you will reach for most:
 
-- Axes: `axis.title.font.size` (18), `title.font.size` (26), `axis.showline` (TRUE), `show.grid.x` / `show.grid.y` (TRUE), `axis.tickfont.size` (12), `axis.tickangle.x` (0)
+- Axes: `axis.title.font.size` (18), `title.font.size` (26), `axis.showline` (TRUE), `show.grid.x` / `show.grid.y` (TRUE), `axis.tickfont.size.x` / `axis.tickfont.size.y` (12), `axis.tickfont.color.x` / `axis.tickfont.color.y` ("black"), `axis.tickangle.x` (0). `axis.tickfont.size` or `axis.tickfont.color` in `defaults` sets both axes
 - Axes, padding and notation: `axis.padding.x` / `axis.padding.y` (NA = the plot's own padding; `0` makes the data fill the plot area), offered only for an axis without its own limit inputs (so x only on BarPlot, BoxPlot, freqPlot, and yPlot, y only on SplitBarPlot); `axis.scientific` (FALSE): tick labels in scientific notation
-- Legend: `legend.show` (TRUE), `legend.font.family` ("Arial"), `legend.font.color` ("#000000"), `legend.title.size` (14), `legend.text.size` (12)
+- Legend: `legend.show` (TRUE), `legend.font.family` ("Arial"), `legend.font.color` ("#000000"), `legend.title.size` (14), `legend.text.size` (12). Legend entries are packed with no gap between them
 - Lines: `hline.intercepts`, `vline.intercepts`, `abline.slopes` — comma-separated strings, with matching `*.colors` / `*.widths` / `*.linetypes` / `*.opacities`
-- Plotly: `download.format`, `subplot.margin.x`, `subplot.margin.y`
+- Plotly: `download.format`, `margin.t` (40), `margin.b` / `margin.l` / `margin.r` (30), `subplot.margin.x`, `subplot.margin.y`. The margins are minimums, widened to fit the titles, tick labels, and legends drawn beyond the plot area
 
 ## Bundled example datasets
 
