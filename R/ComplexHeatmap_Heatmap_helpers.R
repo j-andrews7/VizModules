@@ -686,3 +686,7 @@
         do.call(ComplexHeatmap::columnAnnotation, args)
     }
 }
+
+.heatmap_border_default <- function(defaults) {
+    get_default(defaults, "border", FALSE, is.logical)
+}

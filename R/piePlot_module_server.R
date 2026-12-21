@@ -127,7 +127,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
 
             # Text
             update_viz_select(session, "textinfo",
-                selected = get_default(defaults, "textinfo", c("label", "percent")))
+                selected = get_default(defaults, "textinfo", .pie_slice_label_default))
             update_viz_select(session, "textposition",
                 selected = get_default(defaults, "textposition", "auto"))
             update_viz_select(session, "insidetextorientation",
@@ -303,3 +303,5 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
         return(plot_source_reactive)
     })
 }
+
+.pie_slice_label_default <- c("label", "value", "percent")

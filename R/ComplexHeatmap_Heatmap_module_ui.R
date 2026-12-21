@@ -312,7 +312,7 @@ ComplexHeatmap_HeatmapInputsUI <- function(id, data, defaults = NULL, title = NU
                 value = get_default(defaults, "show_heatmap_legend", TRUE, is.logical)
             ), "Show the heatmap color legend", placement = "top", options = tip_opts),
             tipify(checkboxInput(ns("border"), "Border",
-                value = get_default(defaults, "border", FALSE, is.logical)
+                value = .heatmap_border_default(defaults)
             ), "Draw a border around the heatmap body", placement = "top", options = tip_opts)
         ),
         "Clustering" = tagList(

@@ -152,7 +152,7 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
 
             # Data tab
             update_viz_select(session, "x.value",
-                selected = get_default(defaults, "x.value", num.choices[2], function(x) all(x %in% num.choices))
+                selected = .dumbbell_x_default(defaults, num.choices)
             )
             update_viz_select(session, "y.value",
                 selected = get_default(defaults, "y.value", cat.choices[2], function(x) all(x %in% cat.choices))
@@ -363,4 +363,10 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
 
         return(plot_source_reactive)
     })
+}
+
+.dumbbell_x_default <- function(defaults, num.choices) {
+    get_default(defaults, "x.value", utils::head(num.choices[nzchar(num.choices)], 2L),
+        function(x) all(x %in% num.choices)
+    )
 }
