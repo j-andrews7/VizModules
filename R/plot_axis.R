@@ -115,7 +115,9 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
 #' plotly merges queued [plotly::layout()] updates with `modifyList()`, under
 #' which a title font (`title = list(font = )`) replaces a title held as a string
 #' outright. Held as `list(text = )`, the title keeps its text. This rewrites the
-#' main and axis titles, both those in the layout and those still queued.
+#' main and axis titles, both those in the layout and those still queued. Blank
+#' titles are left for the font to replace: plotly keeps margin room for a title
+#' whose text is `""`, and none for one without text.
 #'
 #' @param fig A plotly figure.
 #' @return The figure.
@@ -124,12 +126,13 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
 #' @rdname INTERNAL_titles_as_lists
 #' @keywords internal
 .titles_as_lists <- function(fig) {
+    is_text <- function(title) is.character(title) && any(nzchar(title))
     convert <- function(layout) {
-        if (is.character(layout$title)) {
+        if (is_text(layout$title)) {
             layout$title <- list(text = layout$title)
         }
         for (a in grep("^[xy]axis[0-9]*$", names(layout), value = TRUE)) {
-            if (is.list(layout[[a]]) && is.character(layout[[a]]$title)) {
+            if (is.list(layout[[a]]) && is_text(layout[[a]]$title)) {
                 layout[[a]]$title <- list(text = layout[[a]]$title)
             }
         }

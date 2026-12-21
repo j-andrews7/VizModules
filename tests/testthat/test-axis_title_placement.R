@@ -310,3 +310,14 @@ test_that("string titles of a native figure survive the styling (#394)", {
     alone <- apply_subplot_axis_styling(titled, list(title = list(font = list(size = 9))), list())
     expect_identical(plotly::plotly_build(alone)$x$layout$xaxis$title$text, "Weight")
 })
+
+test_that("a facet grid's blank axis titles take no margin room when styled (#394)", {
+    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        ggplot2::facet_wrap(~cyl)
+    layout <- plotly::plotly_build(.styled(p, facet.by = "cyl"))$x$layout
+    # plotly reserves room for a title whose text is "", but not for one without text.
+    for (axis in grep("^[xy]axis", names(layout), value = TRUE)) {
+        expect_null(layout[[axis]]$title$text, info = axis)
+    }
+})
