@@ -33,6 +33,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ## Bug Fixes
 
+### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
+
+* **Reset** now restores the starting heatmap border, dumbbell X columns, and pie slice labels, while still honoring supplied defaults (#425).
+
 ### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
 * A title set with `defaults = list(title.text = )` is now drawn, as is a legend position set with `legend.x` and `legend.y` in `piePlot` and `radarPlot`. Previously, the modules documented these but never read them. 
