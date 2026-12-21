@@ -538,7 +538,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             # If input is empty, set to waiver()
             for (input.name in names(waiver.inputs)) {
-                if (waiver.inputs[[input.name]] == "") {
+                if (!nz_value(waiver.inputs[[input.name]])) {
                     waiver.inputs[[input.name]] <- waiver()
                 } else {
                     waiver.inputs[[input.name]] <- as.numeric(.string_to_vector(waiver.inputs[[input.name]]))
@@ -824,12 +824,12 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             if (isolate_fn(input$webgl)) {
                 # Fix hover data issue with toWebGL() when there are layers without proper text attributes
-                # Layers with a single text element (length == 1) are typically background/other layers
+                # Layers whose points share a single text element are typically background/other layers
                 # that don't have meaningful hover data. These interfere with hover functionality when
                 # converted to WebGL, so we skip hover info for them.
                 if (!is.null(fig$x) && !is.null(fig$x$data)) {
                     for (i in seq_along(fig$x$data)) {
-                        if (!is.null(fig$x$data[[i]]$text) && length(fig$x$data[[i]]$text) == 1) {
+                        if (.shares_hover_text(fig$x$data[[i]])) {
                             fig$x$data[[i]]$hoverinfo <- "skip"
                         }
                     }

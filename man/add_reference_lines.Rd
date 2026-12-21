@@ -60,7 +60,7 @@ add_reference_lines(
 \item{abline.opacities}{Character. Comma-separated opacities for diagonal lines.}
 }
 \value{
-The modified plotly figure with all specified lines added.
+The modified plotly figure, built if anything was queued on it, with all specified lines added.
 }
 \description{
 Convenience wrapper that adds horizontal, vertical, and/or diagonal lines

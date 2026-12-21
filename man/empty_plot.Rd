@@ -7,7 +7,7 @@
 empty_plot(text = NULL, plotly = FALSE)
 }
 \arguments{
-\item{text}{Character scalar to show in plot area.}
+\item{text}{Character scalar to show in plot area. \code{NULL} (the default) leaves it blank.}
 
 \item{plotly}{Boolean indicating whether to return a plotly object.}
 }

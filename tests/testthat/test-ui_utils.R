@@ -437,3 +437,9 @@ test_that("linePlot and dumbbellPlot draw a message for data with no rows (#433)
     expect_equal(text(linePlot(example_sales[0, ], "month", "revenue")), .no_rows_message)
     expect_equal(text(dumbbellPlot(example_school_earnings[0, ], c("Women", "Men"), "School")), .no_rows_message)
 })
+
+test_that("organize_inputs lays out an empty list as an empty grid (#406)", {
+    expect_no_match(as.character(organize_inputs(tagList(), columns = 2)), "vizmodules-input-cell")
+    expect_no_match(as.character(organize_inputs(tagList(NULL), rows = 2)), "vizmodules-input-cell")
+    expect_match(as.character(organize_inputs(list(A = tagList(), B = tagList("x")), columns = 1)), "tab-pane")
+})

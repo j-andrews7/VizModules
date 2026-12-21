@@ -8,7 +8,7 @@ resolve_facet_sharing(facet.scales = "fixed")
 }
 \arguments{
 \item{facet.scales}{Character, one of \code{"fixed"} (default),
-\code{"free"}, \code{"free_x"}, or \code{"free_y"}.}
+\code{"free"}, \code{"free_x"}, or \code{"free_y"}. \code{NULL} is taken as \code{"fixed"}.}
 }
 \value{
 A named list with logical elements \code{shareX} and \code{shareY}.
