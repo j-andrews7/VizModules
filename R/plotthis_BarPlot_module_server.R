@@ -291,7 +291,7 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         observeEvent(list(input$fill.by, data()), {
             fill.scale.inputs <- c("lower.quantile", "upper.quantile", "lower.cutoff", "upper.cutoff")
             if (fill_numeric()) {
-                show_input(session, fill.scale.inputs)
+                show_input(session, setdiff(fill.scale.inputs, hide.inputs))
             } else {
                 hide_input(session, fill.scale.inputs)
             }
@@ -338,7 +338,8 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 fill.by <- fill_by_input
                 group.by <- NULL
             } else {
-                fill.by <- FALSE
+                # Without either column the bars are coloured by x, as the picker lists.
+                fill.by <- is.null(group.by)
             }
 
             if (isolate_fn(fill_numeric())) {
@@ -364,13 +365,16 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
             theme_args <- create_ggplot_axis_style(input, isolate_fn = isolate_fn)
 
+            facet <- .plotthis_facet(
+                apply_level_order(data(), isolate_fn(input$x.data), isolate_fn(x_order())), facet.by
+            )
             p <- BarPlot(
-                apply_level_order(data(), isolate_fn(input$x.data), isolate_fn(x_order())),
+                facet$data,
                 x = isolate_fn(input$x.data),
                 y = isolate_fn(input$y.data),
                 flip = isolate_fn(input$rotate),
                 group_by = group.by,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -386,13 +390,13 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 expand = expand,
                 width = width,
                 fill_by = fill.by,
-                lower_quantile = isolate_fn(input$lower.quantile),
-                upper_quantile = isolate_fn(input$upper.quantile),
+                lower_quantile = .box_num(isolate_fn(input$lower.quantile), 0),
+                upper_quantile = .box_num(isolate_fn(input$upper.quantile), 1),
                 lower_cutoff = na_to_null(isolate_fn(input$lower.cutoff)),
                 upper_cutoff = na_to_null(isolate_fn(input$upper.cutoff))
             )
 
-            fig <- ggplotly(p)
+            fig <- .plotthis_to_plotly(p)
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,

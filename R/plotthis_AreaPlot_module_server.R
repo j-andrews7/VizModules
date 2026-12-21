@@ -67,13 +67,11 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             }
 
             group_col <- input$group.by
-            x_col <- input$x.data
 
-            if (!is.null(group_col) && nzchar(group_col) && group_col %in% names(df)) {
+            if (nz_value(group_col) && group_col %in% names(df)) {
                 unique(na.omit(as.character(df[[group_col]])))
-            } else if (!is.null(x_col) && nzchar(x_col) && x_col %in% names(df)) {
-                unique(na.omit(as.character(df[[x_col]])))
             } else {
+                # No grouping - one area, so a single color picker is shown instead
                 character(0)
             }
         })
@@ -91,7 +89,9 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         output$palette.selection <- renderUI({
             groups <- palette_groups()
             if (length(groups) == 0) {
-                return(NULL)
+                return(.single_fill_input(
+                    isolate(input$single.fill.color), defaults, default_palette_values[1], ns
+                ))
             }
 
             initial_colors <- isolate(resolve_palette(
@@ -174,6 +174,8 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
 
             # Plotly
             # Group colors
+            updateColourInput(session, "single.fill.color",
+                value = get_default(defaults, "single.fill.color", default_palette_values[1], is.character))
             reset_group_colors(session, "palette.colours", defaults, palette_groups(), default_palette_values)
 
             reset_plotly_inputs(session, defaults)
@@ -219,14 +221,19 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
 
             if (!is.null(palette_values) && length(palette_values) > 0) {
                 palcolor_arg <- as.list(palette_values)
+            } else {
+                palcolor_arg <- list(.single_fill_color(
+                    isolate_fn(input$single.fill.color), defaults, default_palette_values[1]
+                ))
             }
 
             theme_args <- create_ggplot_axis_style(input, isolate_fn = isolate_fn)
             theme_args$panel.spacing.x <- unit(isolate_fn(input$subplot.margin.x), "pt")
             theme_args$panel.spacing.y <- unit(isolate_fn(input$subplot.margin.y), "pt")
 
+            facet <- .plotthis_facet(data(), facet.by)
             p <- AreaPlot(
-                data(),
+                facet$data,
                 x = isolate_fn(input$x.data),
                 y = isolate_fn(input$y.data),
                 group_by = group.by,
@@ -234,7 +241,7 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                 theme_args = theme_args,
                 palcolor = palcolor_arg,
                 alpha = isolate_fn(input$alpha),
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -245,7 +252,7 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
 
             # Remove ggplot panel borders to prevent double borders with plotly
 
-            fig <- ggplotly(p)
+            fig <- .plotthis_to_plotly(p)
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,
