@@ -1,0 +1,439 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 1008" width="1200" height="1008" font-family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <title>Inside a VizModules module, and where to extend it</title>
+  <desc>Left: the steps of a typical module, from a reactive data frame through controls (InputsUI), set-up, a cached draw step, a styling step, and render and export (Server), to the interactive plot (OutputUI) and its source archive, with the exported helper behind each step. Right: the extension points, each pointing at the step it plugs into. A wrapper converts any data structure to a data frame, adds its own controls, presets or hides the base module's controls, and adds layers through fig.fn; a module written from scratch supplies its own plot function and reuses the other steps. Either way the result is a module with the same three functions.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#7a7a7a"/>
+    </marker>
+    <marker id="arrow-ext" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00a383"/>
+    </marker>
+
+    <!-- The points every mini-plot shares, so "Draw" and "Style" show the same plot. Edit once. -->
+    <g id="mini-points">
+      <path d="M20 12 V68 H82" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="26" cy="60" r="3"/><circle cx="31" cy="58" r="3"/><circle cx="36" cy="54" r="3"/>
+        <circle cx="41" cy="51" r="3"/><circle cx="46" cy="49" r="3"/><circle cx="51" cy="45" r="3"/>
+        <circle cx="56" cy="42" r="3"/><circle cx="61" cy="38" r="3"/><circle cx="66" cy="35" r="3"/>
+        <circle cx="71" cy="31" r="3"/><circle cx="76" cy="27" r="3"/>
+      </g>
+      <g fill="#f47230" stroke="#ffffff" stroke-width="1">
+        <circle cx="28" cy="48" r="3"/><circle cx="34" cy="43" r="3"/><circle cx="40" cy="38" r="3"/>
+        <circle cx="46" cy="34" r="3"/><circle cx="52" cy="29" r="3"/><circle cx="58" cy="25" r="3"/>
+        <circle cx="64" cy="21" r="3"/>
+      </g>
+    </g>
+
+    <!-- ===== Icons (108 x 84). Reused with <use>; edit once, changes everywhere. ===== -->
+
+    <symbol id="ic-table" viewBox="0 0 108 84">
+      <rect x="10" y="10" width="88" height="64" rx="5" fill="#ffffff" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M10 24 V15 a5 5 0 0 1 5 -5 H93 a5 5 0 0 1 5 5 V24 Z" fill="#dcdcdc"/>
+      <path d="M10 24 H98 M10 36.5 H98 M10 49 H98 M10 61.5 H98 M39 10 V74 M69 10 V74" stroke="#c4c4c4" stroke-width="1"/>
+      <g fill="#8a8a8a">
+        <rect x="16" y="15" width="16" height="4" rx="2"/><rect x="45" y="15" width="18" height="4" rx="2"/>
+        <rect x="75" y="15" width="14" height="4" rx="2"/>
+      </g>
+      <g fill="#257de0">
+        <circle cx="19" cy="30.2" r="3"/><circle cx="19" cy="42.7" r="3"/>
+      </g>
+      <g fill="#f47230">
+        <circle cx="19" cy="55.2" r="3"/><circle cx="19" cy="67.7" r="3"/>
+      </g>
+      <g fill="#cfcfcf">
+        <rect x="45" y="28.2" width="16" height="4" rx="2"/><rect x="75" y="28.2" width="12" height="4" rx="2"/>
+        <rect x="45" y="40.7" width="12" height="4" rx="2"/><rect x="75" y="40.7" width="16" height="4" rx="2"/>
+        <rect x="45" y="53.2" width="18" height="4" rx="2"/><rect x="75" y="53.2" width="10" height="4" rx="2"/>
+        <rect x="45" y="65.7" width="14" height="4" rx="2"/><rect x="75" y="65.7" width="14" height="4" rx="2"/>
+      </g>
+    </symbol>
+
+    <!-- A layered object with row and column annotations (a SummarizedExperiment, say). -->
+    <symbol id="ic-object" viewBox="0 0 108 84">
+      <rect x="40" y="5" width="60" height="47" rx="3" fill="#f3f3f3" stroke="#c4c4c4" stroke-width="1.2"/>
+      <rect x="33" y="12" width="60" height="47" rx="3" fill="#f3f3f3" stroke="#c4c4c4" stroke-width="1.2"/>
+      <rect x="26" y="19" width="60" height="47" rx="3" fill="#ffffff" stroke="#7a7a7a" stroke-width="1.2"/>
+      <g>
+        <rect x="29" y="22" width="12" height="12" fill="#ec4647"/><rect x="43" y="22" width="12" height="12" fill="#f5a3a3"/>
+        <rect x="57" y="22" width="12" height="12" fill="#84b9f3"/><rect x="71" y="22" width="12" height="12" fill="#257de0"/>
+        <rect x="29" y="36.5" width="12" height="12" fill="#f5a3a3"/><rect x="43" y="36.5" width="12" height="12" fill="#efefef"/>
+        <rect x="57" y="36.5" width="12" height="12" fill="#efefef"/><rect x="71" y="36.5" width="12" height="12" fill="#84b9f3"/>
+        <rect x="29" y="51" width="12" height="12" fill="#257de0"/><rect x="43" y="51" width="12" height="12" fill="#84b9f3"/>
+        <rect x="57" y="51" width="12" height="12" fill="#f5a3a3"/><rect x="71" y="51" width="12" height="12" fill="#ec4647"/>
+      </g>
+      <rect x="11" y="19" width="9" height="22.5" fill="#00b894"/><rect x="11" y="43.5" width="9" height="22.5" fill="#f47230"/>
+      <rect x="26" y="71" width="29" height="8" fill="#1757ac"/><rect x="57" y="71" width="29" height="8" fill="#84b9f3"/>
+    </symbol>
+
+    <symbol id="ic-controls" viewBox="0 0 108 84">
+      <rect x="8" y="6" width="92" height="72" rx="5" fill="#f7f7f7" stroke="#c8c8c8" stroke-width="1.5"/>
+      <rect x="14" y="12" width="24" height="10" rx="2" fill="#84b9f3"/>
+      <rect x="41" y="12" width="24" height="10" rx="2" fill="#dcdcdc"/>
+      <rect x="68" y="12" width="24" height="10" rx="2" fill="#dcdcdc"/>
+      <rect x="14" y="28" width="80" height="14" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <rect x="19" y="33" width="30" height="4" rx="2" fill="#8a8a8a"/>
+      <path d="M82 33 h7 l-3.5 4 z" fill="#888888"/>
+      <path d="M16 53 H92" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
+      <path d="M16 53 H50" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="50" cy="53" r="5" fill="#257de0"/>
+      <rect x="14" y="63" width="10" height="10" rx="2" fill="#257de0"/>
+      <rect x="28" y="63" width="10" height="10" rx="2" fill="#f47230"/>
+      <rect x="42" y="63" width="10" height="10" rx="2" fill="#00b894"/>
+      <rect x="56" y="63" width="10" height="10" rx="2" fill="#ec4647"/>
+    </symbol>
+
+    <!-- Three stores: group colours, a resolved default, and a remembered manual edit. -->
+    <symbol id="ic-setup" viewBox="0 0 108 84">
+      <rect x="6" y="6" width="96" height="72" rx="5" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+      <path d="M6 30 H102 M6 54 H102" stroke="#e2e2e2" stroke-width="1"/>
+      <g fill="#8a8a8a">
+        <rect x="13" y="15.5" width="30" height="5" rx="2.5"/><rect x="13" y="39.5" width="24" height="5" rx="2.5"/>
+        <rect x="13" y="63.5" width="34" height="5" rx="2.5"/>
+      </g>
+      <g stroke="#ffffff" stroke-width="1">
+        <circle cx="68" cy="18" r="5.5" fill="#257de0"/><circle cx="80" cy="18" r="5.5" fill="#f47230"/>
+        <circle cx="92" cy="18" r="5.5" fill="#00b894"/>
+      </g>
+      <rect x="60" y="34.5" width="36" height="15" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <rect x="65" y="40" width="18" height="4" rx="2" fill="#257de0"/>
+      <rect x="62" y="59.5" width="24" height="13" rx="2" fill="none" stroke="#b5b5b5" stroke-dasharray="3 2"/>
+      <rect x="72" y="62" width="24" height="8" rx="2" fill="#191919"/>
+    </symbol>
+
+    <symbol id="ic-draw" viewBox="0 0 108 84">
+      <use xlink:href="#mini-points"/>
+    </symbol>
+
+    <!-- The same plot with a title, axis titles, ticks, a reference line and a legend. -->
+    <symbol id="ic-style" viewBox="0 0 108 84">
+      <path d="M20 40 H82" stroke="#ec4647" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <use xlink:href="#mini-points"/>
+      <path d="M32 68 v4 M46 68 v4 M60 68 v4 M74 68 v4 M20 24 h-4 M20 38 h-4 M20 52 h-4" stroke="#7a7a7a" stroke-width="1.2"/>
+      <rect x="30" y="1.5" width="42" height="6" rx="3" fill="#191919"/>
+      <rect x="38" y="77" width="26" height="5" rx="2.5" fill="#5c5c5c"/>
+      <rect x="5" y="28" width="5" height="24" rx="2.5" fill="#5c5c5c"/>
+      <circle cx="90" cy="22" r="3.2" fill="#257de0"/><circle cx="90" cy="32" r="3.2" fill="#f47230"/>
+      <rect x="95" y="20" width="10" height="4" rx="2" fill="#8a8a8a"/><rect x="95" y="30" width="10" height="4" rx="2" fill="#8a8a8a"/>
+    </symbol>
+
+    <!-- The styled plot in the page, with a pointer dragging its legend. -->
+    <symbol id="ic-plot-window" viewBox="0 0 108 84">
+      <rect x="3" y="3" width="102" height="78" rx="5" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+      <path d="M3 15 V8 a5 5 0 0 1 5 -5 H100 a5 5 0 0 1 5 5 V15 Z" fill="#ededed"/>
+      <circle cx="10" cy="9" r="2" fill="#c4c4c4"/><circle cx="17" cy="9" r="2" fill="#c4c4c4"/><circle cx="24" cy="9" r="2" fill="#c4c4c4"/>
+      <use xlink:href="#ic-style" x="13" y="19" width="76" height="59"/>
+      <path d="M0 0 V15 L4 11.5 L6.8 18 L9.4 16.9 L6.6 10.6 H12 Z" transform="translate(79 40)" fill="#191919" stroke="#ffffff" stroke-width="1"/>
+    </symbol>
+
+    <!-- Plot, data and inputs, bundled. -->
+    <symbol id="ic-archive" viewBox="0 0 108 84">
+      <g fill="#ffffff" stroke="#b5b5b5" stroke-width="1.2">
+        <rect x="8" y="6" width="27" height="36" rx="3"/><rect x="40.5" y="6" width="27" height="36" rx="3"/>
+        <rect x="73" y="6" width="27" height="36" rx="3"/>
+      </g>
+      <path d="M13 13 V34 H30" fill="none" stroke="#b5b5b5" stroke-width="1.2"/>
+      <circle cx="18" cy="29" r="2" fill="#257de0"/><circle cx="22" cy="24" r="2" fill="#257de0"/>
+      <circle cx="26" cy="19" r="2" fill="#f47230"/>
+      <path d="M45 14 H63 M45 20 H63 M45 26 H63 M45 32 H63 M54 14 V32" stroke="#b5b5b5" stroke-width="1.2"/>
+      <g fill="#8a8a8a">
+        <rect x="78" y="13" width="14" height="3.5" rx="1.75"/><rect x="82" y="20" width="13" height="3.5" rx="1.75"/>
+        <rect x="82" y="27" width="9" height="3.5" rx="1.75"/><rect x="78" y="34" width="6" height="3.5" rx="1.75"/>
+      </g>
+      <rect x="8" y="50" width="92" height="28" rx="6" fill="#191919"/>
+      <text x="54" y="70" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">.zip</text>
+    </symbol>
+
+    <!-- A wrapper's own control above the base module's. -->
+    <symbol id="ic-own-control" viewBox="0 0 108 84">
+      <rect x="8" y="6" width="92" height="72" rx="5" fill="#f7f7f7" stroke="#c8c8c8" stroke-width="1.5"/>
+      <rect x="14" y="13" width="80" height="17" rx="3" fill="#ffffff" stroke="#00a383" stroke-width="1.5"/>
+      <rect x="19" y="17.5" width="8" height="8" rx="1.5" fill="#00a383"/>
+      <rect x="32" y="19.5" width="36" height="4" rx="2" fill="#8a8a8a"/>
+      <rect x="14" y="39" width="24" height="9" rx="2" fill="#84b9f3"/>
+      <rect x="41" y="39" width="24" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="68" y="39" width="24" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="14" y="56" width="80" height="14" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <rect x="19" y="61" width="26" height="4" rx="2" fill="#b5b5b5"/>
+      <path d="M82 61 h7 l-3.5 4 z" fill="#888888"/>
+    </symbol>
+
+    <!-- One control preset, one hidden, one driven. -->
+    <symbol id="ic-preset" viewBox="0 0 108 84">
+      <rect x="8" y="6" width="92" height="72" rx="5" fill="#f7f7f7" stroke="#c8c8c8" stroke-width="1.5"/>
+      <rect x="14" y="12" width="80" height="15" rx="3" fill="#ffffff" stroke="#00a383" stroke-width="1.5"/>
+      <rect x="19" y="17.5" width="34" height="4" rx="2" fill="#00a383"/>
+      <path d="M82 17.5 h7 l-3.5 4 z" fill="#888888"/>
+      <rect x="14" y="35" width="80" height="15" rx="3" fill="none" stroke="#b5b5b5" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <rect x="19" y="40.5" width="26" height="4" rx="2" fill="#dcdcdc"/>
+      <path d="M16 65 H92" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
+      <path d="M16 65 H62" stroke="#00a383" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="62" cy="65" r="5" fill="#00a383"/>
+    </symbol>
+
+    <!-- Any other plot: step curves, say. -->
+    <symbol id="ic-own-plot" viewBox="0 0 108 84">
+      <path d="M14 10 V72 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M16 16 H32 V25 H46 V33 H62 V41 H78 V48 H98" fill="none" stroke="#257de0" stroke-width="2"/>
+      <path d="M16 16 H26 V30 H38 V43 H52 V53 H68 V61 H98" fill="none" stroke="#f47230" stroke-width="2"/>
+      <path d="M54 30 V36 M88 45 V51" stroke="#257de0" stroke-width="1.5"/>
+      <path d="M60 50 V56 M84 58 V64" stroke="#f47230" stroke-width="1.5"/>
+    </symbol>
+
+    <!-- The shared plot with a wrapper's thresholds and label drawn over it. -->
+    <symbol id="ic-layers" viewBox="0 0 108 84">
+      <use xlink:href="#mini-points"/>
+      <path d="M20 37 H82 M53 12 V68" stroke="#00a383" stroke-width="1.5" stroke-dasharray="4 3"/>
+      <rect x="57" y="9" width="24" height="9" rx="2" fill="#00a383"/>
+    </symbol>
+
+    <symbol id="ic-volcano" viewBox="0 0 108 84">
+      <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
+      <path d="M44 8 V74 M72 8 V74 M12 52 H100" stroke="#00a383" stroke-width="1.2" stroke-dasharray="3 3"/>
+      <g fill="#c4c4c4">
+        <circle cx="50" cy="70" r="2.6"/><circle cx="54" cy="66" r="2.6"/><circle cx="58" cy="71" r="2.6"/>
+        <circle cx="62" cy="67" r="2.6"/><circle cx="56" cy="62" r="2.6"/><circle cx="48" cy="66" r="2.6"/>
+        <circle cx="66" cy="70" r="2.6"/><circle cx="60" cy="60" r="2.6"/><circle cx="52" cy="58" r="2.6"/>
+        <circle cx="64" cy="62" r="2.6"/><circle cx="46" cy="72" r="2.6"/><circle cx="68" cy="64" r="2.6"/>
+      </g>
+      <g fill="#257de0" stroke="#ffffff" stroke-width="1">
+        <circle cx="38" cy="46" r="3"/><circle cx="32" cy="40" r="3"/><circle cx="26" cy="32" r="3"/>
+        <circle cx="36" cy="36" r="3"/><circle cx="22" cy="24" r="3"/><circle cx="30" cy="48" r="3"/>
+      </g>
+      <g fill="#ec4647" stroke="#ffffff" stroke-width="1">
+        <circle cx="76" cy="44" r="3"/><circle cx="82" cy="36" r="3"/><circle cx="88" cy="28" r="3"/>
+        <circle cx="80" cy="48" r="3"/><circle cx="92" cy="18" r="3"/><circle cx="86" cy="42" r="3"/>
+      </g>
+    </symbol>
+  </defs>
+
+  <!-- Card background so the figure reads on light and dark pages alike. -->
+  <rect x="0" y="0" width="1200" height="1008" rx="16" fill="#ffffff"/>
+
+  <!-- ===================================== Left: the steps of a module ===================================== -->
+  <g id="module-steps">
+    <rect x="16" y="16" width="760" height="976" rx="14" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.5"/>
+    <text x="32" y="52" font-size="24" font-weight="700" fill="#191919">Inside a module</text>
+    <text x="760" y="52" font-size="20" text-anchor="end" fill="#5c5c5c">three functions, one id</text>
+
+    <!-- Which of the three functions each step belongs to -->
+    <g id="function-labels">
+      <g fill="none" stroke="#7a7a7a" stroke-width="1.5">
+        <path d="M174 120 H196"/>
+        <path d="M174 250 H196"/>
+        <path d="M174 601 H184"/>
+        <path d="M194 336 H184 V866 H194"/>
+        <path d="M174 934 H196"/>
+      </g>
+      <rect x="28" y="106" width="146" height="28" rx="14" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+      <g fill="#ffffff" stroke="#84b9f3" stroke-width="1.2">
+        <rect x="28" y="236" width="146" height="28" rx="14"/>
+        <rect x="28" y="587" width="146" height="28" rx="14"/>
+        <rect x="28" y="920" width="146" height="28" rx="14"/>
+      </g>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" text-anchor="middle" fill="#191919">
+        <text x="101" y="126">data</text>
+        <text x="101" y="256">*InputsUI()</text>
+        <text x="101" y="607">*Server()</text>
+        <text x="101" y="940">*OutputUI()</text>
+      </g>
+    </g>
+
+    <!-- Flow between the steps -->
+    <g stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)">
+      <path d="M479 170 V187"/><path d="M479 312 V329"/><path d="M479 454 V471"/><path d="M479 596 V613"/>
+      <path d="M334 738 V755"/><path d="M624 738 V755"/>
+      <path d="M334 872 V889"/><path d="M624 872 V889"/>
+    </g>
+
+    <!-- Data -->
+    <g id="step-data">
+      <rect x="196" y="72" width="566" height="96" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+      <use xlink:href="#ic-table" x="208" y="86" width="88" height="68.6"/>
+      <text x="310" y="112" font-size="22" font-weight="700" fill="#191919">Data</text>
+      <text x="310" y="140" font-size="18" fill="#5c5c5c">a reactive data frame, any columns</text>
+    </g>
+
+    <!-- 1 Controls -->
+    <g id="step-controls">
+      <rect x="196" y="190" width="566" height="120" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <use xlink:href="#ic-controls" x="208" y="216" width="88" height="68.6"/>
+      <circle cx="323" cy="216" r="13" fill="#257de0"/>
+      <text x="323" y="222" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
+      <text x="344" y="223" font-size="22" font-weight="700" fill="#191919">Controls</text>
+      <text x="310" y="251" font-size="18" fill="#5c5c5c">tabbed inputs built from the data's columns</text>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
+        <text x="310" y="276">organize_inputs() · uniform_*_inputs_ui()</text>
+        <text x="310" y="298">viz_select_input() · multiColorPicker()</text>
+      </g>
+    </g>
+
+    <!-- 2 Set up -->
+    <g id="step-setup">
+      <rect x="196" y="332" width="566" height="120" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <use xlink:href="#ic-setup" x="208" y="358" width="88" height="68.6"/>
+      <circle cx="323" cy="358" r="13" fill="#257de0"/>
+      <text x="323" y="364" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
+      <text x="344" y="365" font-size="22" font-weight="700" fill="#191919">Set up</text>
+      <text x="310" y="393" font-size="18" fill="#5c5c5c">resolves defaults; keeps colours and edits</text>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
+        <text x="310" y="418">setup_reactive_defaults()</text>
+        <text x="310" y="440">setup_group_colors() · setup_manual_edits()</text>
+      </g>
+    </g>
+
+    <!-- 3 Draw -->
+    <g id="step-draw">
+      <rect x="196" y="474" width="566" height="120" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <use xlink:href="#ic-draw" x="208" y="500" width="88" height="68.6"/>
+      <circle cx="323" cy="500" r="13" fill="#257de0"/>
+      <text x="323" y="506" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">3</text>
+      <text x="344" y="507" font-size="22" font-weight="700" fill="#191919">Draw</text>
+      <rect x="426" y="487" width="78" height="26" rx="13" fill="#257de0"/>
+      <text x="465" y="505.5" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">cached</text>
+      <text x="310" y="535" font-size="18" fill="#5c5c5c">the plot itself, redrawn only when needed</text>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
+        <text x="310" y="560">cached_structure(draw_fn, …)</text>
+        <text x="310" y="582">plot fn → ggplotly() → overlays</text>
+      </g>
+    </g>
+
+    <!-- 4 Style -->
+    <g id="step-style">
+      <rect x="196" y="616" width="566" height="120" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <use xlink:href="#ic-style" x="208" y="642" width="88" height="68.6"/>
+      <circle cx="323" cy="642" r="13" fill="#257de0"/>
+      <text x="323" y="648" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
+      <text x="344" y="649" font-size="22" font-weight="700" fill="#191919">Style</text>
+      <text x="310" y="677" font-size="18" fill="#5c5c5c">titles, axes, legend, lines; never redraws</text>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
+        <text x="310" y="702">apply_uniform_styling()</text>
+        <text x="310" y="724">add_reference_lines() · add_plot_config()</text>
+      </g>
+    </g>
+
+    <!-- 5 Render -->
+    <g id="step-render">
+      <rect x="196" y="758" width="276" height="112" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <circle cx="221" cy="784" r="13" fill="#257de0"/>
+      <text x="221" y="790" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
+      <text x="242" y="791" font-size="22" font-weight="700" fill="#191919">Render</text>
+      <text x="212" y="818" font-size="18" fill="#5c5c5c">fits margins, keeps edits</text>
+      <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
+        <text x="212" y="841">apply_render_margins()</text>
+        <text x="212" y="861">finalize_manual_edits()</text>
+      </g>
+    </g>
+
+    <!-- 6 Export -->
+    <g id="step-export">
+      <rect x="486" y="758" width="276" height="112" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+      <circle cx="511" cy="784" r="13" fill="#257de0"/>
+      <text x="511" y="790" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
+      <text x="532" y="791" font-size="22" font-weight="700" fill="#191919">Export</text>
+      <text x="502" y="818" font-size="18" fill="#5c5c5c">plot, data, inputs, stats</text>
+      <text x="502" y="841" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">collect_source_data()</text>
+      <text x="502" y="861" font-size="18" fill="#5c5c5c">returned by the server</text>
+    </g>
+
+    <!-- Outputs -->
+    <g id="output-plot">
+      <rect x="196" y="892" width="276" height="84" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+      <use xlink:href="#ic-plot-window" x="206" y="906" width="72" height="56"/>
+      <text x="290" y="928" font-size="18" font-weight="700" fill="#191919">Interactive plot</text>
+      <text x="290" y="953" font-size="17" fill="#5c5c5c">hover, zoom, drag</text>
+    </g>
+    <g id="output-archive">
+      <rect x="486" y="892" width="276" height="84" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+      <use xlink:href="#ic-archive" x="496" y="906" width="72" height="56"/>
+      <text x="580" y="928" font-size="18" font-weight="700" fill="#191919">Source archive</text>
+      <text x="580" y="953" font-size="17" fill="#5c5c5c">zip · Figure Builder</text>
+    </g>
+  </g>
+
+  <!-- Arrows: each extension point into the step it plugs into -->
+  <g stroke="#00a383" stroke-width="2.5" marker-end="url(#arrow-ext)">
+    <path d="M804 120 H768"/><path d="M804 250 H768"/><path d="M804 392 H768"/><path d="M804 534 H768"/><path d="M804 676 H768"/>
+  </g>
+
+  <!-- ===================================== Right: where to extend it ===================================== -->
+  <g id="extension-points">
+    <rect x="792" y="16" width="392" height="976" rx="14" fill="#ebf8f4" stroke="#5fcfb5" stroke-width="1.5"/>
+    <text x="808" y="52" font-size="24" font-weight="700" fill="#191919">Extending it</text>
+    <text x="1168" y="52" font-size="20" text-anchor="end" fill="#5c5c5c">wrap or rebuild</text>
+
+    <!-- Any data structure -->
+    <g id="extend-data">
+      <rect x="806" y="72" width="364" height="96" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+      <text x="822" y="105" font-size="21" font-weight="700" fill="#191919">Any data structure</text>
+      <text x="822" y="132" font-size="18" fill="#5c5c5c">becomes a data frame in the</text>
+      <text x="822" y="155" font-size="18" fill="#5c5c5c">wrapper's <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">moduleServer(id)</tspan></text>
+      <use xlink:href="#ic-object" x="1094" y="89" width="68" height="53"/>
+    </g>
+
+    <!-- Your own controls -->
+    <g id="extend-controls">
+      <rect x="806" y="190" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+      <text x="822" y="223" font-size="21" font-weight="700" fill="#191919">Your own controls</text>
+      <text x="822" y="254" font-size="18" fill="#5c5c5c">namespaced with <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">NS(id)</tspan>,</text>
+      <text x="822" y="280" font-size="18" fill="#5c5c5c">beside <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">*InputsUI(id)</tspan></text>
+      <use xlink:href="#ic-own-control" x="1094" y="240" width="68" height="53"/>
+    </g>
+
+    <!-- Preset, drive, or hide -->
+    <g id="extend-defaults">
+      <rect x="806" y="332" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+      <text x="822" y="365" font-size="21" font-weight="700" fill="#191919">Preset, drive, or hide</text>
+      <text x="822" y="393" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">defaults = list(…)</text>
+      <text x="822" y="417" font-size="18" fill="#5c5c5c">values or <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">reactive()</tspan>s</text>
+      <text x="822" y="441" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">hide.inputs · hide.tabs</text>
+      <use xlink:href="#ic-preset" x="1094" y="382" width="68" height="53"/>
+    </g>
+
+    <!-- Your own plot function -->
+    <g id="extend-plot-function">
+      <rect x="806" y="474" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+      <text x="822" y="507" font-size="21" font-weight="700" fill="#191919">Your own plot function</text>
+      <text x="822" y="535" font-size="18" fill="#5c5c5c">any ggplot2 or plotly code</text>
+      <text x="822" y="559" font-size="18" fill="#5c5c5c">as <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">draw_fn</tspan>; the other steps</text>
+      <text x="822" y="583" font-size="18" fill="#5c5c5c">are reused as they are</text>
+      <use xlink:href="#ic-own-plot" x="1094" y="524" width="68" height="53"/>
+    </g>
+
+    <!-- Extra layers -->
+    <g id="extend-layers">
+      <rect x="806" y="616" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+      <text x="822" y="649" font-size="21" font-weight="700" fill="#191919">Extra layers</text>
+      <text x="822" y="677" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">fig.fn = function(fig, …)</text>
+      <text x="822" y="701" font-size="18" fill="#5c5c5c">thresholds, arrows, labels</text>
+      <text x="822" y="725" font-size="18" fill="#5c5c5c">on the scatter module</text>
+      <use xlink:href="#ic-layers" x="1094" y="666" width="68" height="53"/>
+    </g>
+
+    <!-- Result -->
+    <g id="extend-result">
+      <rect x="806" y="758" width="364" height="218" rx="10" fill="#ffffff" stroke="#00a383" stroke-width="2.5"/>
+      <text x="822" y="791" font-size="21" font-weight="700" fill="#191919">Result: your own module</text>
+      <rect x="822" y="806" width="332" height="98" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+      <rect x="822" y="806" width="332" height="12" rx="4" fill="#ededed"/>
+      <circle cx="830" cy="812" r="2.5" fill="#c4c4c4"/><circle cx="838" cy="812" r="2.5" fill="#c4c4c4"/><circle cx="846" cy="812" r="2.5" fill="#c4c4c4"/>
+      <rect x="822.6" y="818" width="119" height="85.4" fill="#f3f3f3"/>
+      <!-- the wrapper's own control -->
+      <rect x="831" y="825" width="101" height="16" rx="3" fill="#ffffff" stroke="#00a383" stroke-width="1.5"/>
+      <rect x="836" y="829" width="8" height="8" rx="1.5" fill="#00a383"/>
+      <rect x="849" y="831" width="44" height="4" rx="2" fill="#8a8a8a"/>
+      <!-- the base module's controls -->
+      <rect x="831" y="849" width="30" height="9" rx="2" fill="#84b9f3"/>
+      <rect x="865" y="849" width="30" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="899" y="849" width="30" height="9" rx="2" fill="#dcdcdc"/>
+      <rect x="831" y="865" width="101" height="14" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <path d="M919 870 h7 l-3.5 4 z" fill="#888888"/>
+      <path d="M834 891 H929" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="878" cy="891" r="5" fill="#257de0"/>
+      <use xlink:href="#ic-volcano" x="994" y="821" width="104" height="81"/>
+      <text x="822" y="932" font-size="18" fill="#5c5c5c">same three functions: use it in any</text>
+      <text x="822" y="957" font-size="18" fill="#5c5c5c">shiny app or the Figure Builder</text>
+    </g>
+  </g>
+</svg>

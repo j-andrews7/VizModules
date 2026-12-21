@@ -162,7 +162,19 @@ It allows you to interactively compose complicated figures using the modules in 
 
 The modules in **VizModules** are designed to be composed and extended. You can build higher-level modules that add custom logic while reusing the full functionality of the base modules. The helpers the built-in modules share (axes, faceting, layouts, stats brackets, colour pickers, point highlighting, size legends, marginals, and the module-server boilerplate) are exported to support this, along with the `defaults`/`hide.inputs`/`hide.tabs` controls covered in [`vignette("defaults-and-hiding", package = "VizModules")`][28]. A wrapper around the scatter module can also draw its own layers, annotations, or axis titles onto the scatter figure through the `fig.fn` hook of `dittoViz_scatterPlotServer()`.
 
-For more details, see [`vignette("custom-modules", package = "VizModules")`.][17]
+![The steps inside a VizModules module, the exported helper behind each, and the points where a module can be extended](man/figures/vizmodules-module-anatomy.svg)
+
+A typical module runs the steps on the left, each built from exported helpers. The modules that convert a `ggplot2` plot draw it once in a cached step and style it in a second, so a change to a title or font does not redraw it; those drawn natively in `plotly` do both in one step and share the others. A module is changed at the points on the right:
+
+- **Any data structure.** A wrapper turns whatever it is given (a `SummarizedExperiment`, a model fit, a results file) into a data frame inside its own `moduleServer(id, ...)`, then hands that to the base module's server under the same `id`.
+- **Your own controls.** Inputs namespaced with `NS(id)` sit beside the base module's `*InputsUI(id)`.
+- **Preset, drive, or hide.** `defaults` pre-fills any base control, and an entry may be a `reactive()` so the control follows your app's state. `hide.inputs` and `hide.tabs` remove controls the wrapper has fixed.
+- **Extra layers.** `fig.fn` draws thresholds, arrows, or labels onto the scatter figure in the styling step.
+- **Your own plot function.** A module written from scratch supplies its drawing code to `cached_structure()` and reuses the other steps as they are.
+
+Either way the result has the same three functions, so it runs in any Shiny app, `createModuleApp()`, and the Figure Builder.
+
+For more details, see [`vignette("custom-modules", package = "VizModules")`][17]. To write a module from scratch, see [`vignette("adding-a-new-module", package = "VizModules")`][16].
 
 ## Custom Shiny Inputs
 
