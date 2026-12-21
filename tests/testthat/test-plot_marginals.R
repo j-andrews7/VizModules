@@ -201,6 +201,8 @@ test_that("marginals are WebGL-ready and add no build warnings", {
     fig <- .iris_marginals(plotly::toWebGL(.iris_fig()), top = c("density", "rug"), right = "histogram")
     expect_no_warning(built <- plotly::plotly_build(fig))
     types <- vapply(.marginal_traces_of(built), `[[`, character(1), "type")
+    # A density, a rug, and a histogram for each of the three species.
+    expect_length(types, 9)
     expect_true(all(types == "scattergl"))
 })
 

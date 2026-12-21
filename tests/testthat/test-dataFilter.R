@@ -156,14 +156,17 @@ test_that("dataFilterServer never applies a previous table's rows to new data", 
         dataFilterServer,
         args = list(data = data_val),
         {
-            session$setInputs(table_rows_all = seq_len(nrow(iris)))
-            expect_equal(nrow(session$returned()), nrow(iris))
+            # A filter is in place, on rows the next table does not have. (With
+            # every row shown there are no indices held to go stale.)
+            session$setInputs(table_rows_all = 101:150)
+            expect_equal(nrow(session$returned()), 50)
 
-            # A smaller dataset arrives before DT has redrawn and reported its rows.
+            # A smaller dataset arrives before DT has redrawn and reported its
+            # rows: every row of it is shown until then.
             data_val(mtcars)
             session$flushReact()
             out <- session$returned()
-            expect_lte(nrow(out), nrow(mtcars))
+            expect_equal(nrow(out), nrow(mtcars))
             expect_false(anyNA(out$mpg))
 
             # Once DT reports the new table's rows, they apply as usual.

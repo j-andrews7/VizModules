@@ -1,4 +1,4 @@
-test_that("radarPlot creates expected scatterpolar trace", {
+test_that("radarPlot draws one closed scatterpolar trace", {
     df <- data.frame(
         category = c("Speed", "Strength", "Defense", "Stamina", "Agility"),
         value = c(8, 6, 7, 9, 5)
@@ -7,8 +7,14 @@ test_that("radarPlot creates expected scatterpolar trace", {
 
     expect_s3_class(fig, "plotly")
     built <- plotly::plotly_build(fig)
-    trace <- built$x$data[[1]]
+    # The traces holding data: plot_ly(type = "scatterpolar") starts the figure with an empty one.
+    drawn <- Filter(function(tr) length(tr[["r"]]) > 0, built$x$data)
+    expect_length(drawn, 1)
+    trace <- drawn[[1]]
     expect_identical(trace$type, "scatterpolar")
+    # The polygon is closed by repeating its first point.
+    expect_equal(as.numeric(trace[["r"]]), c(df$value, df$value[1]))
+    expect_equal(as.character(trace$theta), c(df$category, df$category[1]))
 })
 
 test_that("radarPlot draws one coloured trace per group", {

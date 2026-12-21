@@ -1,6 +1,7 @@
 test_that("linePlot creates expected line trace", {
+    # A discrete colour column: plotly cannot colour a line by a numeric one, and warns.
     built <- plotly::plotly_build(linePlot(
-        data = mtcars, x = "cyl", y = "mpg", plot.mode = "lines+markers",
+        data = transform(mtcars, gear = factor(gear)), x = "cyl", y = "mpg", plot.mode = "lines+markers",
         colour.group.by = "gear", palette.selection = "Set2"
     ))
     trace <- built$x$data[[1]]
@@ -326,27 +327,42 @@ test_that("linePlot relabels the y title mean() only for a categorical x, keepin
     expect_equal(built$x$layout$yaxis$title$text, "mpg")
 })
 
-test_that("linePlot applies axis title font to faceted shared titles (#326)", {
+test_that("linePlot applies its axis title and facet title fonts to faceted figures (#326)", {
     d <- .line_facet_data()
-    single <- linePlot(
-        data = d, x = "x", y = "y", colour.group.by = "grp", facet.by = "fct",
-        palette.selection = c("red", "green", "blue"),
-        x.title = "x", y.title = "y",
-        axis.title.font.size = 30, axis.title.font.color = "#0000FF"
-    )
-    multi <- linePlot(
-        data = d, x = "x", y = c("y", "y2"), facet.by = "fct",
-        palette.selection = c("red", "green"),
-        x.title = "x", y.title = "Value",
-        axis.title.font.size = 30, axis.title.font.color = "#0000FF"
+    figs <- list(
+        single = linePlot(
+            data = d, x = "x", y = "y", colour.group.by = "grp", facet.by = "fct",
+            palette.selection = c("red", "green", "blue"),
+            x.title = "x", y.title = "y",
+            axis.title.font.size = 30, axis.title.font.color = "#0000FF",
+            facet.title.font.size = 40, facet.title.font.color = "#FF0000"
+        ),
+        multi = linePlot(
+            data = d, x = "x", y = c("y", "y2"), facet.by = "fct",
+            palette.selection = c("red", "green"),
+            x.title = "x", y.title = "Value",
+            axis.title.font.size = 30, axis.title.font.color = "#0000FF",
+            facet.title.font.size = 40, facet.title.font.color = "#FF0000"
+        )
     )
 
-    for (fig in list(single, multi)) {
-        anns <- .line_axis_title_anns(plotly::plotly_build(fig))
+    for (nm in names(figs)) {
+        built <- plotly::plotly_build(figs[[nm]])
+
+        # The shared axis titles.
+        anns <- .line_axis_title_anns(built)
         expect_length(anns, 2)
         for (a in anns) {
-            expect_equal(a$font$size, 30)
-            expect_equal(a$font$color, "#0000FF")
+            expect_equal(a$font$size, 30, info = nm)
+            expect_equal(a$font$color, "#0000FF", info = nm)
+        }
+
+        # The panel titles.
+        titles <- Filter(function(a) is.null(a$annotationType), built$x$layout$annotations)
+        expect_length(titles, 2)
+        for (a in titles) {
+            expect_equal(a$font$size, 40, info = nm)
+            expect_equal(a$font$color, "#FF0000", info = nm)
         }
     }
 })
@@ -359,27 +375,6 @@ test_that("linePlot honours gridline colour", {
     expect_false(built$x$layout$xaxis$showgrid)
     expect_equal(built$x$layout$xaxis$gridcolor, "#FF0000")
     expect_equal(built$x$layout$yaxis$gridcolor, "#FF0000")
-})
-
-test_that("linePlot styles facet panel titles with facet.title.font.*", {
-    d <- .line_facet_data()
-    single <- linePlot(
-        data = d, x = "x", y = "y", facet.by = "fct", palette.selection = "red",
-        facet.title.font.size = 40, facet.title.font.color = "#0000FF"
-    )
-    multi <- linePlot(
-        data = d, x = "x", y = c("y", "y2"), facet.by = "fct",
-        palette.selection = c("red", "green"),
-        facet.title.font.size = 40, facet.title.font.color = "#0000FF"
-    )
-    for (fig in list(single, multi)) {
-        titles <- Filter(function(a) is.null(a$annotationType), plotly::plotly_build(fig)$x$layout$annotations)
-        expect_length(titles, 2)
-        for (a in titles) {
-            expect_equal(a$font$size, 40)
-            expect_equal(a$font$color, "#0000FF")
-        }
-    }
 })
 
 # ---- Error bars: SD, SEM and 95% CI (#368) ------------------------------------------------------
@@ -473,20 +468,30 @@ test_that("linePlot draws each group's SD, SEM or CI as its error bar (#368)", {
         as.numeric(tapply(d$v, d$g, .expected_bar, type = type, ci.method = ci.method))
     }
 
-    expect_equal(draw(error.type = "sd"), per_group("sd"))
-    expect_equal(draw(error.type = "sem"), per_group("sem"))
-    expect_equal(draw(error.type = "ci95"), per_group("ci95", "normal"))
-    expect_equal(draw(error.type = "ci95", error.ci.method = "normal"), per_group("ci95", "normal"))
-    expect_equal(draw(error.type = "ci95", error.ci.method = "t"), per_group("ci95", "t"))
+    # Each kind of bar is drawn once, then compared.
+    bars <- list(
+        sd = draw(error.type = "sd"),
+        sem = draw(error.type = "sem"),
+        ci95 = draw(error.type = "ci95"),
+        ci95_normal = draw(error.type = "ci95", error.ci.method = "normal"),
+        ci95_t = draw(error.type = "ci95", error.ci.method = "t")
+    )
+
+    expect_equal(bars$sd, per_group("sd"))
+    expect_equal(bars$sem, per_group("sem"))
+    expect_equal(bars$ci95, per_group("ci95", "normal"))
+    expect_equal(bars$ci95_normal, per_group("ci95", "normal"))
+    expect_equal(bars$ci95_t, per_group("ci95", "t"))
 
     # The single observation in group c has no spread, whatever the type.
     for (type in c("sd", "sem", "ci95")) {
-        expect_true(is.na(draw(error.type = type)[3]))
+        expect_true(is.na(bars[[type]][3]), info = type)
     }
-    # In the groups that do have one, SD > normal CI > SEM, and the t interval is wider than the normal one.
-    expect_true(all(draw(error.type = "sd")[1:2] > draw(error.type = "sem")[1:2]))
-    expect_true(all(draw(error.type = "ci95")[1:2] > draw(error.type = "sem")[1:2]))
-    expect_true(all(draw(error.type = "ci95", error.ci.method = "t")[1:2] > draw(error.type = "ci95")[1:2]))
+    # In the groups that do have one, the SD and the normal CI are both wider than the SEM, and the
+    # t interval is wider than the normal one.
+    expect_true(all(bars$sd[1:2] > bars$sem[1:2]))
+    expect_true(all(bars$ci95[1:2] > bars$sem[1:2]))
+    expect_true(all(bars$ci95_t[1:2] > bars$ci95[1:2]))
 })
 
 test_that("linePlot's error bars stay the SD unless asked otherwise, and reject unknown types", {
@@ -500,7 +505,6 @@ test_that("linePlot's error bars stay the SD unless asked otherwise, and reject 
     sd_bars <- as.numeric(tapply(d$v, d$g, .expected_bar, type = "sd"))
 
     expect_equal(bars(), sd_bars)
-    expect_equal(bars(error.type = "sd"), sd_bars)
     # An input that has not reported yet arrives as NULL.
     expect_equal(bars(error.type = NULL, error.ci.method = NULL), sd_bars)
 
@@ -644,22 +648,14 @@ test_that("the linePlot module draws the error bar type and CI method chosen (#3
                 .line_error_bars(generate_linePlot())[[1]]
             }
 
+            # Before either input has reported, the bars are the SD.
+            expect_equal(drawn(), by_region("sd"))
+
             expect_equal(drawn(error.bar.type = "sem"), by_region("sem"))
             expect_equal(drawn(error.bar.type = "ci95", error.bar.ci.method = "normal"), by_region("ci95", "normal"))
             expect_equal(drawn(error.bar.type = "ci95", error.bar.ci.method = "t"), by_region("ci95", "t"))
             # The method only matters to a CI.
             expect_equal(drawn(error.bar.type = "sd", error.bar.ci.method = "t"), by_region("sd"))
-        }
-    )
-
-    # Before either input has reported, the bars are the SD.
-    shiny::testServer(
-        linePlotServer,
-        args = list(id = "lp", data = shiny::reactive(example_sales)),
-        {
-            do.call(session$setInputs, .line_inputs())
-            suppressWarnings(session$flushReact())
-            expect_equal(.line_error_bars(generate_linePlot())[[1]], by_region("sd"))
         }
     )
 })
@@ -774,7 +770,7 @@ test_that("linePlot's ribbons sit under their own colour group's line, in its co
         expect_equal(sum(is_ribbon), 3, info = repr)
         # Added first, so they are drawn underneath.
         expect_true(max(which(is_ribbon)) < min(which(!is_ribbon)), info = repr)
-        expect_ribbons_on_lines(fig, min.count = 3)
+        expect_ribbons_on_lines(built, min.count = 3)
 
         lines <- built$x$data[!is_ribbon]
         for (rb in built$x$data[is_ribbon]) {
@@ -804,8 +800,8 @@ test_that("linePlot draws an interval from bound columns on a numeric x (#371)",
             error.ribbon = TRUE, error.bar = TRUE, ...
         )
     }
-    fig <- draw(error.lower = "lo", error.upper = "hi")
-    ribbons <- expect_ribbons_on_lines(fig)
+    built <- suppressWarnings(plotly::plotly_build(draw(error.lower = "lo", error.upper = "hi")))
+    ribbons <- expect_ribbons_on_lines(built)
     expect_length(ribbons, 1)
     # The point without bounds at t = 3 leaves a gap: two outlines, each upper edge forward and
     # lower edge back.
@@ -815,7 +811,7 @@ test_that("linePlot draws an interval from bound columns on a numeric x (#371)",
     expect_equal(sum(is.na(unlist(ribbons[[1]]$y))), 1)
 
     # The bars reach each bound, so they need not be symmetric. Half an interval is none.
-    line <- suppressWarnings(plotly::plotly_build(fig))$x$data[[2]]
+    line <- built$x$data[[2]]
     expect_equal(as.numeric(line$error_y$array), ifelse(ok, bd$hi - bd$est, NA))
     expect_equal(as.numeric(line$error_y$arrayminus), bd$est - bd$lo)
 
@@ -836,14 +832,14 @@ test_that("linePlot draws an interval from bound columns on a numeric x (#371)",
 
 test_that("linePlot's bound columns take the y adjustment and are averaged per category (#371)", {
     bd <- .bound_data()
-    fig <- linePlot(
+    built <- suppressWarnings(plotly::plotly_build(linePlot(
         bd, x = "t", y = "est", palette.selection = "#1B9E77", y.adjustment = "log10",
         error.type = "columns", error.lower = "lo", error.upper = "hi", error.ribbon = TRUE, error.bar = TRUE
-    )
-    ribbons <- expect_ribbons_on_lines(fig)
+    )))
+    ribbons <- expect_ribbons_on_lines(built)
     ok <- !is.na(bd$lo)
     expect_equal(unname(.ribbon_edge(ribbons[[1]], "Upper")), log10(bd$hi[ok]))
-    line <- suppressWarnings(plotly::plotly_build(fig))$x$data[[2]]
+    line <- built$x$data[[2]]
     expect_equal(as.numeric(line$error_y$array), ifelse(ok, log10(bd$hi) - log10(bd$est), NA))
 
     # A categorical x plots each category's mean, and its bounds are averaged the same way.
@@ -1003,7 +999,7 @@ test_that("the linePlot module offers the shape drawing tools its Shape inputs s
 
 test_that("linePlot styles each axis's tick labels separately", {
     layout <- plotly::plotly_build(linePlot(
-        data = mtcars, x = "cyl", y = "mpg", colour.group.by = "gear", palette.selection = "Set2",
+        data = mtcars, x = "cyl", y = "mpg", palette.selection = "Set2",
         axis.tickfont.size.x = 9, axis.tickfont.color.y = "#FF0000"
     ))$x$layout
     expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(9, 12))

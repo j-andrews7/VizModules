@@ -20,11 +20,16 @@ test_df <- data.frame(
 # ─── compute_pairwise_stats ─────────────────────────────────────────────────
 
 test_that("compute_pairwise_stats runs pairwise and omnibus tests", {
+    # The same tests run directly, on A vs B, A vs C and B vs C in turn.
+    values <- split(test_df$value, test_df$group)
+    pairwise <- function(fn) {
+        c(fn(values$A, values$B)$p.value, fn(values$A, values$C)$p.value, fn(values$B, values$C)$p.value)
+    }
     cases <- list(
-        wilcox.test = list(rows = 3, omnibus = FALSE),
-        t.test = list(rows = 3, omnibus = FALSE),
-        kruskal.test = list(rows = 1, omnibus = TRUE),
-        anova = list(rows = 1, omnibus = TRUE)
+        wilcox.test = list(rows = 3, omnibus = FALSE, p = pairwise(stats::wilcox.test)),
+        t.test = list(rows = 3, omnibus = FALSE, p = pairwise(stats::t.test)),
+        kruskal.test = list(rows = 1, omnibus = TRUE, p = stats::kruskal.test(value ~ group, test_df)$p.value),
+        anova = list(rows = 1, omnibus = TRUE, p = summary(stats::aov(value ~ group, test_df))[[1]][["Pr(>F)"]][1])
     )
     for (test in names(cases)) {
         result <- compute_pairwise_stats(df = test_df, x = "group", y = "value", test = test)
@@ -34,6 +39,7 @@ test_that("compute_pairwise_stats runs pairwise and omnibus tests", {
         expect_equal(nrow(result), cases[[test]]$rows, info = test)
         expect_true(all(result$test == test), info = test)
         if (cases[[test]]$omnibus) expect_equal(result$group1, "all", info = test)
+        expect_equal(result$p.value, cases[[test]]$p, info = test)
     }
 })
 
@@ -42,8 +48,8 @@ test_that("compute_pairwise_stats applies p-value adjustment", {
         df = test_df, x = "group", y = "value",
         test = "wilcox.test", p.adjust.method = "bonferroni"
     )
-    # Adjusted p-values should be >= raw p-values
-    expect_true(all(result$p.adj >= result$p.value, na.rm = TRUE))
+    # The method asked for, not the default (Holm), which gives other values here.
+    expect_equal(result$p.adj, stats::p.adjust(result$p.value, "bonferroni"))
 })
 
 test_that("compute_pairwise_stats respects specific pairs", {
@@ -113,7 +119,9 @@ test_that("compute_pairwise_stats paired test works", {
         test = "t.test", paired = TRUE
     )
     expect_equal(nrow(result), 1)
-    expect_false(is.na(result$p.value))
+    # The paired test's p-value, which differs from the unpaired one.
+    paired <- stats::t.test(paired_df$value[1:10], paired_df$value[11:20], paired = TRUE)
+    expect_equal(result$p.value, paired$p.value)
 })
 
 # ─── generate_pair_strings / parse_pair_strings ─────────────────────────────
@@ -146,10 +154,10 @@ test_that("create_stat_annotations builds brackets, or nothing for no results", 
         stats_df = stats_df, fig = NULL, df = test_df,
         x = "group", y = "value"
     )
-    expect_true(all(c("annotations", "shapes", "y.max") %in% names(result)))
-    expect_true(length(result$annotations) > 0)
-    expect_true(length(result$shapes) > 0)
-    expect_true(is.numeric(result$y.max))
+    # One label and one capped bracket (three segments) per comparison, above the data.
+    expect_length(result$annotations, 3)
+    expect_length(result$shapes, 9)
+    expect_gt(result$y.max, max(test_df$value))
 
     empty <- create_stat_annotations(
         stats_df = NULL, fig = NULL, df = test_df,
@@ -206,9 +214,10 @@ test_that("create_stat_annotations includes omnibus annotation", {
 
 # ─── apply_stat_annotations ─────────────────────────────────────────────────
 
-test_that("apply_stat_annotations appends to existing shapes and annotations and raises the axis", {
+test_that("apply_stat_annotations appends to existing shapes and annotations and raises every y-axis", {
     fig <- list(x = list(layout = list(
         yaxis = list(range = c(0, 10)),
+        yaxis2 = list(range = c(0, 10)),
         shapes = list(list(type = "rect")),
         annotations = list(list(text = "existing"))
     )))
@@ -223,26 +232,12 @@ test_that("apply_stat_annotations appends to existing shapes and annotations and
     result <- apply_stat_annotations(fig, stat_result)
     expect_equal(length(result$x$layout$shapes), 2)
     expect_equal(length(result$x$layout$annotations), 2)
-    expect_equal(result$x$layout$yaxis$range[2], 13)
-    # y-min should have a small buffer below the original value
-    expect_true(result$x$layout$yaxis$range[1] < 0)
-})
-
-test_that("apply_stat_annotations updates all y-axes for faceted plots", {
-    fig <- list(x = list(layout = list(
-        yaxis = list(range = c(0, 10)),
-        yaxis2 = list(range = c(0, 10))
-    )))
-    class(fig) <- "plotly"
-
-    stat_result <- list(annotations = list(), shapes = list(list(type = "line")), y.max = 15)
-
-    result <- apply_stat_annotations(fig, stat_result)
-    expect_equal(result$x$layout$yaxis$range[2], 15)
-    expect_equal(result$x$layout$yaxis2$range[2], 15)
-    # Both axes should have bottom buffer
-    expect_true(result$x$layout$yaxis$range[1] < 0)
-    expect_true(result$x$layout$yaxis2$range[1] < 0)
+    # Each panel of a faceted plot has its own y-axis; all are raised to the
+    # brackets, with a small buffer below the original bottom.
+    for (axis in c("yaxis", "yaxis2")) {
+        expect_equal(result$x$layout[[axis]]$range[2], 13, info = axis)
+        expect_true(result$x$layout[[axis]]$range[1] < 0, info = axis)
+    }
 })
 
 test_that("apply_stat_annotations is a no-op for empty results", {
@@ -309,16 +304,15 @@ test_that("create_stat_annotations measures brackets against finite values only"
     df <- test_df
     df$value[1] <- -Inf
     stats_df <- compute_pairwise_stats(df[is.finite(df$value), ], x = "group", y = "value")
-    fig <- plotly::plotly_build(plotly::plot_ly(df, x = ~group, y = ~value, type = "box"))
 
-    result <- create_stat_annotations(stats_df, fig = fig, df = df, x = "group", y = "value")
+    result <- create_stat_annotations(stats_df, fig = NULL, df = df, x = "group", y = "value")
     ys <- unlist(lapply(result$shapes, function(s) c(s$y0, s$y1)))
     expect_true(all(is.finite(ys)))
     expect_equal(result$y.min, min(df$value[is.finite(df$value)]))
     expect_true(is.finite(result$y.max))
 
     all_bad <- data.frame(group = c("A", "A", "B", "B"), value = c(-Inf, NaN, -Inf, NA))
-    expect_null(create_stat_annotations(.one_pair(), fig = fig, df = all_bad, x = "group", y = "value")$y.max)
+    expect_null(create_stat_annotations(.one_pair(), fig = NULL, df = all_bad, x = "group", y = "value")$y.max)
 })
 
 # Two facets on very different scales, drawn with a free y scale.
@@ -381,13 +375,10 @@ test_that("stat_bracket_y_max reserves exactly the room the brackets are drawn i
     x <- "Species"
     y <- "Sepal.Length"
 
+    stats_df <- compute_pairwise_stats(df = df, x = x, y = y, test = "wilcox.test")
     drawn_top <- function(hide.ns = FALSE, ...) {
-        stats_df <- compute_pairwise_stats(df = df, x = x, y = y, test = "wilcox.test")
-        fig <- plotly::plotly_build(
-            plotly::plot_ly(data = df, x = df[[x]], y = df[[y]], type = "box")
-        )
         create_stat_annotations(
-            stats_df = stats_df, fig = fig, df = df, x = x, y = y,
+            stats_df = stats_df, fig = NULL, df = df, x = x, y = y,
             display = "symbol", hide.ns = hide.ns, ...
         )$y.max
     }
@@ -472,8 +463,9 @@ test_that(".get_x_pos dodges only the groups present at that x category", {
     )
 })
 
-test_that(".get_x_pos agrees with the positions .align_box_positions uses", {
-    df <- withr::with_seed(7, {
+# Two x categories, the second without group C.
+.absent_group_fixture <- function(seed) {
+    withr::with_seed(seed, {
         d <- rbind(
             data.frame(tissue = "blood", grp = rep(c("A", "B", "C"), each = 6)),
             data.frame(tissue = "lung", grp = rep(c("A", "B"), each = 6))
@@ -483,6 +475,10 @@ test_that(".get_x_pos agrees with the positions .align_box_positions uses", {
         d$grp <- factor(d$grp, levels = c("A", "B", "C"))
         d
     })
+}
+
+test_that(".get_x_pos agrees with the positions .align_box_positions uses", {
+    df <- .absent_group_fixture(7)
 
     fig <- plotly::ggplotly(plotthis::BoxPlot(
         df,
@@ -508,16 +504,7 @@ test_that(".get_x_pos agrees with the positions .align_box_positions uses", {
 })
 
 test_that("comparisons against a group absent from an x category are not drawn", {
-    df <- withr::with_seed(3, {
-        d <- rbind(
-            data.frame(tissue = "blood", grp = rep(c("A", "B", "C"), each = 6)),
-            data.frame(tissue = "lung", grp = rep(c("A", "B"), each = 6))
-        )
-        d$val <- rnorm(nrow(d))
-        d$tissue <- factor(d$tissue, levels = c("blood", "lung"))
-        d$grp <- factor(d$grp, levels = c("A", "B", "C"))
-        d
-    })
+    df <- .absent_group_fixture(3)
 
     # All-pairs comparisons include A vs C and B vs C at "lung", where C has no
     # data at all -- those come back with an NA p-value and no box to bracket.

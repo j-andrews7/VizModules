@@ -69,8 +69,11 @@ test_that("uniform_colorscale_inputs_ui builds its inputs from defaults", {
     }
     expect_match(html, "Beta value", fixed = TRUE)
     expect_match(html, "0.25", fixed = TRUE)
-    # The stops take the preset's colours.
-    expect_match(html, .colorscale_presets$Viridis[1], fixed = TRUE)
+    expect_match(html, 'id="mod-colorscale.reverse" type="checkbox" checked', fixed = TRUE)
+    # The stops start on the preset's colours. Every preset is in the picker's
+    # palette list whichever is chosen, so read the colours it starts with.
+    initial <- gsub("&quot;", "\"", sub('.*data-initial="([^"]*)".*', "\\1", html))
+    expect_equal(unlist(jsonlite::fromJSON(initial), use.names = FALSE), .colorscale_presets$Viridis)
 })
 
 test_that("organize_inputs gives each colour scale input a cell of its own", {

@@ -9,7 +9,8 @@ test_that("collect_source_data handles zero-length (non-NULL) UI input values", 
         inputs_reactive = list(x.by = "mpg", y.by = "hp", hover.data = character(0), title = "t")
     )
 
-    expect_equal(nrow(result$inputs), length(result$inputs$names))
+    # Every input keeps its row, the empty one with an empty value.
+    expect_equal(result$inputs$names, c("x.by", "y.by", "hover.data", "title"))
     expect_equal(result$inputs$values[result$inputs$names == "hover.data"], "")
 })
 
@@ -35,9 +36,7 @@ test_that("collect_source_data drops rows with NA in a plotted column", {
     df <- mtcars
     df$hp[c(2, 5)] <- NA
 
-    fig <- plotly::ggplotly(
-        dittoViz::scatterPlot(df, x.by = "mpg", y.by = "hp", color.by = "cyl", data.out = FALSE)
-    )
+    fig <- plotly::plot_ly(df, x = ~mpg, y = ~hp, color = ~cyl, type = "scatter", mode = "markers")
 
     result <- collect_source_data(
         plot_reactive = function() fig,
@@ -128,10 +127,13 @@ test_that("collect_source_data accepts inputs as a reactive, as documented", {
 
 # --- Images captured in the browser -------------------------------------------
 
-test_that(".decode_source_images reads a payload into per-key images", {
-    skip_if_not(isTRUE(capabilities("png")))
+# Stand-in PNG bytes. The code under test only passes an image along (decodes
+# it, writes it, zips it) and never looks inside, so these tests need no
+# graphics device.
+.png_bytes <- as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0:255))
 
-    png_raw <- draw_to_png(function() plot(1:5), 200, 150)
+test_that(".decode_source_images reads a payload into per-key images", {
+    png_raw <- .png_bytes
     payload <- list(
         list(
             key = "Data", svg = "<svg><g/></svg>",
@@ -175,9 +177,7 @@ test_that(".decode_source_images drops what it cannot use", {
 
 
 test_that(".decode_source_images enforces the per-image size cap", {
-    skip_if_not(isTRUE(capabilities("png")))
-
-    png_raw <- draw_to_png(function() plot(1:5), 200, 150)
+    png_raw <- .png_bytes
     b64 <- jsonlite::base64_enc(png_raw)
     cap <- nchar(b64, type = "bytes") + 10
 
@@ -209,10 +209,8 @@ test_that(".source_image_size falls back per dimension", {
 # --- Writing the images -------------------------------------------------------
 
 test_that(".write_source_images prefers the browser's capture over a redraw", {
-    skip_if_not(isTRUE(capabilities("png")))
-
     dir <- withr::local_tempdir()
-    png_raw <- draw_to_png(function() plot(1:5), 200, 150)
+    png_raw <- .png_bytes
     called <- FALSE
 
     .write_source_images(
@@ -264,10 +262,8 @@ test_that(".write_source_images falls back to the module's own renderers", {
 
 
 test_that(".write_source_images survives a renderer that fails", {
-    skip_if_not(isTRUE(capabilities("png")))
-
     dir <- withr::local_tempdir()
-    png_raw <- draw_to_png(function() plot(1:5), 200, 150)
+    png_raw <- .png_bytes
 
     expect_warning(
         .write_source_images(
@@ -294,9 +290,7 @@ test_that(".write_source_images writes nothing when there is nothing to write", 
 # --- Building the archive -----------------------------------------------------
 
 test_that(".write_source_zip puts images beside the data", {
-    skip_if_not(isTRUE(capabilities("png")))
-
-    png_raw <- draw_to_png(function() plot(1:5), 200, 150)
+    png_raw <- .png_bytes
     f <- withr::local_tempfile(fileext = ".zip")
 
     # plot = NULL keeps saveWidget() (and therefore pandoc) out of it.
@@ -392,8 +386,6 @@ test_that(".stage_source_images parks a payload for the download to collect", {
 
 
 test_that("create_source_download_handler stages images and consumes them once", {
-    skip_if_not(isTRUE(capabilities("png")))
-
     srv <- function(id) {
         moduleServer(id, function(input, output, session) {
             handler <- create_source_download_handler(
@@ -456,11 +448,9 @@ test_that(".decode_source_images carries the screenshot flag", {
 
 
 test_that(".write_source_images prefers a redraw over a screenshot", {
-    skip_if_not(isTRUE(capabilities("png")))
-
     dir <- withr::local_tempdir()
-    shot <- draw_to_png(function() plot(1:5), 200, 150)
-    redrawn <- draw_to_png(function() plot(1:5), 400, 300)
+    shot <- .png_bytes
+    redrawn <- rev(.png_bytes)
     called <- FALSE
 
     .write_source_images(
@@ -478,9 +468,7 @@ test_that(".write_source_images prefers a redraw over a screenshot", {
 
 
 test_that(".write_source_images falls back to a screenshot when it must", {
-    skip_if_not(isTRUE(capabilities("png")))
-
-    shot <- draw_to_png(function() plot(1:5), 200, 150)
+    shot <- .png_bytes
 
     # No renderer at all: a screenshot beats no picture.
     dir <- withr::local_tempdir()

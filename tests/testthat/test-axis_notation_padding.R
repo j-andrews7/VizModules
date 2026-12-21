@@ -1,11 +1,19 @@
 # apply_tick_notation() and apply_axis_padding(), the Axes tab's tick notation and
 # padding, and their wiring into the modules' styling step.
 
-.big_bars <- function() {
-    p <- ggplot2::ggplot(data.frame(x = c("a", "b"), y = c(1e5, 3e5)), ggplot2::aes(x, y)) +
-        ggplot2::geom_col()
-    plotly::ggplotly(p)
-}
+# Two bars tall enough for ggplot to label in e-notation. Converted once: the
+# helpers under test return a modified copy.
+.big_bars <- local({
+    fig <- NULL
+    function() {
+        if (is.null(fig)) {
+            p <- ggplot2::ggplot(data.frame(x = c("a", "b"), y = c(1e5, 3e5)), ggplot2::aes(x, y)) +
+                ggplot2::geom_col()
+            fig <<- plotly::ggplotly(p)
+        }
+        fig
+    }
+})
 
 test_that("apply_tick_notation keeps ggplotly's ticks out of scientific notation unless asked", {
     fig <- .big_bars()

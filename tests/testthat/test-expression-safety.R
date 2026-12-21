@@ -48,20 +48,16 @@ test_that("the widened string, numeric and logical vocabulary evaluates", {
     }
 })
 
-test_that("validate_expression returns allowed expressions unchanged", {
+test_that("validate_expression returns allowed expressions unchanged, without evaluating them", {
+    # Only the column names are given: there is no data here to evaluate against,
+    # so an expression that came back was checked and nothing more.
     cols <- c("x", "y", "group", "gene")
     for (expr in c(
         "x > 5", "x > 1 & group == 'B'", "group %in% c('A', 'C')", "x + y > 30",
-        "is.na(x)", "x == TRUE", 'grepl("^RP", gene)', 'startsWith(gene, "RP")'
+        "is.na(x)", "x == TRUE", 'grepl("^RP", gene)', 'startsWith(gene, "RP")', "x / 0 > 1"
     )) {
         expect_identical(validate_expression(expr, cols), expr, info = expr)
     }
-})
-
-test_that("validate_expression: does not evaluate the expression", {
-    # If this were evaluated, it would error; validate_expression should just return it
-    result <- validate_expression("x / 0 > 1", c("x"))
-    expect_identical(result, "x / 0 > 1")
 })
 
 test_that("blank input is NULL for every expression function", {
@@ -101,13 +97,31 @@ test_that("both public functions block code execution and unknown names", {
         "lapply(gene, print)",
         'do.call("system", list("id"))',
         "(function() 1)()",
-        'quote(system("id"))'
+        'quote(system("id"))',
+        # A hostile call inside an allowed one: as an operand, an argument, a named argument.
+        'x > 1 & system("id")',
+        'grepl(system("id"), gene)',
+        'nchar(gene, type = system("id"))',
+        # Other ways to write a call: a string in function position, the native pipe.
+        '"system"("id")',
+        '"id" |> system()',
+        # Blocks, control flow, loops and function definitions.
+        '{ system("id") }',
+        'if (TRUE) system("id")',
+        "repeat {}",
+        '\\(x) system("id")',
+        # Indexing, and the other assignment operators.
+        'gene[system("id")]',
+        "x = 999",
+        "x <<- 999"
     )
 
+    # Every one of these parses, so it is the allowlist that has to refuse it: a
+    # string that merely failed to parse would prove nothing about the walker.
     for (expr in hostile) {
-        expect_warning(res <- safe_eval_filter(expr, hostile_df), regexp = "disallowed|parse", info = expr)
+        expect_warning(res <- safe_eval_filter(expr, hostile_df), regexp = "disallowed", info = expr)
         expect_null(res, info = expr)
-        expect_warning(res <- validate_expression(expr, names(hostile_df)), regexp = "disallowed|parse", info = expr)
+        expect_warning(res <- validate_expression(expr, names(hostile_df)), regexp = "disallowed", info = expr)
         expect_null(res, info = expr)
     }
 })
@@ -162,17 +176,19 @@ test_that("sort keys: summary functions over data columns are accepted", {
 
 test_that("sort keys: code execution is rejected", {
     cols <- names(test_df)
-    for (expr in c(
-        "system('echo pwned')",
-        "length(cat('pwned'))",
-        "mean(y); system('echo pwned')",
-        "base::mean(y)",
-        "mean(get('y'))",
-        "mean(unknown_col)"
-    )) {
+    # Each expression, and the guard that has to refuse it.
+    hostile <- c(
+        "system('echo pwned')" = "disallowed",
+        "length(cat('pwned'))" = "disallowed",
+        "mean(y); system('echo pwned')" = "single statement",
+        "base::mean(y)" = "disallowed",
+        "mean(get('y'))" = "disallowed",
+        "mean(unknown_col)" = "disallowed"
+    )
+    for (expr in names(hostile)) {
         expect_warning(
             res <- .validate_expression_with(expr, cols, .sort_allowed_calls()),
-            info = expr
+            regexp = hostile[[expr]], info = expr
         )
         expect_null(res, info = expr)
     }
@@ -197,11 +213,13 @@ test_that("sort keys: the vocabulary is a superset of the shared one", {
 # widened string/pattern vocabulary that made sharing worth doing.
 
 test_that("a namespaced or extracted call cannot smuggle in an allowed name", {
-    # `node[[1]]` is a call rather than a name for these, so the walker must
-    # reject them outright rather than flattening to something that matches.
+    # `node[[1]]` is a call (`base::grepl`) rather than a name here, so the walker
+    # must reject it outright rather than flattening to something that matches.
     expect_warning(res <- safe_eval_filter('base::grepl("^RP", gene)', str_df))
     expect_null(res)
 
+    # `$` is a call in its own right, and not one on the list, so nothing can be
+    # extracted from an object either.
     expect_warning(res2 <- safe_eval_filter("str_df$gene", str_df))
     expect_null(res2)
 })
@@ -215,22 +233,26 @@ test_that("an unknown symbol is still rejected after widening", {
     expect_null(res2)
 })
 
-test_that(".expr_allowed_calls contains no impure entry", {
-    # A tripwire: anything capable of I/O, evaluation, or environment access
-    # does not belong here, and this is the list both public functions trust.
-    forbidden <- c(
-        "system", "system2", "shell", "eval", "evalq", "parse", "str2lang",
-        "str2expression", "get", "get0", "mget", "assign", "do.call", "Recall",
-        "match.fun", "file", "file.remove", "unlink", "readLines", "writeLines",
-        "source", "library", "require", "requireNamespace", "loadNamespace",
-        "attach", "sys.call", "sys.function", "environment", "globalenv",
-        "new.env", "as.environment", "Sys.getenv", "Sys.setenv", "download.file",
-        "url", "connection", "readRDS", "saveRDS", "function", "<-", "<<-", "=",
-        "::", ":::", "$", "@", "[", "[[", "lapply", "sapply", "vapply", "Map",
-        "Reduce", "Filter", "apply", "outer", "quote", "bquote", "substitute"
-    )
+# Anything capable of I/O, evaluation, or environment access. None of it belongs
+# in a vocabulary the walker is handed.
+impure_calls <- c(
+    "system", "system2", "shell", "eval", "evalq", "parse", "str2lang",
+    "str2expression", "get", "get0", "mget", "assign", "do.call", "Recall",
+    "match.fun", "file", "file.remove", "unlink", "readLines", "writeLines",
+    "source", "library", "require", "requireNamespace", "loadNamespace",
+    "attach", "sys.call", "sys.function", "environment", "globalenv",
+    "new.env", "as.environment", "Sys.getenv", "Sys.setenv", "download.file",
+    "url", "connection", "readRDS", "saveRDS", "function", "<-", "<<-", "=",
+    "::", ":::", "$", "@", "[", "[[", "lapply", "sapply", "vapply", "Map",
+    "Reduce", "Filter", "apply", "outer", "quote", "bquote", "substitute"
+)
 
-    expect_length(intersect(.expr_allowed_calls(), forbidden), 0L)
+test_that("no expression vocabulary contains an impure entry", {
+    # A tripwire on each list the public functions trust: row filters and
+    # highlights, sort keys, and model formulas.
+    for (vocabulary in c(".expr_allowed_calls", ".sort_allowed_calls", ".formula_allowed_calls")) {
+        expect_identical(intersect(get(vocabulary)(), impure_calls), character(0), info = vocabulary)
+    }
 })
 
 test_that(".expr_check_node is what both public functions actually consult", {
@@ -240,6 +262,12 @@ test_that(".expr_check_node is what both public functions actually consult", {
     # A symbol is permitted only if it names a column.
     expect_true(.expr_check_node(parse(text = "gene")[[1L]], "gene"))
     expect_false(.expr_check_node(parse(text = "gene")[[1L]], "other"))
+
+    # With the walker refusing everything, neither public function accepts even
+    # an expression it otherwise would.
+    local_mocked_bindings(.expr_check_node = function(...) FALSE)
+    expect_warning(expect_null(safe_eval_filter("x > 3", test_df)), "disallowed")
+    expect_warning(expect_null(validate_expression("x > 3", names(test_df))), "disallowed")
 })
 
 
@@ -317,12 +345,7 @@ test_that(".expr_check_node takes the allowlist as an argument", {
     )
 })
 
-test_that(".formula_allowed_calls is a pure, formula-shaped vocabulary", {
-    allowed <- .formula_allowed_calls()
-    expect_true(all(c("~", "+", "I", "poly", "log") %in% allowed))
-    forbidden <- c(
-        "system", "eval", "parse", "get", "assign", "::", "$", "[", "[[",
-        "function", "<-", "source", "library", "do.call"
-    )
-    expect_length(intersect(allowed, forbidden), 0)
+test_that(".formula_allowed_calls is a formula-shaped vocabulary", {
+    # Its purity is checked with the other vocabularies, against `impure_calls`.
+    expect_true(all(c("~", "+", "I", "poly", "log") %in% .formula_allowed_calls()))
 })

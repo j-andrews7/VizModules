@@ -74,15 +74,16 @@ test_that("draw_to_svg renders a drawing at a pixel size with unique ids", {
     expect_true(startsWith(a, "<svg "))
 
     # Two panels drawing the same thing mint the same raw ids, which is exactly
-    # the collision the prefixing exists to prevent.
-    ids <- function(x) unlist(regmatches(x, gregexpr("id='[^']+", x)))
+    # the collision the prefixing exists to prevent. svglite quotes its
+    # attributes with ', the cairo device with ".
+    ids <- function(x) sub("^id=['\"]", "", unlist(regmatches(x, gregexpr("id=['\"][^'\"]+", x))))
     expect_length(intersect(ids(a), ids(b)), 0L)
 
     # Every internal reference still resolves to a definition in its own panel.
     refs <- unlist(regmatches(a, gregexpr("url[(]#[^)]+[)]", a)))
     if (length(refs)) {
         targets <- sub("[)]$", "", sub("^url[(]#", "", refs))
-        expect_true(all(targets %in% sub("^id='", "", ids(a))))
+        expect_true(all(targets %in% ids(a)))
     }
 
     # A non-numeric size is refused outright rather than handed to a device.
@@ -122,9 +123,10 @@ test_that("draw_to_svg draws on the canvas the panel was rendered at", {
 
     svg <- draw_to_svg(function() plot(1:3), 480, 380)
     # At 72dpi one user unit is one pixel, so the viewBox matches the panel box.
-    # `.` does not cross newlines, so match the attribute rather than the doc.
-    vb <- as.numeric(strsplit(gsub("viewBox='|'", "",
-        regmatches(svg, regexpr("viewBox='[^']+'", svg))), " ")[[1]])
+    # `.` does not cross newlines, so match the attribute rather than the doc
+    # (quoted with ' by svglite and " by the cairo device).
+    vb <- as.numeric(strsplit(gsub("viewBox=|['\"]", "",
+        regmatches(svg, regexpr("viewBox=['\"][^'\"]+['\"]", svg))), " ")[[1]])
     expect_equal(vb[3:4], c(480, 380))
     expect_true(grepl('width="480"', svg, fixed = TRUE))
     expect_true(grepl('height="380"', svg, fixed = TRUE))

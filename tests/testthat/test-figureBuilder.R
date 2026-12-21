@@ -246,7 +246,7 @@ test_that("the figure export collects vector art only from panels that offer it"
 })
 
 test_that("a ComplexHeatmap panel works end to end on the canvas", {
-    # The slowest test in the suite; test-heatmap.R covers the module itself on CRAN.
+    # Slow: it runs the whole heatmap module. test-heatmap.R covers the module itself on CRAN.
     skip_on_cran()
     skip_if_not_installed("ComplexHeatmap")
     skip_if_not_installed("InteractiveComplexHeatmap")
@@ -325,7 +325,8 @@ test_that("a ComplexHeatmap panel works end to end on the canvas", {
 
 
 test_that("figureBuilderUI points its source download at its own canvas", {
-    html <- as.character(figureBuilderUI("fb"))
+    ui <- figureBuilderUI("fb")
+    html <- as.character(ui)
 
     expect_true(grepl("viz-source-download", html, fixed = TRUE))
     expect_true(grepl('data-viz-source-ns="fb-"', html, fixed = TRUE))
@@ -333,7 +334,7 @@ test_that("figureBuilderUI points its source download at its own canvas", {
     # other's panels.
     expect_true(grepl('data-viz-canvas="fb-pb_canvas"', html, fixed = TRUE))
 
-    deps <- vapply(htmltools::findDependencies(figureBuilderUI("fb")),
+    deps <- vapply(htmltools::findDependencies(ui),
         function(d) d$name, character(1))
     expect_true("viz-source-export" %in% deps)
 })

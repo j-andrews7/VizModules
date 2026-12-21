@@ -11,7 +11,14 @@
         fxn = c("", VizModules:::.adj_fxn_choices),
         stringsAsFactors = FALSE
     )
-    grid[nzchar(grid$adjustment) | nzchar(grid$fxn), ]
+    grid <- grid[nzchar(grid$adjustment) | nzchar(grid$fxn), ]
+    # On CRAN: each rescaling and one function alone, a function under each
+    # rescaling (log10 of the zero is -Inf under the z-score), and as.factor.
+    kept <- paste0(grid$adjustment, "+", grid$fxn) %in% c(
+        "z-score+", "relative.to.max+", "+log10", "z-score+log10", "relative.to.max+sqrt", "+as.factor"
+    )
+    stopifnot("the CRAN subset names an adjustment choice that no longer exists" = sum(kept) == 6L)
+    grid[.cran_cases(seq_len(nrow(grid)), keep = which(kept)), ]
 }
 
 # Values that exercise every transform: a zero (log gives -Inf), fractions
@@ -30,17 +37,19 @@
     if (is.factor(values)) as.character(values) else unname(values)
 }
 
-test_that("the adjustment function choices are exactly those safe_resolve_adj_fxn allows", {
+test_that("every adjustment choice resolves to a function and is offered by the module UIs", {
     for (fxn in VizModules:::.adj_fxn_choices) {
         expect_true(is.function(safe_resolve_adj_fxn(fxn)), info = fxn)
     }
-    for (ui in list(
-        dittoViz_yPlotInputsUI("y", .adjustment_df()),
-        dittoViz_scatterPlotInputsUI("s", .adjustment_df())
-    )) {
-        html <- as.character(ui)
+    uis <- list(
+        yPlot = function() dittoViz_yPlotInputsUI("y", .adjustment_df()),
+        scatterPlot = function() dittoViz_scatterPlotInputsUI("s", .adjustment_df())
+    )
+    # On CRAN, yPlot's alone: both modules fill their selectors from the same constants.
+    for (module in .cran_cases(names(uis))) {
+        html <- as.character(uis[[module]]())
         for (choice in c(VizModules:::.adjustment_choices, VizModules:::.adj_fxn_choices)) {
-            expect_true(grepl(paste0('"', choice, '"'), html, fixed = TRUE), info = choice)
+            expect_true(grepl(paste0('"', choice, '"'), html, fixed = TRUE), info = paste(module, choice))
         }
     }
 })

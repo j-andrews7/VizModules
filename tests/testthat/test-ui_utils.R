@@ -1,7 +1,11 @@
 # Tests for organize_inputs() grid-flow behavior.
 
 test_that("organize_inputs gives each visible input exactly one grid cell", {
-    n_cells <- function(ui) length(gregexpr("vizmodules-input-cell", as.character(ui))[[1]])
+    # lengths(regmatches()) rather than length(gregexpr()), which is 1 for no match at all.
+    n_cells <- function(ui) {
+        html <- as.character(ui)
+        lengths(regmatches(html, gregexpr("vizmodules-input-cell", html, fixed = TRUE)))
+    }
 
     # NULL inputs create no empty cell.
     expect_equal(n_cells(organize_inputs(tagList(div("a"), NULL, div("b")), columns = 2)), 2)
@@ -72,7 +76,8 @@ test_that("bundled stylesheets only style markup this package owns", {
         system.file("src", package = "VizModules"),
         pattern = "\\.css$", full.names = TRUE
     )
-    skip_if(length(files) == 0, "package not installed with inst/src")
+    # With no stylesheet found the loop below would check nothing and pass.
+    expect_gt(length(files), 0)
 
     offenders <- character()
     for (f in files) {
@@ -114,16 +119,14 @@ test_that("the colour picker tags its own dropdown", {
     # The dropdown is parented to <body>, so this marker is the only thing the
     # stylesheet can scope to. Selectize replaces its default dropdownClass
     # wholesale, so its own class has to be restated alongside ours.
-    expect_true(grepl("dropdownClass", js, fixed = TRUE))
-    expect_true(grepl("mc-palette-dropdown", js, fixed = TRUE))
-    expect_true(grepl("selectize-dropdown mc-palette-dropdown", js, fixed = TRUE))
+    expect_true(grepl("dropdownClass:\\s*[\"']selectize-dropdown mc-palette-dropdown[\"']", js))
 
-    # ...and the stylesheet has to actually use it.
-    css <- paste(readLines(
+    # ...and the stylesheet has to actually use it, in a selector rather than a comment.
+    css <- readLines(
         system.file("src/multiColorPicker.css", package = "VizModules"),
         warn = FALSE
-    ), collapse = "\n")
-    expect_true(grepl(".mc-palette-dropdown", css, fixed = TRUE))
+    )
+    expect_true(any(startsWith(viz_selectors(css), ".mc-palette-dropdown")))
 })
 
 
@@ -136,17 +139,18 @@ test_that("organize_inputs keeps its layout out of inline styles", {
     )
     html <- as.character(ui)
 
-    # The negative-margin row idiom assumed a parent with matching padding; in a
-    # sidebar with less than that, the grid overhung and the sidebar scrolled.
-    expect_false(grepl("margin-left: -15px", html, fixed = TRUE))
-    expect_false(grepl("margin-right: -15px", html, fixed = TRUE))
-    # Per-cell padding went with it -- the gap is on the container now.
-    expect_false(grepl("padding-left: 15px", html, fixed = TRUE))
-
-    # Only the column count stays inline, because it varies per call. Inline
-    # styles cannot be overridden without !important, so everything else lives
-    # in the stylesheet.
-    expect_true(grepl("--viz-input-columns: 2;", html, fixed = TRUE))
+    # Only the column count is inline on the grid, because it varies per call, and
+    # the cells carry no inline style at all. Inline styles cannot be overridden
+    # without !important, so everything else lives in the stylesheet. (The grid
+    # once had negative margins and its cells padding, which assumed a parent
+    # with matching padding; in a narrower sidebar the grid overhung.)
+    # The inline style of each opening tag with `class`, "" where it has none.
+    inline_styles <- function(class) {
+        tags <- regmatches(html, gregexpr(paste0("<div[^>]*", class, "[^>]*>"), html))[[1]]
+        ifelse(grepl('style="', tags, fixed = TRUE), sub('.*style="([^"]*)".*', "\\1", tags), "")
+    }
+    expect_identical(inline_styles("vizmodules-input-grid"), "--viz-input-columns: 2;")
+    expect_identical(inline_styles("vizmodules-input-cell"), c("", ""))
 
     deps <- vapply(htmltools::findDependencies(ui), function(d) d$name, character(1))
     expect_true("viz-modules" %in% deps)

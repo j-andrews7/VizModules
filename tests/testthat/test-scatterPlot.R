@@ -1,59 +1,25 @@
-test_that("scatterPlot UI exposes a numeric 'Size By' selector", {
-    df <- data.frame(
-        num1 = c(1, 2, 3),
-        num2 = c(4.5, 5.5, 6.5),
-        cat1 = c("a", "b", "c"),
-        stringsAsFactors = FALSE
-    )
-    ui <- dittoViz_scatterPlotInputsUI("scatter", df)
-    html <- as.character(ui)
-
-    # The new size.by input is namespaced and labelled "Size By".
-    expect_true(grepl("scatter-size.by", html, fixed = TRUE))
-    expect_true(grepl("Size By", html, fixed = TRUE))
-
-    # The size.by selector must only offer numeric columns, never categorical
-    # ones, since point size mapping requires a numeric variable.
-    config <- regmatches(
-        html, regexpr("data-for=\"scatter-size.by\">.*?</script>", html)
-    )
-    size_by_choices <- jsonlite::fromJSON(
-        sub("</script>$", "", sub("^data-for=\"scatter-size.by\">", "", config))
-    )$options$choices$value
-
-    expect_true("num1" %in% size_by_choices)
-    expect_true("num2" %in% size_by_choices)
-    expect_false("cat1" %in% size_by_choices)
-})
-
-test_that("scatterPlot Color By and Shape By leave out categoricals with too many levels", {
-    df <- data.frame(
-        x = seq_len(60),
-        y = rev(seq_len(60)),
-        id = paste0("gene", seq_len(60)),
-        grp = rep(c("a", "b", "c"), 20),
-        flag = rep(c(TRUE, FALSE), 30),
-        stringsAsFactors = FALSE
-    )
-    choices_of <- function(html, input) {
-        pat <- paste0("data-for=\"scatter-", input, "\">.*?</script>")
-        config <- regmatches(html, regexpr(pat, html))
-        jsonlite::fromJSON(sub("</script>$", "", sub("^data-for=\"[^\"]+\">", "", config)))$options$choices$value
-    }
-
+test_that("scatterPlot Size By offers numeric columns; Color By and Shape By leave out wide categoricals", {
+    df <- .wide_id_df()
     html <- as.character(dittoViz_scatterPlotInputsUI("scatter", df))
-    color <- choices_of(html, "color.by")
-    shape <- choices_of(html, "shape.by")
+
+    # Point size needs a numeric column, so Size By offers no categorical one.
+    expect_match(html, "Size By", fixed = TRUE)
+    size <- .select_choices(html, "scatter-size.by")
+    expect_true(all(c("val", "val2") %in% size))
+    expect_false(any(c("id", "grp", "flag") %in% size))
+
+    color <- .select_choices(html, "scatter-color.by")
+    shape <- .select_choices(html, "scatter-shape.by")
     # Numeric columns stay for a continuous colour; the 60-level ID column is gone.
-    expect_true(all(c("x", "y", "grp", "flag") %in% color))
+    expect_true(all(c("val", "val2", "grp", "flag") %in% color))
     expect_false("id" %in% color)
     expect_true(all(c("grp", "flag") %in% shape))
-    expect_false(any(c("id", "x") %in% shape))
+    expect_false(any(c("id", "val") %in% shape))
 
     # An explicit default naming the wide column is honoured.
     html <- as.character(dittoViz_scatterPlotInputsUI("scatter", df, defaults = list(color.by = "id")))
-    expect_true("id" %in% choices_of(html, "color.by"))
-    expect_false("id" %in% choices_of(html, "shape.by"))
+    expect_true("id" %in% .select_choices(html, "scatter-color.by"))
+    expect_false("id" %in% .select_choices(html, "scatter-shape.by"))
 })
 
 test_that("a size column gives a spread of marker sizes and a custom size legend", {
@@ -72,7 +38,7 @@ test_that("a size column gives a spread of marker sizes and a custom size legend
     anns <- plotly::plotly_build(add_size_legend(
         p$plot,
         data = example_mtcars, size.by = "hp",
-        gap = 0.04, title.size = 14, text.size = 12
+        title.size = 14, text.size = 12
     ))$x$layout$annotations
     expect_length(Filter(function(a) grepl("font-size", a$text), anns), 5)
     expect_true(length(Filter(function(a) identical(a$text, "hp"), anns)) >= 1)
@@ -111,6 +77,10 @@ test_that("highlight styling matches points by value on a categorical x-axis", {
     expect_equal(sum(value_mask), length(highlight_vals))
     expect_setequal(trace_map$anno_value[value_mask], highlight_vals)
 
+    # ...and those are the points restyled.
+    styled <- apply_highlight_styling(fig, "lab", highlight_vals,
+        style = list(color = "#FF0000", size = 14, border.color = "#000000", border.width = 2))
+    expect_identical(styled$x$data[[1]]$marker$color == "#FF0000", value_mask)
 })
 
 test_that("scatterPlot seeds group colors from defaults but yields to the picker", {
@@ -176,12 +146,12 @@ test_that("highlight values may contain spaces when separated by commas", {
 # --- Driving the module's own build ------------------------------------------
 
 
-# Build the scatter figure for `inputs` in a fresh session.
-.scatter_figure <- function(df, inputs, defaults = NULL) {
+# Build the scatter figure for `inputs` in a fresh session. `...` goes to the server.
+.scatter_figure <- function(df, inputs, defaults = NULL, ...) {
     fig <- NULL
     shiny::testServer(
         dittoViz_scatterPlotServer,
-        args = list(id = "scatter", data = shiny::reactive(df), defaults = defaults),
+        args = list(id = "scatter", data = shiny::reactive(df), defaults = defaults, ...),
         {
             suppressWarnings({
                 do.call(session$setInputs, inputs)
@@ -204,19 +174,23 @@ test_that("fit and model lines are only listed in the legend when asked", {
     groups <- levels(as.factor(example_sales$product_line))
 
     # Off by default: a group's line joins the group's legend group instead, so it
-    # hides and shows with the group's entry.
-    for (inputs in list(
-        .scatter_inputs(color.by = "product_line", linear.model = TRUE),
-        .scatter_inputs(color.by = "product_line", best.fit = TRUE, model.legend.show = FALSE)
-    )) {
-        lines <- fit_traces(.scatter_figure(example_sales, inputs), "^(Linear|Best) Fit ")
+    # hides and shows with the group's entry. The first figure also carries a model line.
+    off <- list(
+        .scatter_figure(example_sales, .scatter_inputs(
+            color.by = "product_line", linear.model = TRUE,
+            custom.model.enable = TRUE, custom.models = .custom_lm("revenue ~ units")
+        )),
+        .scatter_figure(example_sales, .scatter_inputs(
+            color.by = "product_line", best.fit = TRUE, model.legend.show = FALSE
+        ))
+    )
+    for (fig in off) {
+        lines <- fit_traces(fig, "^(Linear|Best) Fit ")
         expect_length(lines, length(groups))
         expect_false(any(vapply(lines, function(tr) isTRUE(tr$showlegend), logical(1))))
         expect_setequal(vapply(lines, function(tr) tr$legendgroup, ""), groups)
     }
-    custom <- fit_traces(.scatter_figure(example_sales, .scatter_inputs(
-        custom.model.enable = TRUE, custom.models = .custom_lm("revenue ~ units")
-    )), "^Custom$")
+    custom <- fit_traces(off[[1]], "^Custom$")
     expect_false(isTRUE(custom[[1]]$showlegend))
 
     # On: one entry per line, each its own legend group, also on a split plot.
@@ -469,21 +443,8 @@ test_that("group colours follow their names when a factor level has no points", 
     # "B" is a level with no rows, as a filtered table or a wrapper's fixed
     # levels leave it. Positional colours would hand C the colour meant for B.
     df <- data.frame(x = 1:4, y = 4:1, grp = factor(c("A", "A", "C", "C"), levels = c("A", "B", "C")))
-    fig <- NULL
-    shiny::testServer(
-        dittoViz_scatterPlotServer,
-        args = list(
-            id = "scatter", data = shiny::reactive(df),
-            defaults = list(color.panel = c(A = "#FF0000", B = "#00FF00", C = "#0000FF"))
-        ),
-        {
-            suppressWarnings({
-                do.call(session$setInputs, .scatter_inputs(x.by = "x", y.by = "y", color.by = "grp"))
-                session$flushReact()
-            })
-            fig <<- suppressWarnings(generate_scatterPlot())
-        }
-    )
+    fig <- .scatter_figure(df, .scatter_inputs(x.by = "x", y.by = "y", color.by = "grp"),
+        defaults = list(color.panel = c(A = "#FF0000", B = "#00FF00", C = "#0000FF")))
     traces <- Filter(function(tr) identical(tr$mode, "markers") && !is.null(tr$name),
         plotly::plotly_build(fig)$x$data)
     colours <- vapply(traces, function(tr) as.character(tr$marker$color[1]), character(1))
@@ -497,18 +458,7 @@ test_that("fig.fn lets a wrapper add layers and retitle an axis", {
         plotly::add_annotations(fig, x = 0.5, y = 0.5, xref = "paper", yref = "paper",
             text = "hook-marker", showarrow = FALSE)
     }
-    fig <- NULL
-    shiny::testServer(
-        dittoViz_scatterPlotServer,
-        args = list(id = "scatter", data = shiny::reactive(example_sales), fig.fn = hook),
-        {
-            suppressWarnings({
-                do.call(session$setInputs, .scatter_inputs())
-                session$flushReact()
-            })
-            fig <<- suppressWarnings(generate_scatterPlot())
-        }
-    )
+    fig <- .scatter_figure(example_sales, .scatter_inputs(), fig.fn = hook)
     annos <- plotly::plotly_build(fig)$x$layout$annotations
     texts <- vapply(annos, function(a) as.character(a$text %||% ""), character(1))
 

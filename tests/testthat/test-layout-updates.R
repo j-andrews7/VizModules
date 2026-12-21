@@ -261,7 +261,10 @@ test_that("layout-only updates need a render, the option, and a figure sent to t
     session <- .layout_session(output = NULL)
     store <- .layout_store()
     out <- .finalize(fig, store, session)
-    expect_false(is.null(out$preRenderHook))
+    # A figure built for a render carries the margin-keeping hook instead, so the
+    # hook being plotly's own is what tells the two apart.
+    expect_identical(out$preRenderHook, fig$preRenderHook)
+    expect_false(isTRUE(out$x$.vizmodules_built))
     expect_identical(.finalize(fig, store, session)$x$source, "mod-src")
 
     # Turned off.

@@ -1,7 +1,7 @@
-test_that("dumbbellPlot creates expected trace structure", {
+test_that("dumbbellPlot draws a marker trace per x variable, joined row by row by one segment trace", {
     df <- data.frame(
         School = c("MIT", "Stanford", "Harvard"),
-        Women = c(94, 96, 112),
+        Women = c(112, 94, 96),
         Men = c(152, 151, 165)
     )
     fig <- dumbbellPlot(
@@ -11,7 +11,25 @@ test_that("dumbbellPlot creates expected trace structure", {
 
     expect_s3_class(fig, "plotly")
     built <- plotly::plotly_build(fig)
-    expect_true(length(built$x$data) >= 2)
+    # The rows are drawn in the order of the first x variable.
+    drawn <- df[order(df$Women), ]
+
+    markers <- Filter(function(t) identical(t$mode, "markers") && !is.null(t$name), built$x$data)
+    expect_equal(vapply(markers, function(t) t$name, character(1)), c("Women", "Men"))
+    for (m in markers) {
+        expect_equal(as.numeric(m[["x"]]), drawn[[m$name]], info = m$name)
+        expect_equal(as.character(m[["y"]]), drawn$School, info = m$name)
+    }
+    # The axis lists the categories as the traces do, unless the layout names an order of its own.
+    shown <- built$x$layout$yaxis$categoryarray
+    expect_true(is.null(shown) || identical(as.character(shown), drawn$School),
+        label = "the y-axis keeps the order the rows are drawn in")
+
+    segments <- Filter(function(t) identical(t$mode, "lines"), built$x$data)
+    expect_length(segments, 1)
+    # One segment per row, from its first x value to its second; plotly separates them with NA.
+    ends <- as.numeric(segments[[1]][["x"]])
+    expect_equal(ends[!is.na(ends)], c(rbind(drawn$Women, drawn$Men)))
 })
 
 test_that("dumbbellPlot applies its segment colour, x adjustment and axis styling", {
@@ -88,25 +106,36 @@ test_that("dumbbellPlot applies axis title font to single-panel titles (#326)", 
     }
 })
 
-test_that("dumbbellPlot applies axis title font to faceted shared titles (#326)", {
+test_that("dumbbellPlot applies its axis title and facet title fonts to a faceted figure (#326)", {
     df <- data.frame(
         School = c("MIT", "Stanford", "Harvard", "Yale"),
         Women = c(94, 96, 112, 88),
         Men = c(152, 151, 165, 140),
         Region = c("East", "West", "East", "East")
     )
-    fig <- dumbbellPlot(
+    built <- plotly::plotly_build(dumbbellPlot(
         data = df, x = c("Women", "Men"), y = "School",
         palette.selection = c("pink", "blue"), facet.by = "Region",
         x.title = "Value", y.title = "School",
-        axis.title.font.size = 30, axis.title.font.color = "#0000FF"
-    )
+        axis.title.font.size = 30, axis.title.font.color = "#0000FF",
+        facet.title.font.size = 40, facet.title.font.color = "#FF0000",
+        facet.title.font.family = "Courier New"
+    ))
 
-    anns <- .axis_title_anns(plotly::plotly_build(fig))
+    # The shared axis titles.
+    anns <- .axis_title_anns(built)
     expect_length(anns, 2)
     for (a in anns) {
         expect_equal(a$font$size, 30)
         expect_equal(a$font$color, "#0000FF")
+    }
+
+    # The panel titles. Their font is set inside the plot function: the module's later
+    # annotation restyle cannot see annotations that layout() holds until build time.
+    titles <- Filter(function(a) is.null(a$annotationType), built$x$layout$annotations)
+    expect_length(titles, 2)
+    for (a in titles) {
+        expect_equal(a$font, list(size = 40, color = "#FF0000", family = "Courier New"))
     }
 })
 
@@ -175,28 +204,6 @@ test_that("dumbbellPlot frames every facet panel, not just the first", {
     expect_true(all(vapply(edges, function(s) identical(s$type, "line"), logical(1))))
 
     expect_length(build(axis.showline = FALSE)$x$layout$shapes, 0)
-})
-
-test_that("dumbbellPlot styles facet panel titles with facet.title.font.*", {
-    # Set inside the plot function: the module's later annotation restyle cannot see
-    # annotations that layout() holds until build time.
-    df <- data.frame(
-        School = c("MIT", "Stanford", "Harvard", "Yale"),
-        Women = c(94, 96, 112, 188),
-        Men = c(52, 101, 165, 145),
-        Grp = c("STEM", "STEM", "LA", "LA")
-    )
-    built <- plotly::plotly_build(dumbbellPlot(
-        data = df, x = c("Women", "Men"), y = "School",
-        palette.selection = c("orange", "skyblue"), facet.by = "Grp",
-        facet.title.font.size = 40, facet.title.font.color = "#0000FF",
-        facet.title.font.family = "Courier New"
-    ))
-    titles <- Filter(function(a) is.null(a$annotationType), built$x$layout$annotations)
-    expect_length(titles, 2)
-    for (a in titles) {
-        expect_equal(a$font, list(size = 40, color = "#0000FF", family = "Courier New"))
-    }
 })
 
 # Colour by Y: every marker trace of a category, keyed by the category.

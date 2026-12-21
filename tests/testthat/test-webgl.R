@@ -1,11 +1,17 @@
 # Point layers switch to WebGL once a plot has enough points (auto_webgl()).
 
-.box_points_fig <- function(n_copies = 1) {
-    d <- example_demographics[rep(seq_len(nrow(example_demographics)), n_copies), ]
-    suppressWarnings(plotly::ggplotly(
-        plotthis::BoxPlot(d, x = "job_level", y = "salary", add_point = TRUE)
-    ))
-}
+# A BoxPlot with its points, converted once and shared by the tests that read it.
+.box_points_fig <- local({
+    fig <- NULL
+    function() {
+        if (is.null(fig)) {
+            fig <<- suppressWarnings(plotly::ggplotly(
+                plotthis::BoxPlot(example_demographics, x = "job_level", y = "salary", add_point = TRUE)
+            ))
+        }
+        fig
+    }
+})
 
 .trace_types <- function(fig) vapply(fig$x$data, function(tr) tr$type %||% "scatter", character(1))
 
@@ -51,8 +57,10 @@ test_that("the BoxPlot's jitter stays out of the legend once drawn with WebGL", 
     expect_true(all(vapply(gl, function(tr) isFALSE(tr$showlegend), logical(1))))
 })
 
-test_that("the module toggle switches a large BoxPlot's points, and off keeps them SVG", {
-    d <- example_demographics[rep(seq_len(nrow(example_demographics)), 12), ]
+test_that("the module toggle switches a BoxPlot's points once over the threshold, and off keeps them SVG", {
+    # A lowered threshold puts the example data's 500 points over it, which saves drawing thousands.
+    withr::local_options(VizModules.webgl.threshold = 100)
+    d <- example_demographics
     shiny::testServer(plotthis_BoxPlotServer, args = list(id = "box", data = shiny::reactive(d)), {
         suppressWarnings(do.call(session$setInputs, .box_inputs(add.points = TRUE, webgl = TRUE)))
         expect_true("scattergl" %in% .trace_types(suppressWarnings(generate_BoxPlot())))

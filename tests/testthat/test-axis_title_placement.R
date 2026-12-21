@@ -16,11 +16,33 @@
     ), list(...))
 }
 
+# `p` is a ggplot or a figure already converted: plotly::ggplotly() passes a
+# plotly figure through, and the styling returns a copy, so a test styling one
+# plot several ways converts it once.
 .styled <- function(p, ..., facet.by = NULL, title_y = NULL) {
     suppressWarnings(apply_uniform_styling(plotly::ggplotly(p), .placement_input(...),
         isolate_fn = identity, facet.by = facet.by, title_y = title_y
     ))
 }
+
+# A value built on first use and returned from then on.
+.once <- function(build) {
+    value <- NULL
+    function() {
+        if (is.null(value)) value <<- build()
+        value
+    }
+}
+
+# The converted figures more than one test styles.
+.scatter_fig <- .once(function() {
+    suppressWarnings(plotly::ggplotly(ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()))
+})
+.cyl_facet_fig <- .once(function() {
+    suppressWarnings(plotly::ggplotly(
+        ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_wrap(~cyl)
+    ))
+})
 
 # The x and y axis title annotations of a figure.
 .titles <- function(fig) {
@@ -35,7 +57,7 @@
 )
 
 test_that("single-panel axis titles sit a pixel shift beyond the tick labels", {
-    fig <- .styled(ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point())
+    fig <- .styled(.scatter_fig())
     t <- .titles(fig)
 
     expect_equal(c(t$x$x, t$x$y), c(0.5, 0))
@@ -49,7 +71,9 @@ test_that("single-panel axis titles sit a pixel shift beyond the tick labels", {
 })
 
 test_that("the shift follows the tick labels as styled", {
-    p <- ggplot2::ggplot(.dept, ggplot2::aes(dept, salary)) + ggplot2::geom_boxplot()
+    p <- suppressWarnings(plotly::ggplotly(
+        ggplot2::ggplot(.dept, ggplot2::aes(dept, salary)) + ggplot2::geom_boxplot()
+    ))
     base <- .titles(.styled(p))
 
     # Larger tick labels push both titles further out.
@@ -72,7 +96,9 @@ test_that("the shift follows the tick labels as styled", {
 })
 
 test_that("faceted titles sit beside the leftmost column and below the bottom row", {
-    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_wrap(~cyl, nrow = 2)
+    p <- suppressWarnings(plotly::ggplotly(
+        ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_wrap(~cyl, nrow = 2)
+    ))
     fig <- .styled(p, facet.by = "cyl")
     t <- .titles(fig)
     lay <- fig$x$layout
@@ -104,6 +130,7 @@ test_that("axes plotly labels itself get an estimate from their range or categor
     fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~ mpg * 1000, type = "scatter", mode = "markers")
     fig <- axis_titles_as_annotations(plotly::layout(fig, xaxis = list(title = "wt"), yaxis = list(title = "mpg")))
     labels <- VizModules:::.axis_tick_labels(fig, "yaxis")
+    expect_gt(length(labels), 1)
     expect_true(all(grepl("k$", labels)))
     expect_true(is.finite(.titles(fig)$y$xshift) && .titles(fig)$y$xshift < 0)
 
@@ -201,14 +228,14 @@ test_that("a radar plot's labels need room on the sides they face", {
 })
 
 test_that("the main title sits above the plot area, and above any facet strips", {
-    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+    p <- .scatter_fig()
     title <- .styled(p)$x$layout$title
     expect_identical(title$yref, "paper")
     expect_equal(title$y, 1)
     expect_identical(title$yanchor, "bottom")
     expect_equal(title$pad$b, 10)
 
-    faceted <- .styled(p + ggplot2::facet_wrap(~cyl), facet.by = "cyl")
+    faceted <- .styled(.cyl_facet_fig(), facet.by = "cyl")
     expect_gt(faceted$x$layout$title$pad$b, 10 + 14) # the strips, in 14 px text
     expect_gt(faceted$x$.vizmodules_room$t, 14)
 
@@ -220,12 +247,12 @@ test_that("the main title sits above the plot area, and above any facet strips",
 })
 
 test_that("placing a figure's titles again changes nothing", {
-    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_wrap(~cyl)
-    for (fig in list(.styled(ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()),
-                     .styled(p, facet.by = "cyl"))) {
+    figs <- list(single = .styled(.scatter_fig()), faceted = .styled(.cyl_facet_fig(), facet.by = "cyl"))
+    for (nm in names(figs)) {
+        fig <- figs[[nm]]
         again <- VizModules:::.place_titles(fig)
-        expect_identical(again$x$layout, fig$x$layout)
-        expect_identical(again$x$.vizmodules_room, fig$x$.vizmodules_room)
+        expect_identical(again$x$layout, fig$x$layout, info = nm)
+        expect_identical(again$x$.vizmodules_room, fig$x$.vizmodules_room, info = nm)
     }
 })
 

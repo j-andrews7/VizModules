@@ -57,6 +57,8 @@ test_that(".mdi_value_to_payload completes missing fields from row_spec", {
 })
 
 test_that(".register_multi_dynamic_input_handler parses initial and client payload accurately", {
+    # Registered here, not left to an earlier test having built a widget.
+    .register_multi_dynamic_input_handler()
     handler <- shiny:::inputHandlers$get("VizModules.multiDynamicInput")
     expect_true(is.function(handler))
 
@@ -86,6 +88,7 @@ test_that(".register_multi_dynamic_input_handler parses initial and client paylo
 })
 
 test_that("a multi-select field reports its items in the order picked, and can be pre-filled so", {
+    .register_multi_dynamic_input_handler()
     handler <- shiny:::inputHandlers$get("VizModules.multiDynamicInput")
     # The client sends a multi-select's items as an array, which arrives as a list.
     payload <- list(

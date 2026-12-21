@@ -55,14 +55,16 @@ test_that(".heatmap_resolve_title asks for the group names on a blank title, and
     expect_identical(.heatmap_resolve_title(""), character(0))
 })
 
-# Height, in mm, of the titles above a split heatmap's columns / left of its rows once drawn.
-.heatmap_title_extent <- function(ht, side = c("column", "row")) {
-    side <- match.arg(side)
+# Height of the titles above a split heatmap's columns and width of those left of its rows, in mm,
+# once drawn.
+.heatmap_title_extents <- function(ht) {
     grDevices::pdf(NULL)
     on.exit(grDevices::dev.off())
     layout_size <- ComplexHeatmap::draw(ht)@ht_list[[1]]@layout$layout_size
-    size <- if (side == "column") layout_size$column_title_top_height else layout_size$row_title_left_width
-    as.numeric(grid::convertUnit(size, "mm"))
+    c(
+        column = as.numeric(grid::convertUnit(layout_size$column_title_top_height, "mm")),
+        row = as.numeric(grid::convertUnit(layout_size$row_title_left_width, "mm"))
+    )
 }
 
 test_that(".heatmap_resolve_title drives Heatmap() to show, or drop, the slice titles", {
@@ -80,14 +82,18 @@ test_that(".heatmap_resolve_title drives Heatmap() to show, or drop, the slice t
         )
     }
 
+    # Each heatmap is drawn once, and both of its sides read from that drawing.
+    blank_on <- .heatmap_title_extents(build("", TRUE))
+    blank_off <- .heatmap_title_extents(build("", FALSE))
+    typed_off <- .heatmap_title_extents(build("Samples", FALSE))
+    typed_on <- .heatmap_title_extents(build("Samples", TRUE))
     for (side in c("column", "row")) {
-        shown <- .heatmap_title_extent(build("", TRUE), side)
-        expect_gt(shown, 0)
+        expect_gt(blank_on[[side]], 0, label = paste(side, "slice titles' extent"))
         # A blank box no longer brings the group names back once they are switched off.
-        expect_equal(.heatmap_title_extent(build("", FALSE), side), 0)
+        expect_equal(blank_off[[side]], 0, info = side)
         # Typed text still gets its own title, whether or not slice titles are on.
-        expect_gt(.heatmap_title_extent(build("Samples", FALSE), side), 0)
-        expect_gt(.heatmap_title_extent(build("Samples", TRUE), side), 0)
+        expect_gt(typed_off[[side]], 0, label = paste("typed", side, "title's extent, slice titles off"))
+        expect_gt(typed_on[[side]], 0, label = paste("typed", side, "title's extent, slice titles on"))
     }
 })
 
@@ -683,7 +689,7 @@ test_that("missing or unusable label fields fall back rather than propagating NA
 # testServer cannot drive this module's *output* (the interactive widget needs a real client), but
 # it can drive the filter reactives, which is where the behaviour worth pinning lives.
 
-test_that("the filter reactives narrow the matrix, and are debounced", {
+test_that("the filter reactives narrow the matrix, are debounced, and raise on an invalid expression", {
     skip_if_not_installed("ComplexHeatmap")
     skip_if_not_installed("InteractiveComplexHeatmap")
     skip_if_not_installed("circlize")
@@ -715,6 +721,22 @@ test_that("the filter reactives narrow the matrix, and are debounced", {
         session$setInputs(column_filter = 'startsWith(column, "Healthy")')
         session$elapse(800)
         expect_equal(length(filtered_cols()), sum(startsWith(sample_cols, "Healthy")))
+
+        # An invalid expression must not silently plot unfiltered data: a blocked call
+        # raises rather than falling through to the whole matrix.
+        session$setInputs(row_filter = 'system("id")')
+        session$elapse(800)
+        expect_error(filtered_matrix_data(), "Row Filter is not a valid expression")
+
+        # So must a filter that matches nothing.
+        session$setInputs(row_filter = 'pathway == "NoSuchPathway"')
+        session$elapse(800)
+        expect_error(filtered_matrix_data(), "No rows match the Row Filter")
+
+        # Clearing it recovers.
+        session$setInputs(row_filter = "")
+        session$elapse(800)
+        expect_equal(nrow(filtered_matrix_data()), nrow(df))
     })
 })
 
@@ -768,36 +790,6 @@ test_that("a column filter can reach the sample metadata", {
             expect_setequal(filtered_cols(), intersect(sample_cols, as.character(expected)))
         }
     )
-})
-
-test_that("an invalid filter expression does not silently plot unfiltered data", {
-    skip_if_not_installed("ComplexHeatmap")
-    skip_if_not_installed("InteractiveComplexHeatmap")
-    skip_if_not_installed("circlize")
-
-    df <- example_heatmap_matrix
-    sample_cols <- setdiff(names(df), c("gene", "pathway", "mean_expression"))
-
-    shiny::testServer(ComplexHeatmap_HeatmapServer, args = list(data = shiny::reactive(df)), {
-        session$setInputs(
-            auto.update = TRUE, matrix.cols = sample_cols, rowname.col = "gene",
-            row_filter = "", column_filter = "", column_key = ""
-        )
-        # A blocked call must raise rather than fall through to the whole matrix.
-        session$setInputs(row_filter = 'system("id")')
-        session$elapse(800)
-        expect_error(filtered_matrix_data())
-
-        # So must a filter that matches nothing.
-        session$setInputs(row_filter = 'pathway == "NoSuchPathway"')
-        session$elapse(800)
-        expect_error(filtered_matrix_data())
-
-        # Clearing it recovers.
-        session$setInputs(row_filter = "")
-        session$elapse(800)
-        expect_equal(nrow(filtered_matrix_data()), nrow(df))
-    })
 })
 
 # ---- End-to-end module smoke test --------------------------------------------------------------
@@ -1189,6 +1181,9 @@ test_that("an exported heatmap keeps its cells at the size they were drawn", {
     skip_if_not_installed("ComplexHeatmap")
     skip_if_not_installed("InteractiveComplexHeatmap")
     skip_if_not_installed("circlize")
+    # The cells and the viewBox are read from svglite's markup; the cairo device used
+    # without it draws paths and quotes its attributes differently.
+    skip_if_not_installed("svglite")
 
     df <- example_heatmap_matrix
     sample_cols <- setdiff(names(df), c("gene", "pathway", "mean_expression"))

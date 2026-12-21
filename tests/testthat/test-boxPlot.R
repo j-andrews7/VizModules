@@ -4,20 +4,6 @@
     unlist(built$x$layout$xaxis$ticktext)
 }
 
-test_that("Sort X By orders the categories by a summary of the data", {
-    shiny::testServer(
-        plotthis_BoxPlotServer,
-        args = list(id = "box", data = shiny::reactive(example_demographics)),
-        {
-            do.call(session$setInputs, .box_inputs(sort_x = "median(salary)"))
-            suppressWarnings(session$flushReact())
-
-            medians <- tapply(example_demographics$salary, example_demographics$department, median)
-            expect_equal(.box_x_order(generate_BoxPlot()), names(sort(medians)))
-        }
-    )
-})
-
 test_that("Sort X By never evaluates code", {
     sentinel <- "vizmodules_sort_x_pwned"
     on.exit(if (exists(sentinel, envir = globalenv())) rm(list = sentinel, envir = globalenv()))
@@ -37,7 +23,7 @@ test_that("Sort X By never evaluates code", {
     )
 })
 
-test_that("Sort X By orders every facet panel by one global order (#372)", {
+test_that("Sort X By orders the categories by a summary of the data, in every facet panel alike (#372)", {
     cleared <- FALSE
     local_mocked_bindings(updateTextInput = function(session, inputId, ...) {
         if (identical(inputId, "sort_x")) cleared <<- TRUE
@@ -49,12 +35,14 @@ test_that("Sort X By orders every facet panel by one global order (#372)", {
         {
             do.call(session$setInputs, .box_inputs(sort_x = "median(salary)"))
             suppressWarnings(session$flushReact())
+            medians <- tapply(example_demographics$salary, example_demographics$department, median)
+            expect_equal(.box_x_order(generate_BoxPlot()), names(sort(medians)))
+
             session$setInputs(facet.by = "gender")
             suppressWarnings(session$flushReact())
             # Faceting used to clear the sort key.
             expect_false(cleared)
 
-            medians <- tapply(example_demographics$salary, example_demographics$department, median)
             orders <- .panel_x_orders(suppressWarnings(generate_BoxPlot()))
             expect_gt(length(orders), 0)
             for (o in orders) {
@@ -95,17 +83,25 @@ test_that(".box_ordered_data rejects a bad sort key and falls back to the X Orde
     expect_null(.box_sort_levels(df, "department", "salary"))
 })
 
+# Start the module on `inputs` with statistics on and settle it. The pair list
+# refresh freezes stat.pairs; the mock session never echoes it back, so the echo is
+# supplied by hand. Auto Update arrives with the echo, so the plot is drawn once,
+# after it, and not also while stat.pairs is frozen (a draw that is thrown away).
+.box_settle <- function(session, inputs) {
+    suppressWarnings({
+        do.call(session$setInputs, inputs[setdiff(names(inputs), "auto.update")])
+        session$flushReact()
+        session$setInputs(auto.update = inputs$auto.update, stat.pairs = "")
+        session$flushReact()
+    })
+}
+
 test_that("turning statistics off drops them from the source download", {
     shiny::testServer(
         plotthis_BoxPlotServer,
         args = list(id = "box", data = shiny::reactive(example_demographics)),
         {
-            do.call(session$setInputs, .box_inputs(stats.enabled = TRUE))
-            suppressWarnings(session$flushReact())
-            # The pair list refresh freezes stat.pairs; the mock session never
-            # echoes it back, so supply the echo by hand.
-            session$setInputs(stat.pairs = "")
-            suppressWarnings(session$flushReact())
+            .box_settle(session, .box_inputs(stats.enabled = TRUE))
             expect_s3_class(suppressWarnings(session$returned())$stats, "data.frame")
 
             session$setInputs(stats.enabled = FALSE)
@@ -115,8 +111,7 @@ test_that("turning statistics off drops them from the source download", {
     )
 })
 
-# Start the module on `inputs` with statistics on, supplying the stat.pairs echo
-# the mock session never sends back.
+# The settled figure for `inputs`, and the statistics drawn on it.
 .box_stats_figure <- function(df, inputs) {
     fig <- NULL
     stats <- NULL
@@ -124,12 +119,7 @@ test_that("turning statistics off drops them from the source download", {
         plotthis_BoxPlotServer,
         args = list(id = "box", data = shiny::reactive(df)),
         {
-            suppressWarnings({
-                do.call(session$setInputs, inputs)
-                session$flushReact()
-                session$setInputs(stat.pairs = "")
-                session$flushReact()
-            })
+            .box_settle(session, inputs)
             fig <<- suppressWarnings(generate_BoxPlot())
             stats <<- last_stats_df()
         }
@@ -147,18 +137,20 @@ test_that("the statistics follow the plot drawn, including one served from the c
         plotthis_BoxPlotServer,
         args = list(id = "box", data = shiny::reactive(example_demographics)),
         {
-            suppressWarnings({
-                do.call(session$setInputs, .box_inputs(stats.enabled = TRUE))
-                session$setInputs(stat.pairs = "")
-            })
-            salary <- last_stats_df()
-            suppressWarnings(session$setInputs(y.data = "age"))
-            age <- last_stats_df()
-            expect_false(isTRUE(all.equal(salary, age)))
+            .box_settle(session, .box_inputs(stats.enabled = TRUE))
+            wilcox <- last_stats_df()
+            first <- base_BoxPlot()$.build
+            suppressWarnings(session$setInputs(stat.test = "t.test"))
+            expect_false(isTRUE(all.equal(wilcox, last_stats_df())))
 
-            # Back to salary: drawn from the cache, and its statistics come with it.
-            suppressWarnings(session$setInputs(y.data = "salary"))
-            expect_equal(last_stats_df(), salary)
+            # Back to the first test: served from the cache, and its statistics come with it.
+            suppressWarnings(session$setInputs(stat.test = "wilcox.test"))
+            expect_identical(base_BoxPlot()$.build, first)
+            expect_equal(last_stats_df(), wilcox)
+
+            # Another column is tested on its own values.
+            suppressWarnings(session$setInputs(y.data = "age"))
+            expect_false(isTRUE(all.equal(wilcox, last_stats_df())))
         }
     )
 })
@@ -194,11 +186,14 @@ test_that("under a free y facet scale each panel's brackets sit on its own data"
 # The y-limit tests run the same scenario on the BoxPlot and the BarPlot: the
 # module, its data, the inputs that start it, and the range its data gives a
 # y column. The BarPlot sums bars per x, and pads by its server's own factor.
+# They read the limits the server resolves, which do not wait on the plot, so
+# none is drawn: the BoxPlot is given no Auto Update, and the BarPlot too few
+# inputs to draw one.
 .bar_axis_scale <- 1.18
 .limit_cases <- list(
     box = list(
         server = plotthis_BoxPlotServer, data = example_demographics, x = "department",
-        start = function(...) .box_inputs(...),
+        start = function(...) .box_inputs(auto.update = NULL, ...),
         range = function(col) {
             v <- example_demographics[[col]]
             list(min = min(v), max = max(v) * .y_axis_scale_factor)
@@ -263,7 +258,10 @@ test_that("the comparisons named in defaults are selected on load and again on R
         plotthis_BoxPlotServer,
         args = list(id = "box", data = shiny::reactive(example_demographics), defaults = defaults),
         {
-            suppressWarnings(do.call(session$setInputs, .box_inputs(x.data = "job_level", stats.enabled = TRUE)))
+            # No Auto Update: the selection is sent whether or not a plot is drawn.
+            suppressWarnings(do.call(session$setInputs, .box_inputs(
+                x.data = "job_level", stats.enabled = TRUE, auto.update = NULL
+            )))
             suppressWarnings(session$flushReact())
             expect_equal(calls$pairs[[length(calls$pairs)]], c("Entry vs Mid", "Senior vs Lead"))
 

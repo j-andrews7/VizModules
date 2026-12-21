@@ -6,7 +6,7 @@ Don't tread on my margins, bro (now with 30% fewer overlaps). Axis titles and le
 
 ### Tests
 
-Better data sharing and setup to reduce testing time.
+Better data sharing and setup to reduce testing time. Assertions that could not fail now compare exact values, and the expression sandbox tests cover hostile calls nested inside allowed ones.
 
 ### All modules
 
@@ -21,7 +21,7 @@ Better data sharing and setup to reduce testing time.
 
 ### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
-* The title now sits a fixed distance above the plot at any plot size. Before, it was placed at a fraction of the figure's height and could overlap other plot elements. In general, there shoudl be no instances where title elements extend beyond the plot area now.
+* The title now sits a fixed distance above the plot at any plot size. Before, it was placed at a fraction of the figure's height and could overlap other plot elements. In general, there should be no instances where title elements extend beyond the plot area now.
 * **Margin Top** now applies to parallel coordinates plots, which plotly always drew with a 100 pixel top margin previously.
 
 ### Helpers and exported functions
@@ -47,7 +47,8 @@ Better data sharing and setup to reduce testing time.
 
 ## Documentation
 
-* Fixed the `setup_reactive_defaults()` example.
+* Fixed the `setup_reactive_defaults()` example, and restored the `register_model_backend()` example, which had been commented out and so ran nothing.
+* New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.
 
 
 # VizModules 0.6.0

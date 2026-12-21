@@ -135,17 +135,22 @@ test_that(".freq_summary returns the per-sample frequency table", {
     expect_equal(as.numeric(tapply(summ$count, summ$sample, sum)), rep(20, 6))
 })
 
-test_that(".freq_summary reapplies the vars.use subsetting freqPlot() skips", {
-    df <- .freq_fixture()
-
-    # Upstream returns before applying its own vars.use, so the frame it hands
-    # back disagrees with the plot. This pins that behaviour: if dittoViz fixes
-    # it, this expectation fails and the workaround can be dropped.
+test_that("freqPlot(data.only = TRUE) still skips its own vars.use subsetting", {
+    # A canary for the workaround in .freq_summary(), not a requirement of this
+    # package. Upstream returns before applying its own vars.use, so the frame it
+    # hands back disagrees with the plot. This pins that behaviour: if dittoViz
+    # fixes it, this expectation fails and the workaround can be dropped. Not run
+    # on CRAN, where a fixed dittoViz must not fail this package's check.
+    skip_on_cran()
     upstream <- dittoViz::freqPlot(
-        df, var = "cell_type", sample.by = "sample", group.by = "condition",
+        .freq_fixture(), var = "cell_type", sample.by = "sample", group.by = "condition",
         vars.use = "T", data.only = TRUE
     )
     expect_setequal(unique(as.character(upstream$label)), c("T", "B", "Mono"))
+})
+
+test_that(".freq_summary reapplies the vars.use subsetting freqPlot() skips", {
+    df <- .freq_fixture()
 
     summ <- .freq_summary(
         df, var = "cell_type", sample.by = "sample", group.by = "condition",
@@ -335,6 +340,17 @@ test_that("a defaults palette seeds the picker", {
 
 # --- 6. Driving the module's own build ---------------------------------------
 
+# Start the module on `inputs` with statistics on and settle it. Selecting a
+# comparison freezes stat.pairs and repopulates it; the mock session never echoes
+# that back, so the echo is supplied by hand. Auto Update arrives with the echo, so
+# the plot is drawn once, after it, and not also while stat.pairs is frozen (a draw
+# that is thrown away).
+.freq_settle <- function(session, inputs) {
+    do.call(session$setInputs, inputs[setdiff(names(inputs), "auto.update")])
+    session$flushReact()
+    session$setInputs(auto.update = inputs$auto.update, stat.pairs = "Healthy vs Disease")
+    session$flushReact()
+}
 
 test_that("the module builds a figure over the summarised frequencies", {
     df <- .freq_fixture()
@@ -393,14 +409,7 @@ test_that("enabled statistics add brackets drawn from the frequency table", {
         dittoViz_freqPlotServer,
         args = list(id = "freq", data = shiny::reactive(df)),
         {
-            do.call(session$setInputs, .freq_inputs(
-                stats.enabled = TRUE, stat.hide.ns = FALSE
-            ))
-            session$flushReact()
-            # Selecting a comparison freezes stat.pairs and repopulates it; the
-            # mock session never echoes that back, so supply the echo by hand.
-            session$setInputs(stat.pairs = "Healthy vs Disease")
-            session$flushReact()
+            .freq_settle(session, .freq_inputs(stats.enabled = TRUE, stat.hide.ns = FALSE))
 
             fig <- generate_freqPlot()
             expect_s3_class(fig, "plotly")
@@ -443,10 +452,7 @@ test_that("under a free y scale each frequency panel's brackets sit on its own d
         dittoViz_freqPlotServer,
         args = list(id = "freq", data = shiny::reactive(df)),
         {
-            do.call(session$setInputs, .freq_inputs(stats.enabled = TRUE, split.adjust = "free_y"))
-            session$flushReact()
-            session$setInputs(stat.pairs = "Healthy vs Disease")
-            session$flushReact()
+            .freq_settle(session, .freq_inputs(stats.enabled = TRUE, split.adjust = "free_y"))
 
             built <- expect_brackets_within_axes(generate_freqPlot(), min.count = 3)
             # Each panel keeps its own range rather than one pinned by the limits.
@@ -465,12 +471,9 @@ test_that("a frequency plot with a ridge plot tests but draws no brackets", {
         args = list(id = "freq", data = shiny::reactive(df)),
         {
             # Named palettes miss dittoViz's ridge fill column, which warns; not under test.
-            suppressWarnings({
-                do.call(session$setInputs, .freq_inputs(stats.enabled = TRUE, plots = c("boxplot", "ridgeplot")))
-                session$flushReact()
-                session$setInputs(stat.pairs = "Healthy vs Disease")
-                session$flushReact()
-            })
+            suppressWarnings(.freq_settle(
+                session, .freq_inputs(stats.enabled = TRUE, plots = c("boxplot", "ridgeplot"))
+            ))
 
             built <- plotly::plotly_build(suppressWarnings(generate_freqPlot()))
             brackets <- Filter(function(s) identical(s$type, "line") && .data_ref(s$yref), built$x$layout$shapes)

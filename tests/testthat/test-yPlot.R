@@ -23,29 +23,18 @@ test_that("yPlot UI exposes the hover and point annotation inputs", {
 })
 
 test_that("yPlot Group, Color and Shape By leave out categoricals with too many levels", {
-    df <- data.frame(
-        val = seq_len(60),
-        id = paste0("gene", seq_len(60)),
-        grp = rep(c("a", "b", "c"), 20),
-        flag = rep(c(TRUE, FALSE), 30),
-        stringsAsFactors = FALSE
-    )
-    choices_of <- function(html, input) {
-        pat <- paste0("data-for=\"yplot-", input, "\">.*?</script>")
-        config <- regmatches(html, regexpr(pat, html))
-        jsonlite::fromJSON(sub("</script>$", "", sub("^data-for=\"[^\"]+\">", "", config)))$options$choices$value
-    }
+    df <- .wide_id_df()
 
     html <- as.character(dittoViz_yPlotInputsUI("yplot", df))
     for (input in c("group.by", "color.by", "shape.by")) {
-        ch <- choices_of(html, input)
+        ch <- .select_choices(html, paste0("yplot-", input))
         expect_true(all(c("grp", "flag") %in% ch), info = input)
         expect_false("id" %in% ch, info = input)
     }
 
     html <- as.character(dittoViz_yPlotInputsUI("yplot", df, defaults = list(group.by = "id")))
-    expect_true("id" %in% choices_of(html, "group.by"))
-    expect_false("id" %in% choices_of(html, "color.by"))
+    expect_true("id" %in% .select_choices(html, "yplot-group.by"))
+    expect_false("id" %in% .select_choices(html, "yplot-color.by"))
 })
 
 test_that("yPlot UI takes several Y variables, with limits spanning all of them", {
@@ -255,21 +244,27 @@ test_that("yPlot seeds its palette from defaults", {
 })
 
 # Helper: a small frame plus the box+jitter figure the annotation helpers run on.
+# Each `plots` is drawn once and shared by the tests that read it.
+.yplot_jitter_fixtures <- new.env()
 .yplot_jitter_fixture <- function(plots = c("boxplot", "jitter")) {
-    set.seed(1)
-    df <- data.frame(
-        grp = rep(c("A", "B"), each = 5),
-        val = round(rnorm(10), 3),
-        lab = paste0("cell", seq_len(10)),
-        stringsAsFactors = FALSE
-    )
-    list(
-        df = df,
-        fig = dittoViz::yPlot(
-            df, var = "val", group.by = "grp", plots = plots,
-            do.hover = TRUE, hover.data = c("val", "grp", "lab")
+    key <- paste(plots, collapse = "+")
+    if (is.null(.yplot_jitter_fixtures[[key]])) {
+        set.seed(1)
+        df <- data.frame(
+            grp = rep(c("A", "B"), each = 5),
+            val = round(rnorm(10), 3),
+            lab = paste0("cell", seq_len(10)),
+            stringsAsFactors = FALSE
         )
-    )
+        .yplot_jitter_fixtures[[key]] <- list(
+            df = df,
+            fig = dittoViz::yPlot(
+                df, var = "val", group.by = "grp", plots = plots,
+                do.hover = TRUE, hover.data = c("val", "grp", "lab")
+            )
+        )
+    }
+    .yplot_jitter_fixtures[[key]]
 }
 
 test_that("highlighting restyles only the jitter points that match", {
@@ -451,12 +446,14 @@ test_that("the y.min and y.max defaults seed the Y axis limits and survive start
 
 # Start the module on `inputs` and settle it. Selecting comparisons freezes
 # stat.pairs and repopulates it; the mock session never echoes that back, so the
-# echo is supplied by hand.
+# echo is supplied by hand. Auto Update arrives with the echo, so the plot is drawn
+# once, after it: with statistics on it would otherwise also be drawn while
+# stat.pairs is frozen, a draw that is thrown away.
 .yplot_settle <- function(session, inputs) {
     suppressWarnings({
-        do.call(session$setInputs, inputs)
+        do.call(session$setInputs, inputs[setdiff(names(inputs), "auto.update")])
         session$flushReact()
-        session$setInputs(stat.pairs = "")
+        session$setInputs(auto.update = inputs$auto.update, stat.pairs = "")
         session$flushReact()
     })
 }

@@ -34,37 +34,6 @@ test_that(".hide_jitter_from_legend rejects non-plotly objects", {
     )
 })
 
-test_that(".hide_jitter_from_legend with mtcars dataset", {
-    p <- plotthis::BoxPlot(
-        data = data.frame(
-            x = factor(mtcars$cyl), y = mtcars$mpg, group = factor(mtcars$vs)
-        ),
-        x = "x", y = "y", group_by = "group", add_point = TRUE
-    )
-    fig <- plotly::ggplotly(p)
-    result <- VizModules:::.hide_jitter_from_legend(fig)
-
-    box_traces <- sum(vapply(result$x$data, function(t) {
-        !is.null(t$type) && t$type == "box"
-    }, logical(1)))
-    scatter_markers <- sum(vapply(result$x$data, function(t) {
-        !is.null(t$type) && t$type == "scatter" && !is.null(t$mode) && t$mode == "markers"
-    }, logical(1)))
-
-    expect_gt(box_traces, 0)
-    expect_gt(scatter_markers, 0)
-
-    for (trace in result$x$data) {
-        if (!is.null(trace$type) && trace$type == "scatter" &&
-            !is.null(trace$mode) && trace$mode == "markers") {
-            expect_false(trace$showlegend)
-        }
-        if (!is.null(trace$type) && trace$type == "box") {
-            expect_true(trace$showlegend)
-        }
-    }
-})
-
 # ─── .align_box_positions ───────────────────────────────────────
 
 # "blood" carries all three groups, the other two only A and B. This uneven
@@ -84,14 +53,16 @@ test_that(".hide_jitter_from_legend with mtcars dataset", {
     })
 }
 
-# The grouped box figure over that data, built once and shared.
+# The grouped box figure over that data, with its jitter points, built once and
+# shared: the points are left where ggplot put them, so the tests that only read
+# the boxes use it too.
 .uneven_box_fig <- local({
     fig <- NULL
     function() {
         if (is.null(fig)) {
             fig <<- plotly::ggplotly(plotthis::BoxPlot(
                 .uneven_group_data(),
-                x = "tissue", y = "val", group_by = "grp"
+                x = "tissue", y = "val", group_by = "grp", add_point = TRUE
             ))
         }
         fig
@@ -125,17 +96,14 @@ test_that(".align_box_positions dodges only the groups present at each x", {
 })
 
 test_that(".align_box_positions puts boxes over their jitter points (#356)", {
-    fig <- plotly::ggplotly(plotthis::BoxPlot(
-        .uneven_group_data(),
-        x = "tissue", y = "val", group_by = "grp", add_point = TRUE
-    ))
     result <- VizModules:::.align_box_positions(
-        fig,
+        .uneven_box_fig(),
         dodge.width = VizModules:::.PLOTTHIS_DODGE_WIDTH, box.width = 0.8
     )
 
     # Jitter traces were never moved, so their clusters are ggplot's own
     # positions. Every box has to sit at the centre of the matching cluster.
+    checked <- 0
     for (trace in result$x$data) {
         if (is.null(trace$type) || trace$type != "scatter") next
         if (is.null(trace$mode) || trace$mode != "markers") next
@@ -149,7 +117,10 @@ test_that(".align_box_positions puts boxes over their jitter points (#356)", {
             tolerance = 0.05,
             info = sprintf("jitter cluster centres for group %s", trace$name)
         )
+        checked <- checked + 1
     }
+    # One jitter trace per group, or the loop above checked nothing.
+    expect_equal(checked, 3)
 })
 
 test_that(".align_box_positions scales offsets with dodge.width and sets width", {
@@ -203,18 +174,27 @@ test_that(".align_box_positions rejects non-plotly objects", {
 # shares one x axis down each facet column then, so a panel is only identified by
 # its (xaxis, yaxis) pair -- keying on the x axis alone merges the panels stacked
 # in a column and invents dodge slots ggplot2 never used.
-.faceted_uneven_fig <- function(add_point = FALSE, ncol = 2) {
-    df <- .uneven_group_data()
-    # Group C lands in panel p1 only, so that panel mixes a three-way position
-    # with two-way ones while the others are two-way throughout.
-    df <- do.call(rbind, lapply(paste0("p", 1:4), function(p) transform(df, panel = p)))
-    df <- df[!(df$grp == "C" & df$panel != "p1"), ]
-    plotly::ggplotly(plotthis::BoxPlot(
-        df,
-        x = "tissue", y = "val", group_by = "grp",
-        facet_by = "panel", facet_ncol = ncol, add_point = add_point
-    ))
-}
+#
+# Built once, with its jitter points, and shared: the test that only reads the
+# boxes ignores the points.
+.faceted_uneven_fig <- local({
+    fig <- NULL
+    function() {
+        if (is.null(fig)) {
+            df <- .uneven_group_data()
+            # Group C lands in panel p1 only, so that panel mixes a three-way
+            # position with two-way ones while the others are two-way throughout.
+            df <- do.call(rbind, lapply(paste0("p", 1:4), function(p) transform(df, panel = p)))
+            df <- df[!(df$grp == "C" & df$panel != "p1"), ]
+            fig <<- plotly::ggplotly(plotthis::BoxPlot(
+                df,
+                x = "tissue", y = "val", group_by = "grp",
+                facet_by = "panel", facet_ncol = 2, add_point = TRUE
+            ))
+        }
+        fig
+    }
+})
 
 # The (xaxis, yaxis) pair of every box trace, as .align_box_positions keys them.
 .box_panel_keys <- function(fig) {
@@ -271,7 +251,7 @@ test_that(".align_box_positions treats a shared x axis as several panels", {
 
 test_that(".align_box_positions puts boxes over their jitter across facet rows", {
     result <- VizModules:::.align_box_positions(
-        .faceted_uneven_fig(add_point = TRUE),
+        .faceted_uneven_fig(),
         dodge.width = VizModules:::.PLOTTHIS_DODGE_WIDTH, box.width = 0.8
     )
 
@@ -443,8 +423,8 @@ test_that("apply_subplot_axis_styling passes through a NULL, axis-less or empty-
     fig_no_x <- list(y = 1)
     expect_identical(VizModules::apply_subplot_axis_styling(fig_no_x, list(), list()), fig_no_x)
 
-    result <- VizModules::apply_subplot_axis_styling(make_plotly(layout = list()), list(a = 1), list(b = 2))
-    expect_s3_class(result, "plotly")
+    fig_no_axes <- make_plotly(layout = list())
+    expect_identical(VizModules::apply_subplot_axis_styling(fig_no_axes, list(a = 1), list(b = 2)), fig_no_axes)
 })
 
 test_that("apply_subplot_axis_styling styles every subplot axis, keeping their properties", {
@@ -565,16 +545,21 @@ test_that("axis_titles_as_annotations preserves pre-existing annotations", {
 })
 
 test_that("axis_titles_as_annotations leaves multi-panel figures unchanged", {
-    # A subplot figure has secondary axes (xaxis2/yaxis2); its shared titles
-    # are already draggable annotations, so the helper must not alter it.
-    fig <- plotly::plotly_build(plotly::subplot(
-        plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter"),
-        plotly::plot_ly(x = 1:3, y = 3:1, type = "scatter"),
-        nrows = 1
-    ))
-    n_before <- length(fig$x$layout$annotations)
+    # A subplot figure has secondary axes (xaxis2/yaxis2), each panel with titles
+    # of its own. Only a single panel's titles are converted, so these stay native
+    # (the shared titles of a faceted figure are placed in
+    # test-axis_title_placement.R).
+    panel <- function(label) {
+        plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter", mode = "markers") |>
+            plotly::layout(xaxis = list(title = label), yaxis = list(title = paste("y", label)))
+    }
+    fig <- plotly::plotly_build(plotly::subplot(panel("A"), panel("B"), nrows = 1, titleX = TRUE, titleY = TRUE))
+    # The titles the helper would convert on a single panel are there to convert.
+    expect_identical(fig$x$layout$xaxis2$title, "B")
+
     result <- VizModules::axis_titles_as_annotations(fig)
-    expect_equal(length(result$x$layout$annotations), n_before)
+    expect_equal(length(result$x$layout$annotations), length(fig$x$layout$annotations))
+    expect_identical(result$x$layout, fig$x$layout)
 })
 
 test_that("axis_titles_as_annotations is a no-op without axis titles or a figure", {
@@ -601,6 +586,11 @@ test_that("apply_legend_styling ignores NULL/NA sizes", {
     # Both NULL -> figure returned unchanged (no legend args added).
     expect_identical(
         VizModules::apply_legend_styling(fig, title.size = NULL, text.size = NULL),
+        fig
+    )
+    # NA, as a cleared numeric input reports, is ignored the same way.
+    expect_identical(
+        VizModules::apply_legend_styling(fig, title.size = NA, text.size = NA_real_),
         fig
     )
     # Only text.size supplied -> title font untouched.
@@ -652,12 +642,19 @@ test_that("apply_legend_styling styles continuous colorbar legends", {
 })
 
 # A ggplotly figure with a continuous colour scale, whose colorbar sits on a
-# dummy trace of its own that layout.showlegend does not hide.
-.ggplotly_colorbar_fig <- function() {
-    suppressWarnings(plotly::ggplotly(
-        ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, colour = hp)) + ggplot2::geom_point()
-    ))
-}
+# dummy trace of its own that layout.showlegend does not hide. Converted once:
+# apply_legend_styling() returns a modified copy.
+.ggplotly_colorbar_fig <- local({
+    fig <- NULL
+    function() {
+        if (is.null(fig)) {
+            fig <<- suppressWarnings(plotly::ggplotly(
+                ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, colour = hp)) + ggplot2::geom_point()
+            ))
+        }
+        fig
+    }
+})
 
 # Every colorbar-carrying part (marker, line, or the trace itself) of a built figure.
 .colorbar_parts <- function(built) {
@@ -960,12 +957,12 @@ test_that("add_reference_lines adds parsed horizontal and vertical lines, and no
     fig <- make_plotly(data = list(list(type = "scatter", x = 1:5, y = 1:5)))
 
     result <- VizModules::add_reference_lines(fig, hline.intercepts = "2, 4")
-    expect_true(length(result$x$layout$shapes) >= 2)
+    expect_length(result$x$layout$shapes, 2)
     expect_equal(result$x$layout$shapes[[1]]$y0, 2)
     expect_equal(result$x$layout$shapes[[2]]$y0, 4)
 
     result <- VizModules::add_reference_lines(fig, vline.intercepts = "3")
-    expect_true(length(result$x$layout$shapes) >= 1)
+    expect_length(result$x$layout$shapes, 1)
     expect_equal(result$x$layout$shapes[[1]]$x0, 3)
 
     expect_null(VizModules::add_reference_lines(fig)$x$layout$shapes)
@@ -979,7 +976,7 @@ test_that("add_reference_lines preserves existing shapes", {
     )
     result <- VizModules::add_reference_lines(fig, hline.intercepts = "5")
 
-    expect_true(length(result$x$layout$shapes) >= 2)
+    expect_length(result$x$layout$shapes, 2)
     expect_equal(result$x$layout$shapes[[1]]$type, "rect")
 })
 
@@ -1082,9 +1079,13 @@ test_that(".multivar_long_df stacks columns the way dittoViz does internally", {
 # ─── empty_plot ─────────────────────────────────────────────────────────────
 
 test_that("empty_plot returns a ggplot by default, or plotly when requested", {
-    expect_s3_class(VizModules::empty_plot(text = "No data"), "ggplot")
+    p <- VizModules::empty_plot(text = "No data")
+    expect_s3_class(p, "ggplot")
+    expect_equal(ggplot2::layer_data(p)$label, "No data")
     expect_s3_class(VizModules::empty_plot(text = NULL), "ggplot")
-    expect_s3_class(VizModules::empty_plot(text = "No data", plotly = TRUE), "plotly")
+    fig <- VizModules::empty_plot(text = "No data", plotly = TRUE)
+    expect_s3_class(fig, "plotly")
+    expect_equal(fig$x$data[[1]]$text, "No data")
 })
 
 # ─── is_pure_type ────────────────────────────────────────────────────────────
@@ -1636,7 +1637,7 @@ test_that("a drag of any part of a size legend moves the whole legend, and only 
     expect_equal(sum(vapply(out, function(a) identical(a$text, "half"), logical(1))), 1)
 })
 
-test_that("module figures carry the listener that drags a size legend as one", {
+test_that(".add_group_drag_listener attaches the hook that drags a size legend as one", {
     fig <- .add_group_drag_listener(plotly::plot_ly(x = 1, y = 1, type = "scatter", mode = "markers"))
     hook <- fig$jsHooks$render[[1]]$code
     expect_match(hook, "annotationGroup", fixed = TRUE)
@@ -1802,7 +1803,11 @@ test_that(".add_colorbar_listener attaches a render hook to the figure", {
     p <- plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter", mode = "markers")
     out <- .add_colorbar_listener(p, "mod-colorbar.move")
     expect_s3_class(out, "plotly")
-    expect_false(is.null(out$jsHooks$render))
+    expect_length(out$jsHooks$render, 1)
+    # The hook reports a colorbar drag to the input it was given.
+    hook <- out$jsHooks$render[[1]]$code
+    expect_match(hook, "plotly_restyle", fixed = TRUE)
+    expect_match(hook, "Shiny.setInputValue('mod-colorbar.move'", fixed = TRUE)
 })
 
 test_that("reset_manual_edits clears the store a module reads, not a copy", {
@@ -1872,8 +1877,10 @@ test_that(".bar_range fits the tallest bar plotthis draws", {
         faceted = list(facet_by = "Type"),
         dodged_faceted = list(group_by = "Type", facet_by = "Type")
     )
-    for (y in c("Values", "Score")) {
-        for (nm in names(cases)) {
+    # On CRAN, Score alone (its negative bars are the harder case) over one
+    # dodged, one stacked, and one faceted layout.
+    for (y in .cran_cases(c("Values", "Score"), keep = 2)) {
+        for (nm in .cran_cases(names(cases), keep = c(1, 2, 5))) {
             cs <- cases[[nm]]
             p <- suppressWarnings(do.call(plotthis::BarPlot, c(list(example_bar, x = "Group", y = y), cs)))
             r <- .bar_range(example_bar, "Group", y,
@@ -1944,11 +1951,16 @@ test_that("plotthis Group By and Fill By leave out categoricals with too many le
         list(ui = plotthis_HistogramInputsUI, id = "hist", input = "group.by", numeric = FALSE),
         list(ui = plotthis_SplitBarPlotInputsUI, id = "split", input = "fill.by", numeric = TRUE)
     )
+    # A module's UI without defaults is built once, for every selector it is asked about.
+    plain <- list()
     # On CRAN, one grouping and one fill selector, from different modules.
     for (case in .cran_cases(cases, keep = c(1, 5))) {
         info <- paste(case$id, case$input)
         input_id <- paste0(case$id, "-", case$input)
-        ch <- .select_choices(as.character(case$ui(case$id, df)), input_id)
+        if (is.null(plain[[case$id]])) {
+            plain[[case$id]] <- as.character(case$ui(case$id, df))
+        }
+        ch <- .select_choices(plain[[case$id]], input_id)
         expect_true(all(c("grp", "grp2", "flag") %in% ch), info = info)
         expect_false("id" %in% ch, info = info)
         # A fill gradient takes a numeric column; a grouping does not.

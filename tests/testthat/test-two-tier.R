@@ -166,20 +166,34 @@
     })
 }
 
-# The three run in one session per module, since starting each module's session
-# (and drawing its first plot) costs more than the checks themselves.
-test_that("styling re-styles without a redraw, structure redraws once and is cached, and Update gates both", {
+# All of it runs in one session per module, since starting a module's session
+# and drawing its first plot costs more than the checks themselves.
+test_that("no styling input redraws or changes the plot, structure redraws once and is cached, and Update gates both", {
     # Every module, several redraws each: too slow for CRAN's time limit, and it
     # tests VizModules' own caching rather than anything a dependency could break.
     skip_on_cran()
-    for (nm in names(.two_tier_cases())) {
-        case <- .two_tier_cases()[[nm]]
+    # Every styling input has a value to change it to.
+    expect_setequal(names(.style_changes), VizModules:::.style_input_ids)
+
+    cases <- .two_tier_cases()
+    for (nm in names(cases)) {
+        case <- cases[[nm]]
+        # Inputs a module's structure step reads on purpose stay in its cache key.
+        ids <- setdiff(VizModules:::.style_input_ids, case$keep %||% character(0))
+        unchanged <- FALSE
         .with_two_tier(case, {
-            # A styling change re-styles the figure without redrawing the plot.
+            # A styling change re-styles the figure without redrawing the plot or
+            # changing what the structure step drew. Every styling input changes
+            # at once, with the cache off: a structure step that read one of them
+            # then redraws, where the cache would serve it the stale plot instead.
             first <- styled()
+            reference <- base()$fig$x
             n <- draws()
-            set(list(title.font.size = 31, hline.intercepts = "1"))
-            second <- styled()
+            withr::with_options(list(VizModules.cache = FALSE), {
+                set(.style_changes[ids])
+                second <- styled()
+                unchanged <<- identical(base()$fig$x, reference)
+            })
             expect_equal(draws(), n, info = nm)
             expect_false(identical(first$x$layout, second$x$layout), info = nm)
 
@@ -192,14 +206,16 @@ test_that("styling re-styles without a redraw, structure redraws once and is cac
             styled()
             expect_equal(draws(), n + 1, info = nm)
 
-            # With Auto Update off, nothing redraws until Update is pressed. The
-            # structural change was drawn above, so the cache is off here for
-            # pressing Update to draw it anew.
-            withr::with_options(list(VizModules.cache = FALSE), {
-                set(list(auto.update = FALSE))
-                paused <- styled()
-                n <- draws()
+            # With Auto Update off, nothing redraws until Update is pressed.
+            # Switching it off is served from the cache, so it costs no draw.
+            set(list(auto.update = FALSE))
+            paused <- styled()
+            n <- draws()
 
+            # The structural change was drawn above, so the cache is off from
+            # here: a structure step that ran while paused has to draw, where
+            # the cache would hide it, and pressing Update draws anew.
+            withr::with_options(list(VizModules.cache = FALSE), {
                 set(case$structural, list(title.font.size = 25))
                 expect_identical(styled()$x$layout, paused$x$layout, info = nm)
                 expect_equal(draws(), n, info = nm)
@@ -209,31 +225,14 @@ test_that("styling re-styles without a redraw, structure redraws once and is cac
                 expect_equal(draws(), n + 1, info = nm)
             })
         })
-    }
-})
 
-test_that("no styling input changes what the structure step draws", {
-    skip_on_cran()
-    withr::local_options(VizModules.cache = FALSE)
-    for (nm in names(.two_tier_cases())) {
-        case <- .two_tier_cases()[[nm]]
-        # Inputs a module's structure step reads on purpose stay in its cache key.
-        kept <- case$keep %||% character(0)
-        ids <- setdiff(VizModules:::.style_input_ids, kept)
-        # Change every styling input at once: one redraw rather than one per
-        # input. Only when that redraw differs are they tried one by one, in a
-        # fresh session, to name the input that leaked into the structure step.
-        unchanged <- FALSE
-        .with_two_tier(case, {
-            reference <- base()$fig$x
-            set(.style_changes[ids])
-            unchanged <<- identical(base()$fig$x, reference)
-        })
+        expect_true(unchanged, label = paste(nm, "structure step's figure unchanged by the styling inputs"))
         if (isTRUE(unchanged)) {
-            succeed()
             next
         }
-        .with_two_tier(case, {
+        # Try them one by one, in a fresh session, to name the input that leaked
+        # into the structure step.
+        .with_two_tier(case, withr::with_options(list(VizModules.cache = FALSE), {
             reference <- base()$fig$x
             for (id in ids) {
                 original <- case$inputs[[id]]
@@ -242,8 +241,11 @@ test_that("no styling input changes what the structure step draws", {
                 if (!is.null(original)) {
                     set(stats::setNames(list(original), id))
                 }
+                # A leak redrew the plot, so the next input is compared with
+                # that redraw rather than blamed for it.
+                reference <- base()$fig$x
             }
-        })
+        }))
     }
 })
 

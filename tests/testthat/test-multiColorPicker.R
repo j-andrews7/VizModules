@@ -152,8 +152,8 @@ test_that("unnamed colors are applied to the groups in order", {
     initial <- jsonlite::fromJSON(widget$attribs[["data-initial"]])
     expect_equal(initial$a, "#FF0000")
     expect_equal(initial$b, "#00FF00")
-    # Beyond the supplied colors, the palette carries on.
-    expect_false(identical(initial$c, "#FF0000"))
+    # Beyond the supplied colors, the palette carries on from where they stop.
+    expect_equal(initial$c, .normalize_hex(default_palettes()$choices[[1]][[1]][3]))
 })
 
 test_that(".normalize_hex keeps names it was given and adds none", {

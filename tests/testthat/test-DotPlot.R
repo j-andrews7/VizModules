@@ -15,6 +15,17 @@
     fig
 }
 
+# The figure for the default inputs, built once and shared by the tests that read it.
+.dot_default_figure <- local({
+    fig <- NULL
+    function() {
+        if (is.null(fig)) {
+            fig <<- .dot_figure(example_markers, .dot_inputs())
+        }
+        fig
+    }
+})
+
 # The size legend's break labels and circle diameters (px), top to bottom.
 .dot_size_legend <- function(fig) {
     texts <- vapply(plotly::plotly_build(fig)$x$layout$annotations, function(a) a$text, character(1))
@@ -34,7 +45,7 @@ test_that("Size Scale Min/Max set the values the dot sizes and the size legend s
     expect_equal(sort(.extract_marker_sizes(fig)), sort(.size_scale_px(pct, c(1, 6), c(0, 100))))
 
     # Left blank, both follow the data's range, as before.
-    fig <- .dot_figure(example_markers, .dot_inputs())
+    fig <- .dot_default_figure()
     expect_equal(sort(.extract_marker_sizes(fig)), sort(.size_scale_px(pct, c(1, 6), range(pct))))
     labels <- as.numeric(.dot_size_legend(fig)$labels)
     expect_equal(range(labels), range(pct))
@@ -49,7 +60,7 @@ test_that("dots beyond the Size Scale limits are drawn at the end sizes, not dro
 })
 
 test_that("the colorbar hangs from the top of the plot, and the size legend sits beneath it", {
-    fig <- plotly::plotly_build(.dot_figure(example_markers, .dot_inputs()))
+    fig <- plotly::plotly_build(.dot_default_figure())
     bars <- Filter(Negate(is.null), lapply(fig$x$data, function(tr) tr$marker$colorbar))
     expect_length(bars, 1)
     expect_equal(bars[[1]][c("y", "yanchor", "len")], list(y = 1, yanchor = "top", len = 0.5))
