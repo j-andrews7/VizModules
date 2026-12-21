@@ -629,7 +629,7 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
             updateNumericInput(session, "mid_value", value = get_default(defaults, "mid_value", NA, is.numeric))
             updateNumericInput(session, "max_value", value = get_default(defaults, "max_value", NA, is.numeric))
             updateCheckboxInput(session, "show_heatmap_legend", value = get_default(defaults, "show_heatmap_legend", TRUE, is.logical))
-            updateCheckboxInput(session, "border", value = get_default(defaults, "border", fallback = FALSE, is.logical))
+            updateCheckboxInput(session, "border", value = get_default(defaults, "border", fallback = TRUE, is.logical))
 
             updateCheckboxInput(session, "cluster_rows", value = get_default(defaults, "cluster_rows", TRUE, is.logical))
             updateCheckboxInput(session, "cluster_columns", value = get_default(defaults, "cluster_columns", TRUE, is.logical))
