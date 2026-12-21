@@ -667,7 +667,9 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             # frequencies of different levels, which are not comparable quantities.
             if (isolate_fn(input$stats.enabled)) {
                 stats.group <- .freq_stats_group_col(group.col, color.col)
-                stat_pairs <- parse_pair_strings(isolate_fn(input$stat.pairs))
+                stat_pairs <- parse_pair_strings(
+                    isolate_fn(input$stat.pairs), .group_levels(summ[[stats.group %||% "grouping"]])
+                )
 
                 stats_df <- compute_pairwise_stats(
                     df = summ, x = "grouping", y = y.col,

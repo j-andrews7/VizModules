@@ -414,3 +414,25 @@ test_that("the Axes tab's per-axis tick labels reach the plot, and its legend en
         }
     )
 })
+
+test_that("brackets span the boxes they compare when the columns are character", {
+    set.seed(1)
+    df <- expand.grid(rep = 1:6, h = c("z", "y", "x"), g = c("C", "A", "B"), stringsAsFactors = FALSE)
+    df$v <- rnorm(nrow(df))
+    df$g[1] <- NA
+    shiny::testServer(plotthis_BoxPlotServer, args = list(id = "box", data = shiny::reactive(df)), {
+        do.call(session$setInputs, .box_inputs(
+            x.data = "g", y.data = "v", group.by = "h", stats.enabled = TRUE, stat.pairs = "z vs y",
+            stat.bracket.style = "flat", stat.bracket.inset = 0, y.min = NA
+        ))
+        session$flushReact()
+        session$setInputs(stat.pairs = "z vs y")
+        session$flushReact()
+        fig <- generate_BoxPlot()
+        boxes <- Filter(function(tr) identical(tr$type, "box"), fig$x$data)
+        centre <- function(name) sort(unique(Filter(function(tr) tr$name == name, boxes)[[1]]$x))
+        flat <- Filter(function(s) s$type == "line" && identical(s$xref, "x"), fig$x$layout$shapes)
+        expect_equal(sort(vapply(flat, `[[`, 0, "x0")), centre("z"))
+        expect_equal(sort(vapply(flat, `[[`, 0, "x1")), centre("y"))
+    })
+})

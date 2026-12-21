@@ -62,8 +62,10 @@ vertical ticks, or \code{"flat"} for a single horizontal line. Default \code{"ca
 
 \item{facet.by}{Character or NULL; faceting column.}
 
-\item{x.order}{Character vector; order of x-axis categories. If NULL, derived
-from unique values of \code{x} column.}
+\item{x.order}{Character vector; order of x-axis categories. If NULL, read
+from the axes of \code{fig}, or, when it has no categorical x-axis, taken as the
+order ggplot2 draws \code{x} in: its levels that have data for a factor, sorted
+values otherwise.}
 
 \item{font.size}{Numeric; size of annotation text. Default 12.}
 

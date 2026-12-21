@@ -721,7 +721,9 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
                 # yPlot uses group.by as the x-axis, color.by for nested grouping
                 xvar <- isolate_fn(input$group.by)
                 grp_var <- if (!is.null(color.by) && color.by != xvar) color.by else NULL
-                stat_pairs <- parse_pair_strings(isolate_fn(input$stat.pairs))
+                stat_pairs <- parse_pair_strings(
+                    isolate_fn(input$stat.pairs), .group_levels(stats.ctx$df[[grp_var %||% xvar]])
+                )
 
                 stats_df <- compute_pairwise_stats(
                     df = stats.ctx$df, x = xvar,

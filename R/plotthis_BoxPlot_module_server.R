@@ -252,7 +252,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             stat_bracket_headroom(
                 # Measured against the x order drawn, which sets which brackets
                 # can share a level.
-                df = .box_ordered_data(data(), input$x.data, input$sort_x, x_order())$data,
+                df = .box_ordered_data(
+                    data(), input$x.data, input$sort_x, x_order(), blank_to_null(input$group.by)
+                )$data,
                 x = input$x.data, y = input$y.data,
                 # A numeric group.by is a fill gradient, not a nested grouping,
                 # exactly as the render treats it.
@@ -330,7 +332,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             # on the frame itself, so the plot, the tests and the brackets all
             # read the same one. Faceted, every panel shares it.
             x.col <- isolate_fn(input$x.data)
-            ordered <- .box_ordered_data(data(), x.col, isolate_fn(input$sort_x), isolate_fn(x_order()))
+            ordered <- .box_ordered_data(
+                data(), x.col, isolate_fn(input$sort_x), isolate_fn(x_order()), group.by
+            )
             if (!ordered$sort.ok) {
                 notes <- c(notes, list(.structure_note(
                     paste0(
@@ -416,7 +420,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
             # Statistical annotations
             if (isolate_fn(input$stats.enabled)) {
-                stat_pairs <- parse_pair_strings(isolate_fn(input$stat.pairs))
+                stat_pairs <- parse_pair_strings(
+                    isolate_fn(input$stat.pairs), .group_levels(df[[group.by %||% x.col]])
+                )
                 stats_df <- compute_pairwise_stats(
                     df = df, x = x.col,
                     y = isolate_fn(input$y.data), pairs = stat_pairs,
@@ -563,6 +569,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 #' @param x The x column.
 #' @param sort.text The Sort X By text.
 #' @param x.order The dragged order, or `NULL`.
+#' @param group.by The nested grouping column, or `NULL`. plotthis draws a
+#'   character column in its order of appearance, so the levels of this and `x`
+#'   are set to that for the brackets to follow.
 #'
 #' @return `list(data, sort.ok)`; `sort.ok` is `FALSE` when a non-blank key was
 #'   rejected or could not be evaluated, and was therefore ignored.
@@ -570,7 +579,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 #' @author Jared Andrews
 #' @rdname INTERNAL_box_ordered_data
 #' @keywords internal
-.box_ordered_data <- function(df, x, sort.text, x.order = NULL) {
+.box_ordered_data <- function(df, x, sort.text, x.order = NULL, group.by = NULL) {
     sort.levels <- NULL
     sort.ok <- TRUE
     if (nz_value(sort.text) && nzchar(trimws(sort.text))) {
@@ -580,7 +589,13 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         sort.levels <- .box_sort_levels(df, x, sort.x)
         sort.ok <- !is.null(sort.levels)
     }
-    list(data = apply_level_order(df, x, sort.levels %__% x.order), sort.ok = sort.ok)
+    df <- apply_level_order(df, x, sort.levels %__% x.order)
+    for (col in intersect(c(x, group.by), names(df))) {
+        if (is.character(df[[col]])) {
+            df[[col]] <- factor(df[[col]], levels = .group_levels(df[[col]]))
+        }
+    }
+    list(data = df, sort.ok = sort.ok)
 }
 
 

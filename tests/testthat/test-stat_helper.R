@@ -551,3 +551,113 @@ test_that("default_stat_pairs selects the defaulted comparisons in either orient
     expect_equal(default_stat_pairs(list(stat.pairs = "Entry vs Mid"), character(0)), "")
     expect_equal(default_stat_pairs(list(stat.pairs = 3), offered), "")
 })
+
+# ─── Grouping columns as the plots draw them ────────────────────────────────
+
+# The categories (1, 2, ... in the order drawn) the brackets run between.
+.bracket_ends <- function(res) {
+    sort(unique(round(unlist(lapply(res$shapes, function(s) c(s$x0, s$x1))))))
+}
+
+test_that("brackets follow the order ggplot2 draws the categories in (#380)", {
+    df <- data.frame(g = rep(c("C", "A", "B"), each = 8), y = as.numeric(1:24))
+    ends <- function(df, fig = NULL, ...) {
+        stats <- compute_pairwise_stats(df, "g", "y", ...)
+        .bracket_ends(create_stat_annotations(stats, fig = fig, df = df, x = "g", y = "y"))
+    }
+    # A character column is sorted, and an unused factor level takes no position.
+    expect_equal(ends(df, pairs = list(c("A", "B"))), 1:2)
+    two <- df[df$g != "B", ]
+    two$g <- factor(two$g, levels = c("A", "B", "C"))
+    expect_equal(ends(two), 1:2)
+
+    # plotthis keeps a character column in order of appearance, C, A, B, which the axis says.
+    fig <- plotly::ggplotly(plotthis::BoxPlot(df, x = "g", y = "y"))
+    expect_equal(ends(df, fig, pairs = list(c("A", "B"))), 2:3)
+})
+
+test_that("brackets sit on the categories of a native plotly axis, which count from 0 (#387)", {
+    stats <- compute_pairwise_stats(example_iris, "Species", "Sepal.Length")
+    fig <- plotly::plot_ly(example_iris, x = ~Species, y = ~Sepal.Length, type = "box")
+    res <- create_stat_annotations(stats, fig, example_iris, "Species", "Sepal.Length")
+    expect_equal(.bracket_ends(res), 0:2)
+})
+
+test_that("each panel of a free x scale has its brackets on its own categories", {
+    df <- data.frame(
+        g = rep(c("A", "B", "C", "B", "C"), each = 6), f = rep(c("p", "q"), c(18, 12)), y = as.numeric(1:30)
+    )
+    fig <- plotly::ggplotly(plotthis::BoxPlot(df, x = "g", y = "y", facet_by = "f", facet_scales = "free_x"))
+    for (per.facet in c(TRUE, FALSE)) {
+        stats <- compute_pairwise_stats(
+            df, "g", "y", pairs = list(c("B", "C")), facet.by = "f", per.facet = per.facet
+        )
+        res <- create_stat_annotations(stats, fig, df, "g", "y", facet.by = "f")
+        ends <- vapply(split(res$shapes, vapply(res$shapes, `[[`, "", "xref")), function(shapes) {
+            range(round(unlist(lapply(shapes, function(s) c(s$x0, s$x1)))))
+        }, numeric(2))
+        # B and C are second and third in panel p, first and second in panel q.
+        expect_equal(ends[, "x"], c(2, 3), info = per.facet)
+        expect_equal(ends[, "x2"], c(1, 2), info = per.facet)
+    }
+})
+
+test_that("a tibble gives the results of the data frame it holds (#382)", {
+    skip_if_not_installed("tibble")
+    expect_equal(
+        compute_pairwise_stats(tibble::as_tibble(iris), "Species", "Sepal.Length"),
+        compute_pairwise_stats(iris, "Species", "Sepal.Length")
+    )
+})
+
+test_that("a row with no group takes no part in the statistics (#381, #383)", {
+    before <- seq(10, 24, 2)
+    after <- before + rep(1:2, 4)
+    df <- data.frame(g = rep(c("before", "after"), each = 8), y = c(before, after), h = rep(c("u", "v"), 8))
+    gap <- rbind(df[1:3, ], data.frame(g = NA, y = 99, h = "u"), df[4:16, ])
+
+    paired <- compute_pairwise_stats(gap, "g", "y", test = "t.test", paired = TRUE)
+    expect_equal(paired$p.value, t.test(before, after, paired = TRUE)$p.value)
+    expect_equal(generate_pair_strings(gap, "g"), "before vs after")
+
+    # First, where the NA row used to be read as an omnibus result.
+    first <- gap[c(4, 1:3, 5:17), ]
+    res <- create_stat_annotations(compute_pairwise_stats(first, "g", "y"), NULL, first, "g", "y")
+    expect_length(res$annotations, 1)
+    expect_equal(stat_bracket_y_max(first, "g", "y"), stat_bracket_y_max(first, "g", "y", pairs = list(c("before", "after"))))
+
+    # The same for the nested grouping and for the facets.
+    names(gap)[c(1, 3)] <- c("h", "g")
+    expect_false(anyNA(compute_pairwise_stats(gap, "g", "y", group.by = "h")[c("group1", "group2")]))
+    expect_setequal(compute_pairwise_stats(gap, "g", "y", facet.by = "h")$facet_level, c("before", "after"))
+})
+
+test_that("a p-value above sig.threshold is never starred (#384)", {
+    expect_equal(.p_to_signif(c(0.0017, 0.0005, 0.00005, NA), 0.001, c("***" = 0.001, "**" = 0.01)),
+        c("ns", "***", "***", "NA"))
+})
+
+test_that("a level named 'all' is compared like any other (#385)", {
+    df <- data.frame(g = rep(c("all", "treated", "control"), each = 8), y = as.numeric(1:24))
+    res <- create_stat_annotations(compute_pairwise_stats(df, "g", "y"), NULL, df, "g", "y", bracket.style = "flat")
+    expect_length(res$shapes, 3)
+    expect_length(res$annotations, 3)
+})
+
+test_that("levels containing ' vs ' survive the trip through pair strings (#385)", {
+    df <- data.frame(contrast = rep(c("KO vs WT", "Het vs WT"), each = 6), lfc = c(1:6, 4:9))
+    pair <- generate_pair_strings(df, "contrast")
+    expect_equal(parse_pair_strings(pair, unique(df$contrast)), list(c("KO vs WT", "Het vs WT")))
+    # A default names the pair in either orientation.
+    expect_equal(default_stat_pairs(list(stat.pairs = "Het vs WT vs KO vs WT"), pair), pair)
+    expect_equal(
+        stat_bracket_headroom(df, "contrast", "lfc", input = list(stat.pairs = pair)),
+        stat_bracket_y_max(df, "contrast", "lfc")
+    )
+})
+
+test_that("create_stat_annotations rejects a display or bracket style it does not know (#386)", {
+    draw <- function(...) create_stat_annotations(.one_pair(), NULL, test_df, "group", "value", ...)
+    expect_error(draw(display = "stars"), "p.adj")
+    expect_error(draw(bracket.style = "bracket"), "capped")
+})

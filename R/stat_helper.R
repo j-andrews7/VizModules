@@ -66,8 +66,12 @@ compute_pairwise_stats <- function(df, x, y,
                                     per.facet = TRUE,
                                     sig.threshold = 0.05,
                                     sig.levels = c("****" = 0.0001, "***" = 0.001, "**" = 0.01)) {
+    # A tibble's `[rows, y]` is a tibble rather than a vector, and a row with no
+    # group belongs to no comparison.
+    df <- .drop_ungrouped(as.data.frame(df), x, group.by)
+
     .compute_for_subset <- function(sub_df, facet_level = NA_character_) {
-        if (test %in% c("kruskal.test", "anova")) {
+        if (test %in% .omnibus_tests) {
             return(.compute_omnibus(sub_df, x, y, test, group.by, facet_level))
         }
         .compute_pairwise(sub_df, x, y, test, paired, pairs, group.by, facet_level)
@@ -75,10 +79,8 @@ compute_pairwise_stats <- function(df, x, y,
 
     # Run tests, optionally per facet
     if (!is.null(facet.by) && nzchar(facet.by) && per.facet) {
-        facet_levels <- unique(as.character(df[[facet.by]]))
-        all_results <- lapply(facet_levels, function(flev) {
-            sub <- df[as.character(df[[facet.by]]) == flev, ]
-            .compute_for_subset(sub, facet_level = flev)
+        all_results <- lapply(.group_levels(df[[facet.by]]), function(flev) {
+            .compute_for_subset(.facet_subset(df, facet.by, flev), facet_level = flev)
         })
         stats_df <- do.call(rbind, Filter(Negate(is.null), all_results))
     } else {
@@ -103,6 +105,23 @@ compute_pairwise_stats <- function(df, x, y,
 
 
 # --- Internal helpers for compute_pairwise_stats -----------------------------
+
+# Tests giving one result over all the groups, rather than one per pair.
+.omnibus_tests <- c("kruskal.test", "anova")
+
+#' The levels of a grouping column that are present, in order of appearance
+#' @noRd
+.group_levels <- function(col) {
+    lv <- unique(as.character(col))
+    lv[!is.na(lv)]
+}
+
+#' Rows that belong to a group, for every grouping column given
+#' @noRd
+.drop_ungrouped <- function(df, x, group.by = NULL) {
+    cols <- intersect(c(x, group.by), names(df))
+    df[stats::complete.cases(df[, cols, drop = FALSE]), , drop = FALSE]
+}
 
 #' Run a single pairwise test on two numeric vectors
 #' @noRd
@@ -141,9 +160,10 @@ compute_pairwise_stats <- function(df, x, y,
 #' Convert p-values to significance symbols
 #' @noRd
 .p_to_signif <- function(p, sig.threshold, sig.levels) {
-    out <- ifelse(is.na(p), "NA", ifelse(p <= sig.threshold, "*", "ns"))
+    significant <- !is.na(p) & p <= sig.threshold
+    out <- ifelse(is.na(p), "NA", ifelse(significant, "*", "ns"))
     for (nm in names(sort(sig.levels, decreasing = TRUE))) {
-        out[!is.na(p) & p <= sig.levels[[nm]]] <- nm
+        out[significant & p <= sig.levels[[nm]]] <- nm
     }
     out
 }
@@ -216,8 +236,8 @@ compute_pairwise_stats <- function(df, x, y,
 #' @keywords internal
 .pairwise_layout <- function(sub_df, x, pairs, group.by, facet_level = NA_character_) {
     if (!is.null(group.by) && nzchar(group.by)) {
-        x_levels <- unique(as.character(sub_df[[x]]))
-        grp_levels <- unique(as.character(sub_df[[group.by]]))
+        x_levels <- .group_levels(sub_df[[x]])
+        grp_levels <- .group_levels(sub_df[[group.by]])
         if (length(grp_levels) < 2) {
             return(NULL)
         }
@@ -239,7 +259,7 @@ compute_pairwise_stats <- function(df, x, y,
         })
         do.call(rbind, rows)
     } else {
-        x_levels <- unique(as.character(sub_df[[x]]))
+        x_levels <- .group_levels(sub_df[[x]])
         if (length(x_levels) < 2) {
             return(NULL)
         }
@@ -315,8 +335,10 @@ compute_pairwise_stats <- function(df, x, y,
 #'   vertical ticks, or `"flat"` for a single horizontal line. Default `"capped"`.
 #' @param group.by Character or NULL; nested grouping column.
 #' @param facet.by Character or NULL; faceting column.
-#' @param x.order Character vector; order of x-axis categories. If NULL, derived
-#'   from unique values of `x` column.
+#' @param x.order Character vector; order of x-axis categories. If NULL, read
+#'   from the axes of `fig`, or, when it has no categorical x-axis, taken as the
+#'   order ggplot2 draws `x` in: its levels that have data for a factor, sorted
+#'   values otherwise.
 #' @param font.size Numeric; size of annotation text. Default 12.
 #' @param step.increase Numeric; fraction of y-range for spacing between
 #'   successive brackets. Default 0.06.
@@ -395,6 +417,9 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
                                      bracket.inset = 0.025,
                                      dodge.width = 1,
                                      free.y = FALSE) {
+    display <- match.arg(display, c("p.adj", "p.value", "symbol"))
+    bracket.style <- match.arg(bracket.style, c("capped", "flat"))
+
     empty_result <- list(annotations = list(), shapes = list(), y.max = NULL)
 
     if (is.null(stats_df) || nrow(stats_df) == 0) {
@@ -410,8 +435,9 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     }
 
     # Separate omnibus from pairwise results
-    omnibus_df <- stats_df[stats_df$group1 == "all", ]
-    pairwise_df <- stats_df[stats_df$group1 != "all", ]
+    is_omnibus <- stats_df$test %in% .omnibus_tests
+    omnibus_df <- stats_df[is_omnibus, ]
+    pairwise_df <- stats_df[!is_omnibus, ]
 
     all_annotations <- list()
     all_shapes <- list()
@@ -425,12 +451,6 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
 
     if (nrow(pairwise_df) == 0) {
         return(list(annotations = all_annotations, shapes = all_shapes, y.max = NULL))
-    }
-
-    # Determine x-axis order
-    if (is.null(x.order)) {
-        col_data <- df[[x]]
-        x.order <- if (is.factor(col_data)) levels(col_data) else unique(as.character(col_data))
     }
 
     # Bracket geometry is measured against the values drawn. ggplot drops
@@ -452,6 +472,12 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
         return(list(annotations = all_annotations, shapes = all_shapes, y.max = NULL))
     }
 
+    # A plot_ly() figure has no axes until it is built.
+    if (inherits(fig, "plotly") && is.null(fig$x$layout$xaxis$type)) {
+        fig <- .ensure_built(fig)
+    }
+    x_axes <- .categorical_x_axes(fig, df[[x]])
+
     # Build facet axis map
     facet_axis_map <- .build_facet_axis_map(fig, facet.by)
     # Each panel of a free y scale spans only its own data, so brackets are
@@ -464,8 +490,22 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     global_y_max <- global_geom$v_max
     axis_ranges <- list()
 
-    # Draw one set of brackets on one panel, measured against `geom`.
-    draw <- function(rows, geom, xref, yref) {
+    # Place one set of comparisons on one panel, stack them into non-overlapping
+    # levels, and draw them, measured against `geom`.
+    draw <- function(rows, panel_df, geom, xref, yref) {
+        axis <- x_axes[[xref]]
+        rows <- .assign_bracket_levels(
+            rows, x.order %||% axis$levels %||% .drawn_levels(df[[x]]), group.by,
+            panel_df, bracket.inset,
+            x = x, dodge.width = dodge.width
+        )
+        if (nrow(rows) == 0) {
+            return(invisible())
+        }
+        shift <- (axis$first %||% 1) - 1
+        rows$x0_draw <- rows$x0_draw + shift
+        rows$x1_draw <- rows$x1_draw + shift
+
         bracket_result <- .create_bracket_shapes(
             rows, geom$v_max, geom$v_unit, geom$bump, geom$tick_height,
             display, bracket.style, line.color, line.width,
@@ -484,63 +524,30 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     }
 
     # Process brackets per facet level
-    facet_levels <- unique(pairwise_df$facet_level)
-    if (all(is.na(facet_levels))) facet_levels <- NA_character_
-
-    for (flev in facet_levels) {
-        if (is.na(flev)) {
-            facet_rows <- pairwise_df[is.na(pairwise_df$facet_level), ]
-            xref <- "x"
-            yref <- "y"
-        } else {
-            facet_rows <- pairwise_df[!is.na(pairwise_df$facet_level) &
-                pairwise_df$facet_level == flev, ]
-            if (length(facet_axis_map) > 0 && flev %in% names(facet_axis_map)) {
-                xref <- facet_axis_map[[flev]]$x
-                yref <- facet_axis_map[[flev]]$y
-            } else {
-                xref <- "x"
-                yref <- "y"
-            }
+    for (flev in unique(pairwise_df$facet_level)) {
+        if (!is.na(flev)) {
+            panel <- facet_axis_map[[flev]] %||% list(x = "x", y = "y")
+            panel_df <- .facet_subset(df, facet.by, flev)
+            geom <- if (free.y) geometry(panel_df[[y]]) %||% global_geom else global_geom
+            draw(pairwise_df[pairwise_df$facet_level %in% flev, ], panel_df, geom, panel$x, panel$y)
+            next
         }
 
-        if (nrow(facet_rows) == 0) next
-
-        # Position, sort, inset and pack the brackets into non-overlapping levels
-        facet_rows <- .assign_bracket_levels(
-            facet_rows, x.order, group.by,
-            .facet_subset(df, facet.by, flev), bracket.inset,
-            x = x, dodge.width = dodge.width
-        )
-
-        if (!free.y) {
-            draw(facet_rows, global_geom, xref, yref)
-        } else if (!is.na(flev)) {
-            draw(facet_rows, geometry(.facet_subset(df, facet.by, flev)[[y]]) %||% global_geom, xref, yref)
-        } else {
-            # Comparisons pooled across facets are drawn on every panel; under a
-            # free scale each copy has to sit on its own panel's data.
-            panel_levels <- intersect(names(facet_axis_map), unique(as.character(df[[facet.by]])))
-            for (plev in panel_levels) {
-                draw(
-                    facet_rows, geometry(.facet_subset(df, facet.by, plev)[[y]]) %||% global_geom,
-                    facet_axis_map[[plev]]$x, facet_axis_map[[plev]]$y
-                )
-            }
+        rows <- pairwise_df[is.na(pairwise_df$facet_level), ]
+        # Comparisons pooled across facets are drawn on every panel, each where
+        # that panel draws the groups and, under a free scale, on its own data.
+        panel_levels <- intersect(names(facet_axis_map), .group_levels(df[[blank_to_null(facet.by) %||% x]]))
+        if (length(panel_levels) == 0) {
+            draw(rows, df, global_geom, "x", "y")
+        }
+        for (plev in panel_levels) {
+            panel_df <- .facet_subset(df, facet.by, plev)
+            geom <- if (free.y) geometry(panel_df[[y]]) %||% global_geom else global_geom
+            draw(rows, panel_df, geom, facet_axis_map[[plev]]$x, facet_axis_map[[plev]]$y)
         }
     }
 
     global_y_max <- global_y_max + global_geom$v_unit
-
-    # Replicate annotations to extra facet panels when per-facet is disabled.
-    # Under a free scale they were drawn per panel above.
-    if (!free.y && length(facet_axis_map) > 0 && all(is.na(unique(pairwise_df$facet_level)))) {
-        replicated <- .replicate_to_facet_panels(
-            all_annotations, all_shapes, facet_axis_map
-        )
-        all_annotations <- replicated$annotations
-        all_shapes <- replicated$shapes
-    }
 
     # Re-add omnibus annotation if present
     if (nrow(omnibus_df) > 0) {
@@ -571,19 +578,58 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
         !nzchar(facet.by) || !facet.by %in% names(df) || is.na(facet_level)) {
         return(df)
     }
-    df[as.character(df[[facet.by]]) == facet_level, , drop = FALSE]
+    df[which(as.character(df[[facet.by]]) == facet_level), , drop = FALSE]
+}
+
+#' The levels of a column in the order ggplot2 draws them on a discrete axis
+#'
+#' A factor's levels that have data, or the sorted values of anything else.
+#'
+#' @noRd
+.drawn_levels <- function(col) {
+    levels(factor(col))
+}
+
+#' The categorical x-axes of a figure
+#'
+#' Reads the categories off the axes themselves, since each plot function has its
+#' own rule for ordering a column (ggplot2 sorts a character column, plotthis
+#' keeps its order of appearance), and a facet panel with a free x scale has only
+#' its own categories. `ggplotly()` draws a discrete axis as a linear one with
+#' ticks at 1, 2, ...; a native plotly category axis starts at 0.
+#'
+#' @param fig A built plotly figure, or `NULL`.
+#' @param col The column on the x-axis. An axis naming none of its values is not
+#'   one of its categorical axes.
+#' @return A list keyed by axis reference (`"x"`, `"x2"`, ...) of
+#'   `list(levels, first)`, the categories in order and the position of the first.
+#' @noRd
+.categorical_x_axes <- function(fig, col) {
+    layout <- fig$x$layout
+    ids <- grep("^xaxis[0-9]*$", names(layout), value = TRUE)
+    axes <- lapply(ids, function(id) {
+        ax <- layout[[id]]
+        native <- identical(ax$type, "category")
+        lv <- as.character(unlist(if (native) ax$categoryarray else ax$ticktext))
+        if (!any(lv %in% as.character(col)) ||
+            (!native && !isTRUE(all.equal(as.numeric(unlist(ax$tickvals)), seq_along(lv))))) {
+            return(NULL)
+        }
+        list(levels = lv, first = if (native) 0 else 1)
+    })
+    names(axes) <- sub("axis", "", ids)
+    Filter(Negate(is.null), axes)
 }
 
 #' Group levels present at one x category, in the order ggplot2 dodges them
 #'
-#' `ggplot2` orders discrete levels by the factor's levels, or alphabetically
-#' for a character column, and dodges only the levels actually present at that
-#' x position.
+#' `ggplot2` dodges only the levels actually present at that x position; see
+#' `.drawn_levels()` for their order.
 #'
 #' @noRd
 .groups_at_x <- function(df, x, group.by, x_level) {
     col <- df[[group.by]]
-    lv <- if (is.factor(col)) levels(col) else sort(unique(as.character(col)))
+    lv <- .drawn_levels(col)
     if (is.null(x) || length(x) != 1 || is.na(x) || !x %in% names(df)) {
         return(lv)
     }
@@ -886,33 +932,6 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     list(shapes = shapes, annotations = annotations, y_max = local_y_max)
 }
 
-#' Replicate annotations/shapes to extra facet panels
-#' @noRd
-.replicate_to_facet_panels <- function(all_annotations, all_shapes, facet_axis_map) {
-    axis_pairs <- unique(lapply(facet_axis_map, function(p) p))
-    extra_pairs <- Filter(function(p) !(p$x == "x" && p$y == "y"), axis_pairs)
-
-    if (length(extra_pairs) > 0) {
-        base_annotations <- all_annotations
-        base_shapes <- all_shapes
-        for (pair in extra_pairs) {
-            for (a in base_annotations) {
-                a$xref <- pair$x
-                a$yref <- pair$y
-                all_annotations[[length(all_annotations) + 1]] <- a
-            }
-            for (s in base_shapes) {
-                s$xref <- pair$x
-                s$yref <- pair$y
-                all_shapes[[length(all_shapes) + 1]] <- s
-            }
-        }
-    }
-
-    list(annotations = all_annotations, shapes = all_shapes)
-}
-
-
 #' Y-axis top needed to draw statistical annotation brackets in full
 #'
 #' Works out how high the significance brackets from [create_stat_annotations()]
@@ -995,10 +1014,11 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
         return(NULL)
     }
     # Omnibus tests produce a single caption, not brackets.
-    if (length(test) == 1 && test %in% c("kruskal.test", "anova")) {
+    if (length(test) == 1 && test %in% .omnibus_tests) {
         return(NULL)
     }
 
+    df <- as.data.frame(df)
     y <- y[!is.na(y) & nzchar(y)]
     if (length(y) == 0 || !all(y %in% names(df))) {
         return(NULL)
@@ -1025,8 +1045,7 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
         if (is.null(stats_df) || nrow(stats_df) == 0) {
             return(NULL)
         }
-        keep <- !is.na(stats_df$p.adj) & stats_df$p.adj <= sig.threshold &
-            stats_df$group1 != "all"
+        keep <- !is.na(stats_df$p.adj) & stats_df$p.adj <= sig.threshold
         rows <- stats_df[keep, c("group1", "group2", "x_level", "facet_level"), drop = FALSE]
         if (nrow(rows) == 0) {
             return(NULL)
@@ -1062,11 +1081,8 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
             nzchar(facet.by) && facet.by %in% names(df) && isTRUE(per.facet)
 
         rows <- if (faceted) {
-            facet_levels <- unique(as.character(df[[facet.by]]))
-            per_level <- lapply(facet_levels, function(flev) {
-                .pairwise_layout(
-                    df[as.character(df[[facet.by]]) == flev, ], x, pairs, group.by, flev
-                )
+            per_level <- lapply(.group_levels(df[[facet.by]]), function(flev) {
+                .pairwise_layout(.facet_subset(df, facet.by, flev), x, pairs, group.by, flev)
             })
             do.call(rbind, Filter(Negate(is.null), per_level))
         } else {
@@ -1078,8 +1094,7 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
         return(0L)
     }
 
-    col_data <- df[[x]]
-    x.order <- if (is.factor(col_data)) levels(col_data) else unique(as.character(col_data))
+    x.order <- .drawn_levels(df[[x]])
 
     max_level <- 0L
     for (flev in unique(rows$facet_level)) {
@@ -1151,7 +1166,7 @@ stat_bracket_headroom <- function(df, x, y, group.by = NULL, facet.by = NULL,
 
     stat_bracket_y_max(
         df = df, x = x, y = y,
-        pairs = parse_pair_strings(input$stat.pairs),
+        pairs = parse_pair_strings(input$stat.pairs, .group_levels(df[[blank_to_null(group.by) %||% x]])),
         group.by = group.by, facet.by = facet.by, per.facet = per.facet,
         step.increase = num_or(input$stat.step.increase, 0.06),
         text.bump = num_or(input$stat.text.bump, 0.04),
@@ -1371,13 +1386,13 @@ apply_stat_annotations <- function(fig, stat_result, y.min = NULL, y.max = NULL)
 #' @export
 generate_pair_strings <- function(df, x, group.by = NULL) {
     if (!is.null(group.by) && nzchar(group.by) && group.by %in% names(df)) {
-        grp_levels <- unique(as.character(df[[group.by]]))
+        grp_levels <- .group_levels(df[[group.by]])
         if (length(grp_levels) < 2) {
             return(character(0))
         }
         pairs_list <- combn(grp_levels, 2, simplify = FALSE)
     } else {
-        x_levels <- unique(as.character(df[[x]]))
+        x_levels <- .group_levels(df[[x]])
         if (length(x_levels) < 2) {
             return(character(0))
         }
@@ -1393,21 +1408,40 @@ generate_pair_strings <- function(df, x, group.by = NULL) {
 #' back into a list of length-2 character vectors for [compute_pairwise_stats()].
 #'
 #' @param pair_strings Character vector of pair strings from UI input.
+#' @param levels Optional character vector of the group levels the pairs are
+#'   between. Needed when a level may itself contain `" vs "`, as contrast names
+#'   often do: the string is then split where both halves are levels.
 #'
 #' @return A list of length-2 character vectors, or NULL if input is empty.
 #'
 #' @examples
 #' parse_pair_strings(c("setosa vs versicolor", "versicolor vs virginica"))
 #'
+#' parse_pair_strings("KO vs WT vs Het vs WT", levels = c("KO vs WT", "Het vs WT"))
+#'
 #' @author Jared Andrews
 #' @export
-parse_pair_strings <- function(pair_strings) {
+parse_pair_strings <- function(pair_strings, levels = NULL) {
     if (is.null(pair_strings) || length(pair_strings) == 0 ||
         all(!nzchar(pair_strings))) {
         return(NULL)
     }
     pair_strings <- pair_strings[nzchar(pair_strings)]
-    lapply(strsplit(pair_strings, " vs "), trimws)
+    lapply(pair_strings, function(pair) {
+        for (split in .pair_splits(pair)) {
+            if (all(split %in% levels)) {
+                return(split)
+            }
+        }
+        trimws(strsplit(pair, " vs ", fixed = TRUE)[[1]])
+    })
+}
+
+#' Every way to split a pair string into two at a " vs "
+#' @noRd
+.pair_splits <- function(pair) {
+    at <- gregexpr(" vs ", pair, fixed = TRUE)[[1]]
+    lapply(at[at > 0], function(i) c(substr(pair, 1, i - 1), substring(pair, i + 4)))
 }
 
 
@@ -1443,9 +1477,10 @@ default_stat_pairs <- function(defaults, pair_strings) {
         return("")
     }
 
-    unordered <- function(x) {
-        vapply(parse_pair_strings(x), function(p) paste(sort(p), collapse = "\r"), character(1))
-    }
-    seeded <- pair_strings[unordered(pair_strings) %in% unordered(wanted)]
+    named <- vapply(pair_strings, function(pair) {
+        reversed <- vapply(.pair_splits(pair), function(p) paste(rev(p), collapse = " vs "), character(1))
+        any(c(pair, reversed) %in% wanted)
+    }, logical(1))
+    seeded <- pair_strings[named]
     if (length(seeded) == 0) "" else seeded
 }

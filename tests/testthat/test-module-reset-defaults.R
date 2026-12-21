@@ -60,12 +60,12 @@ test_that("ComplexHeatmap Reset restores the starting border setting", {
     skip_if_not_installed("InteractiveComplexHeatmap")
     skip_if_not_installed("circlize")
     df <- data.frame(item = c("A", "B"), first = c(1, 2), second = c(3, 5))
-    for (defaults in list(NULL, list(border = TRUE), list(border = "invalid"))) {
+    for (defaults in list(NULL, list(border = FALSE), list(border = "invalid"))) {
         ui <- as.character(ComplexHeatmap_HeatmapInputsUI("hm", df, defaults = defaults))
         tag <- regmatches(ui, regexpr('<input id="hm-border"[^>]*>', ui))
         expect_length(tag, 1L)
         start <- grepl("checked", tag, fixed = TRUE)
-        expect_identical(start, !is.null(defaults) && isTRUE(defaults$border))
+        expect_identical(start, !identical(defaults$border, FALSE))
         expect_identical(.module_reset_value(ComplexHeatmap_HeatmapServer, df, defaults, "border"), start)
     }
 })

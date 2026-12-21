@@ -99,10 +99,6 @@ stats_df <- compute_pairwise_stats(
     p.adjust.method = "holm"
 )
 
-# Build the figure with ggplot2 + ggplotly(), matching how the plot modules
-# construct their figures. This matters for bracket placement: ggplotly()
-# categorical axes are 1-based (the first factor level sits at x = 1), which
-# is the convention create_stat_annotations() expects.
 p <- ggplot(example_iris, aes(x = Species, y = Sepal.Length)) +
     geom_boxplot()
 fig <- ggplotly(p)
@@ -119,12 +115,10 @@ stat_result <- create_stat_annotations(
 apply_stat_annotations(fig, stat_result)
 ```
 
-> **Axis coordinates.** `create_stat_annotations()` positions brackets using
-> 1-based categorical x-coordinates, matching figures built with `ggplotly()`
-> (as every VizModules plot module does). If you build the figure with a raw
-> `plot_ly(type = "box")` call instead, plotly uses 0-based category positions
-> and the brackets will appear shifted one category to the right — prefer
-> `ggplotly()` for a `ggplot` object to stay consistent with the modules.
+> **Axis coordinates.** `create_stat_annotations()` reads the order and the
+> positions of the categories from the x-axis of `fig`, so it works with both
+> `ggplotly()` and `plot_ly()` figures. With `fig = NULL` it assumes the order
+> ggplot2 draws, with the first category at 1.
 
 ### Restricting comparisons
 
@@ -142,6 +136,8 @@ stats_df <- compute_pairwise_stats(
     pairs = pairs
 )
 ```
+
+If the group names may contain `" vs "` themselves (contrast names, say), give `parse_pair_strings()` the names as `levels` so it knows where to split.
 
 ### Faceted plots and nested grouping
 
@@ -179,7 +175,7 @@ apply_stat_annotations(fig, stat_result)
 
 | Column | Description |
 |--------|-------------|
-| `group1`, `group2` | Groups compared (`"all"` for omnibus) |
+| `group1`, `group2` | Groups compared (`"all"` for omnibus tests, which `test` identifies) |
 | `p.value`, `p.adj` | Raw and adjusted p-values |
 | `p.signif` | Significance symbol (`ns`, `*`, `**`, `***`, `****`) |
 | `test` | Test name |

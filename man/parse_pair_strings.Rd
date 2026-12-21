@@ -4,10 +4,14 @@
 \alias{parse_pair_strings}
 \title{Parse pair strings from UI into list of length-2 vectors}
 \usage{
-parse_pair_strings(pair_strings)
+parse_pair_strings(pair_strings, levels = NULL)
 }
 \arguments{
 \item{pair_strings}{Character vector of pair strings from UI input.}
+
+\item{levels}{Optional character vector of the group levels the pairs are
+between. Needed when a level may itself contain \code{" vs "}, as contrast names
+often do: the string is then split where both halves are levels.}
 }
 \value{
 A list of length-2 character vectors, or NULL if input is empty.
@@ -18,6 +22,8 @@ back into a list of length-2 character vectors for \code{\link[=compute_pairwise
 }
 \examples{
 parse_pair_strings(c("setosa vs versicolor", "versicolor vs virginica"))
+
+parse_pair_strings("KO vs WT vs Het vs WT", levels = c("KO vs WT", "Het vs WT"))
 
 }
 \author{
