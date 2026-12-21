@@ -778,9 +778,14 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
                 }, character(1)),
                 stringsAsFactors = FALSE
             )
+            # The archive's CSVs leave out row names, so the labels are a column.
+            plot_data <- as.data.frame(mat)
+            if (!is.null(rownames(mat))) {
+                plot_data <- cbind(row = rownames(mat), plot_data)
+            }
             list(
                 plot = NULL,
-                plot_data = as.data.frame(mat),
+                plot_data = plot_data,
                 stats = NULL,
                 inputs = input_df,
                 # On the summary rather than only on the reactive, so the
