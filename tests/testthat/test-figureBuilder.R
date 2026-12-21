@@ -289,6 +289,9 @@ test_that("a ComplexHeatmap panel works end to end on the canvas", {
         )
         expect_null(source$plot)
         expect_equal(nrow(source$plot_data), nrow(example_heatmap_matrix))
+        # The archive's CSV has no row names, so the genes are a column (#410).
+        expect_identical(names(source$plot_data)[1], "row")
+        expect_identical(source$plot_data$row, as.character(example_heatmap_matrix$gene))
         expect_true(is.function(source$vector_svg))
         expect_true(is.function(source$raster_png))
 
@@ -382,4 +385,53 @@ test_that(".figure_builder_sources drops a panel it cannot build", {
 
     # One bad panel must not cost the user the rest of the canvas.
     expect_named(out, "Bar #2")
+})
+
+test_that("a registry entry's functions get only the arguments they accept (#412)", {
+    seen <- NULL
+    entry <- list(
+        label = "Demo",
+        inputs_ui = function(id) shiny::tags$div("controls"),
+        output_ui = function(id) shiny::tags$div("plot"),
+        server_fn = function(id, data_reactive) {
+            seen <<- data_reactive
+            shiny::moduleServer(id, function(input, output, session) shiny::reactive(NULL))
+        }
+    )
+    args <- list(data_list = list(d1 = data.frame(a = 1:3)), module_registry = list(demo = entry))
+    shiny::testServer(figureBuilderServer, args = args, {
+        session$setInputs(pb_add = 1)
+        session$setInputs(pb_new_module = "demo", pb_new_dataset = "d1")
+        session$setInputs(pb_add_confirm = 1)
+        expect_equal(rv$panel_ids, "panel1")
+        expect_equal(seen(), data.frame(a = 1:3))
+    })
+
+    # Through `...`, only values that are set.
+    expect_named(.call_module_fn(function(id, ...) list(...), list("a"), list(x = 1, y = NULL)), "x")
+    expect_equal(.call_module_fn(function(id, y) y, list("a"), list(x = 1, y = NULL)), NULL)
+})
+
+test_that("an uploaded file's blank and repeated headers are repaired (#409)", {
+    path <- withr::local_tempfile(fileext = ".csv", lines = c('"",Cell Type,value,value', "r1,a,1,2", "r2,b,3,4"))
+    shiny::testServer(figureBuilderServer, args = list(data_list = list(d1 = data.frame(a = 1))), {
+        session$setInputs(pb_data_file = data.frame(name = "up.csv", datapath = path), pb_data_name = "")
+        session$setInputs(pb_data_add = 1)
+        expect_named(dataset_store()$up, c("X", "Cell Type", "value", "value.1"))
+    })
+})
+
+test_that("panel order depends on the layout alone (#416)", {
+    node <- Sys.which("node")
+    skip_if(!nzchar(node), "node is not installed")
+    js <- .figure_builder_js()
+    fn <- regmatches(js, regexpr("(?s)function pbReadingOrder.*?\n}\r?\n", js, perl = TRUE))
+    script <- withr::local_tempfile(fileext = ".js", lines = c(fn, "
+        var a = {n: 'a', x: 300, y: 0, h: 380}, b = {n: 'b', x: 200, y: 150, h: 380};
+        var c = {n: 'c', x: 100, y: 300, h: 380};
+        [[a, b, c], [c, a, b], [b, c, a]].forEach(function(items) {
+            console.log(pbReadingOrder(items).map(function(it) { return it.n; }).join(''));
+        });"))
+    # a and b share a row; c's top is too far below a's to join them.
+    expect_equal(system2(node, shQuote(script), stdout = TRUE), rep("bac", 3))
 })

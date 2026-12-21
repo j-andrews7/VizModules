@@ -22,12 +22,23 @@ the primary table is filtered and shown in the panel's table pane.}
 offer. If \code{NULL} (the default), all bundled VizModules modules are offered,
 each opening on the same example figure as in \code{\link[=moduleGalleryApp]{moduleGalleryApp()}}.
 Each entry is itself a list with components: \code{label} (character, shown in the
-picker), \code{dataset} (character, the dataset name its \code{defaults} were written
-for), \code{inputs_ui}, \code{output_ui}, and \code{server_fn} (the module's three
-functions), and \code{defaults} (a named list of input defaults applied only when
-\code{dataset} is the chosen dataset). \code{defaults} is passed to both \code{inputs_ui}
-and \code{server_fn}, so it can seed server-rendered controls such as the group
-color picker. An entry may also carry \code{primary.table}, naming which table of
+picker), \code{inputs_ui}, \code{output_ui}, and \code{server_fn} (the module's three
+functions), and optionally \code{dataset} (character, the dataset name its
+\code{defaults} were written for) and \code{defaults} (a named list of input defaults
+applied only when \code{dataset} is the chosen dataset). \code{defaults} is passed to
+both \code{inputs_ui} and \code{server_fn}, so it can seed server-rendered controls such
+as the group color picker.
+
+The functions are called as \code{inputs_ui(id, data, defaults = )},
+\code{output_ui(id, resizable = FALSE)}, and \code{server_fn(id, data, defaults = )},
+where \code{data} is a data frame in the UI and a reactive in the server. \code{data} is
+passed by position, so it may have another name, and \code{defaults} and
+\code{resizable} are passed only to a function that accepts them, so the wrappers
+in \code{vignette("custom-modules")} work as they are. \code{server_fn} should return
+the reactive its base module returns, which is what puts the panel in the
+source archive.
+
+An entry may also carry \code{primary.table}, naming which table of
 a multi-table dataset gets filtered (the first by default); its presence is
 also what marks the module as able to take a multi-table dataset at all, so
 modules without it are handed the primary table alone and any dataset stays

@@ -40,7 +40,7 @@ plotthis_DotPlotApp <- function(data_list = NULL, defaults = NULL, hide.inputs =
     if (is.null(data_list)) {
         example <- .module_example("dotplot")
         data_list <- example$data_list
-        defaults <- utils::modifyList(example$defaults, defaults %||% list())
+        defaults <- .merge_defaults(example$defaults, defaults)
     }
     createModuleApp(
         inputs_ui_fn = plotthis_DotPlotInputsUI,
