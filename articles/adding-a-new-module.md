@@ -12,6 +12,14 @@ helpers to implement them.
 And a fair few are to keep you from shooting yourself in the foot and
 avoiding most of the common module pitfalls.
 
+The figure below shows the steps a module runs and the helper behind
+each. A new module supplies its own controls and plot function (steps 1
+and 3) and calls the shared helpers for the rest.
+
+![The steps inside a VizModules module, the exported helper behind each,
+and the points where a module can be
+extended.](../reference/figures/vizmodules-module-anatomy.svg)
+
 If you are working with an AI coding agent, the package ships an [Agent
 Skill](https://agentskills.io) covering exactly this checklist -
 **`vizmodules-new-module`** - along with the required roxygen sections,

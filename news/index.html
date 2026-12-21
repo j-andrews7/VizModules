@@ -56,7 +56,7 @@
 <h3 id="improvednew-functionality-0-7-0">Improved/New Functionality<a class="anchor" aria-label="anchor" href="#improvednew-functionality-0-7-0"></a></h3>
 <div class="section level4">
 <h4 id="tests-0-7-0">Tests<a class="anchor" aria-label="anchor" href="#tests-0-7-0"></a></h4>
-<p>Better data sharing and setup to reduce testing time.</p>
+<p>Better data sharing and setup to reduce testing time. Assertions that could not fail now compare exact values, and the expression sandbox tests cover hostile calls nested inside allowed ones.</p>
 </div>
 <div class="section level4">
 <h4 id="all-modules-0-7-0">All modules<a class="anchor" aria-label="anchor" href="#all-modules-0-7-0"></a></h4>
@@ -76,7 +76,7 @@
 <h4 id="parallelcoordinatesplot-pieplot-and-radarplot-0-7-0">
 <code>parallelCoordinatesPlot</code>, <code>piePlot</code>, and <code>radarPlot</code>
 <a class="anchor" aria-label="anchor" href="#parallelcoordinatesplot-pieplot-and-radarplot-0-7-0"></a></h4>
-<ul><li>The title now sits a fixed distance above the plot at any plot size. Before, it was placed at a fraction of the figure’s height and could overlap other plot elements. In general, there shoudl be no instances where title elements extend beyond the plot area now.</li>
+<ul><li>The title now sits a fixed distance above the plot at any plot size. Before, it was placed at a fraction of the figure’s height and could overlap other plot elements. In general, there should be no instances where title elements extend beyond the plot area now.</li>
 <li>
 <strong>Margin Top</strong> now applies to parallel coordinates plots, which plotly always drew with a 100 pixel top margin previously.</li>
 </ul></div>
@@ -115,7 +115,8 @@
 </div>
 <div class="section level3">
 <h3 id="documentation-0-7-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-7-0"></a></h3>
-<ul><li>Fixed the <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> example.</li>
+<ul><li>Fixed the <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> example, and restored the <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code> example, which had been commented out and so ran nothing.</li>
+<li>New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.</li>
 </ul></div>
 </div>
     <div class="section level2">

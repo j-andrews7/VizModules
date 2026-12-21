@@ -11,7 +11,7 @@ color selection and dynamic feature generation. Built on dittoViz and
 plotthis, all plots use plotly for interactive features (except for
 ComplexHeatmap_Heatmap module).
 
-**Stack**: R 4.6.1+, Shiny, roxygen2 \| **Version**: 0.6.0 \|
+**Stack**: R 4.6.1+, Shiny, roxygen2 \| **Version**: 0.7.0 \|
 **License**: MIT
 
 ## Repository Structure

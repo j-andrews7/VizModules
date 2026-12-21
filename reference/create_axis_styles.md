@@ -71,7 +71,8 @@ Jacob Martin
 input <- list(
     axis.title.font.size = 14, axis.title.font.family = "Arial",
     axis.title.font.color = "black", axis.tickfont.size.x = 10, axis.tickfont.size.y = 12,
-    axis.tickfont.color.x = "black", axis.tickfont.color.y = "grey30", axis.tickfont.family = "Arial",
+    axis.tickfont.color.x = "black", axis.tickfont.color.y = "grey30",
+    axis.tickfont.family = "Arial",
     axis.tickangle.x = 0, axis.tickangle.y = 0, axis.ticks = "outside",
     axis.tickcolor = "black", axis.ticklen = 5, axis.tickwidth = 1,
     show.grid.x = TRUE, show.grid.y = TRUE, grid.color = "grey90"

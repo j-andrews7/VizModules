@@ -10,6 +10,18 @@ full functionality of the base modules.
 This vignette demonstrates how to create a custom module by building on
 top of the `scatterPlot` module.
 
+A typical module runs the steps on the left of the figure below, each
+built from exported helpers. A wrapper changes a base module at the
+points on the right: it turns its own data structure into a data frame,
+adds its own controls, presets or hides the base module’s, and (for the
+scatter module) draws extra layers. A module written from scratch
+supplies only its plot function and reuses the other steps. The sections
+below take these in turn.
+
+![The steps inside a VizModules module, the exported helper behind each,
+and the points where a module can be
+extended.](../reference/figures/vizmodules-module-anatomy.svg)
+
 If you are working with an AI coding agent, the package ships an [Agent
 Skill](https://agentskills.io) covering exactly this material
 (**`vizmodules-custom-module`**), along with the namespace contract,

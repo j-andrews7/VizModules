@@ -11,7 +11,9 @@ of text elements needed.
 
 #### Tests
 
-Better data sharing and setup to reduce testing time.
+Better data sharing and setup to reduce testing time. Assertions that
+could not fail now compare exact values, and the expression sandbox
+tests cover hostile calls nested inside allowed ones.
 
 #### All modules
 
@@ -48,7 +50,7 @@ Better data sharing and setup to reduce testing time.
 
 - The title now sits a fixed distance above the plot at any plot size.
   Before, it was placed at a fraction of the figure’s height and could
-  overlap other plot elements. In general, there shoudl be no instances
+  overlap other plot elements. In general, there should be no instances
   where title elements extend beyond the plot area now.
 - **Margin Top** now applies to parallel coordinates plots, which plotly
   always drew with a 100 pixel top margin previously.
@@ -116,7 +118,12 @@ Better data sharing and setup to reduce testing time.
 
 - Fixed the
   [`setup_reactive_defaults()`](https://j-andrews7.github.io/VizModules/reference/setup_reactive_defaults.md)
-  example.
+  example, and restored the
+  [`register_model_backend()`](https://j-andrews7.github.io/VizModules/reference/register_model_backend.md)
+  example, which had been commented out and so ran nothing.
+- New figure of the steps inside a module, the exported helper behind
+  each, and the points where a module can be extended, in the README,
+  the paper, and the custom-modules and adding-a-new-module vignettes.
 
 ## VizModules 0.6.0
 
