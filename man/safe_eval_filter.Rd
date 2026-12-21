@@ -14,14 +14,18 @@ safe_eval_filter(expr_text, data)
 }
 \value{
 A logical vector the same length as \code{nrow(data)}, or \code{NULL} if the
-input is empty, unparseable, or contains disallowed operations.
+input is empty, or (with a warning) if it is not a single string, is
+unparseable, contains disallowed operations, or does not give one logical
+value per row.
 }
 \description{
 Parses the expression text, validates that it only contains allowed
 operations (comparisons, logical operators, column references, and
 literals), then evaluates it in a restricted environment containing
 only the data frame columns. Returns a logical vector suitable for
-row subsetting, or \code{NULL} if the input is empty or invalid.
+row subsetting, or \code{NULL} if the input is empty or invalid. An expression
+that is not a test of each row (\code{x}, \code{-1}, \code{is.null(x)}) is invalid, while
+a bare \code{TRUE} or \code{FALSE} applies to every row.
 }
 \details{
 \strong{Use this function any time a module evaluates a user-typed expression

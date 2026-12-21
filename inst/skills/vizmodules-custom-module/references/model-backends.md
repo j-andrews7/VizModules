@@ -48,6 +48,10 @@ register_model_backend("gam", list(
 Formula terms are whitelisted for safety, so a GAM using `s()` or `te()` also needs
 those added to the whitelist, `.formula_allowed_calls()` in `R/parse_utils.R`.
 
+The left side must be the plotted Y column by itself, and the right side must use the
+plotted X column (or name no column, as in `y ~ 1`); any other formula is rejected with a
+note, so `fit()` never sees a transformed or multi-column response.
+
 ## What `data` holds
 
 `fit()` receives the values **as plotted**: with an X/Y adjustment on (a z-score, `log10`,
