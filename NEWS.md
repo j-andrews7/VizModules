@@ -1,4 +1,4 @@
-# VizModules 0.7.0.9000
+# VizModules 0.7.0
 
 Don't tread on my margins, bro (now with 30% fewer overlaps). Axis titles and legends should no longer float all over the place when the plot is resized. Generally better spacing and less manual repositioning of text elements needed.
 
@@ -12,7 +12,7 @@ Better data sharing and setup to reduce testing time.
 
 * Plot margins smaller by default (30 pixels sides and bottom, 40 on top), leaving more of the figure to the plot. All four **Margin** inputs are now minimums - a side widens to fit what is drawn beyond the plot area there (titles, tick labels, a size legend, or the outer labels of a pie, radar, or parallel coordinates plot), so nothing is cut off at the smaller defaults. A title typed into the plot widens the top margin to fit it, and is now kept when the plot is redrawn.
 * Legend entries sit closer together, so a long legend fits beside the plot with less or no scrolling. plotly put a 10 pixel gap between each entry of a ggplotly legend for no real reason that I can tell. In a legend with sections, such as a scatter plot's colour and shape sections, the gap removed is the one between sections.
-* The Axes tab sets the tick label size and color of each axis separately (**X Tick Label Size**, **Y Tick Label Size**, **X Tick Label Color**, **Y Tick Label Color**), as it already did the angle. 
+* The Axes tab sets the tick label size and color of each axis separately (**X Tick Label Size**, **Y Tick Label Size**, **X Tick Label Color**, **Y Tick Label Color**). 
 
 ### `DotPlot` and `scatterPlot`
 
@@ -35,7 +35,7 @@ Better data sharing and setup to reduce testing time.
 
 ### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
-* A title set with `defaults = list(title.text = )` is now drawn, as is a legend position set with `legend.x` and `legend.y` in `piePlot` and `radarPlot`; the modules documented these but never read them. A reactive default is followed, replacing a typed title or dragged legend when it changes, and **Reset** restores the default.
+* A title set with `defaults = list(title.text = )` is now drawn, as is a legend position set with `legend.x` and `legend.y` in `piePlot` and `radarPlot`. Previously, the modules documented these but never read them. 
 
 ### `piePlot` and `radarPlot`
 
