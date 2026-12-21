@@ -44,14 +44,16 @@ radarPlot(
 \arguments{
 \item{df}{A data frame containing the data to plot. For a single trace, provide columns for
 categories (theta) and values (r). For multiple traces, include a grouping column.
-The function automatically closes the radar polygon by adding the first point to the end.}
+The function automatically closes the radar polygon by adding the first point to the end.
+Every polygon visits the categories in the same order, whatever the order of its rows: level order for a
+factor, otherwise order of first appearance.}
 
 \item{theta}{Character, name of the column to use for the angular categories (axes).}
 
 \item{r}{Character, name of the column to use for the radial values.}
 
 \item{group}{Optional character, name of the column to use for grouping multiple traces.
-If NULL, a single trace is plotted. Default: NULL.}
+Rows with a missing value here are left out. If NULL, a single trace is plotted. Default: NULL.}
 
 \item{colors}{Optional character vector of hex colors for the traces.
 If named, values are matched to the group values; otherwise colours are recycled.}

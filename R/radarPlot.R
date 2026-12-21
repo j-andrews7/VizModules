@@ -7,10 +7,12 @@
 #' @param df A data frame containing the data to plot. For a single trace, provide columns for
 #'   categories (theta) and values (r). For multiple traces, include a grouping column.
 #'   The function automatically closes the radar polygon by adding the first point to the end.
+#'   Every polygon visits the categories in the same order, whatever the order of its rows: level order for a
+#'   factor, otherwise order of first appearance.
 #' @param theta Character, name of the column to use for the angular categories (axes).
 #' @param r Character, name of the column to use for the radial values.
 #' @param group Optional character, name of the column to use for grouping multiple traces.
-#'   If NULL, a single trace is plotted. Default: NULL.
+#'   Rows with a missing value here are left out. If NULL, a single trace is plotted. Default: NULL.
 #' @param colors Optional character vector of hex colors for the traces.
 #'   If named, values are matched to the group values; otherwise colours are recycled.
 #' @param palette Optional character vector of fallback colors used when
@@ -150,6 +152,27 @@ radarPlot <- function(df, theta, r,
     }
     fallback_palette <- unname(fallback_palette)
 
+    # Rows in no group belong to no polygon.
+    if (!is.null(group)) {
+        df <- df[!is.na(df[[group]]), , drop = FALSE]
+    }
+
+    # The categories run round the axis in one order (level order, or order of first
+    # appearance), and each polygon visits them in it. Rows that repeat a category have no
+    # such single path, so they are joined as they come, as are numeric angles.
+    categories <- NULL
+    if (!is.numeric(df[[theta]])) {
+        categories <- if (is.factor(df[[theta]])) levels(droplevels(df[[theta]])) else unique(as.character(df[[theta]]))
+        categories <- categories[!is.na(categories)]
+    }
+    closed_polygon <- function(rows) {
+        visited <- as.character(rows[[theta]])
+        if (!is.null(categories) && !anyDuplicated(visited)) {
+            rows <- rows[order(match(visited, categories)), , drop = FALSE]
+        }
+        rbind(rows, rows[1, , drop = FALSE])
+    }
+
     # The base frame is the figure's data, which the source download exports.
     fig <- plot_ly(df)
     base_data <- fig$x$cur_data
@@ -157,10 +180,6 @@ radarPlot <- function(df, theta, r,
     # Handle single vs multiple traces
     if (is.null(group)) {
         # Single trace
-        # Automatically close the polygon by adding first point to the end
-        first_row <- df[1, , drop = FALSE]
-        df_closed <- rbind(df, first_row)
-
         colour_value <- if (!is.null(colors) && length(colors) > 0) {
             colors[1]
         } else {
@@ -170,9 +189,9 @@ radarPlot <- function(df, theta, r,
         fig <- fig |>
             add_trace(
                 type = "scatterpolar",
-                data = df_closed,
-                r = reformulate(r),
-                theta = reformulate(theta),
+                data = closed_polygon(df),
+                r = .column_formula(r),
+                theta = .column_formula(theta),
                 mode = "lines+markers",
                 fill = fill,
                 fillcolor = colour_value,
@@ -214,20 +233,16 @@ radarPlot <- function(df, theta, r,
         # Add a trace for each group
         for (i in seq_along(group_values)) {
             group_val <- group_values[i]
-            group_data <- df[df[[group]] == group_val, ]
-
-            # Automatically close the polygon by adding first point to the end
-            first_row <- group_data[1, , drop = FALSE]
-            group_data_closed <- rbind(group_data, first_row)
+            group_data <- df[df[[group]] == group_val, , drop = FALSE]
 
             fig <- fig |>
                 add_trace(
                     type = "scatterpolar",
-                    data = group_data_closed,
-                    r = reformulate(r),
-                    theta = reformulate(theta),
+                    data = closed_polygon(group_data),
+                    r = .column_formula(r),
+                    theta = .column_formula(theta),
                     name = as.character(group_val),
-                    legendgroup = reformulate(group),
+                    legendgroup = .column_formula(group),
                     mode = "lines+markers",
                     fill = fill,
                     fillcolor = colour_vector[i],
@@ -258,6 +273,15 @@ radarPlot <- function(df, theta, r,
         xanchor = "center"
     ), above = reach$t)
 
+    angular_axis <- list(
+        direction = angular.direction,
+        rotation = angular.rotation,
+        gridcolor = angular.gridcolor
+    )
+    if (length(categories) > 0) {
+        angular_axis <- c(angular_axis, list(categoryorder = "array", categoryarray = categories))
+    }
+
     # Configure layout
     fig <- layout(
         fig,
@@ -271,11 +295,7 @@ radarPlot <- function(df, theta, r,
                 linecolor = radial.linecolor,
                 gridcolor = radial.gridcolor
             ),
-            angularaxis = list(
-                direction = angular.direction,
-                rotation = angular.rotation,
-                gridcolor = angular.gridcolor
-            )
+            angularaxis = angular_axis
         ),
         showlegend = show.legend,
         legend = list(
