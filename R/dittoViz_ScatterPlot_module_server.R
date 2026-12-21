@@ -115,6 +115,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         # NOTE: We intentionally don't use colLevels() here because it converts
         # to character then back to factor, which sorts levels alphabetically.
         # ggplot2/dittoViz respect the original factor level order, so we must too.
+        # They are the levels plotted, after any color adjustment: `as.factor` makes
+        # groups of a numeric column.
         color_levels <- reactive({
             df <- data()
             color_by <- input$color.by
@@ -123,7 +125,11 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 return(character(0))
             }
 
-            col_data <- df[[color_by]]
+            # An adjustment that fails on this column is reported by the plot itself.
+            col_data <- tryCatch(
+                adjusted_values(df[[color_by]], input$color.adjustment, input$color.adj.fxn),
+                error = function(e) df[[color_by]]
+            )
 
             if (is.numeric(col_data)) {
                 return(character(0))
@@ -278,30 +284,14 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         # manual title text for that axis so it regenerates for the new variable.
         last_axis_by <- reactiveVal(NULL)
 
-        # dataframe of selected data, which is added to with multiple selections
-        selected.data <- reactiveVal()
-
-        # Observer to add selected data to selected.data
-        observeEvent(
-            .drawn_event_data("plotly_selected", plot_source, edit_store$drawn),
-            {
-                selected <- event_data("plotly_selected", source = plot_source)
-                selected.full <- rbind(selected.data(), selected)
-
-                # Since this is running on every selection, remove duplicates
-                keep <- selected.full[!duplicated(selected.full), ]
-
-                if (nrow(keep) == 0) {
-                    selected.data(NULL)
-                } else {
-                    selected.data(keep)
-                }
-            }
-        )
-
-        # Observer to clear selected data
-        observeEvent(input$annotation.clear, {
-            selected.data(NULL)
+        # Points gathered from box/lasso selections, until the traces they index change
+        selected.data <- .setup_point_selection(input, plot_source, edit_store$drawn, data, layout = function() {
+            list(
+                input$x.by, input$y.by, input$color.by, input$shape.by, input$split.by,
+                input$x.adj.fxn, input$y.adj.fxn, input$color.adj.fxn, input$color.adjustment,
+                input$plot.order, input$show.others, input$split.show.all.others,
+                input$do.contour, input$do.ellipse
+            )
         })
 
         # Reset all inputs to defaults
@@ -382,15 +372,13 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
             # Facets
             updateNumericInput(session, "split.nrow", value = get_default(defaults, "split.nrow", NA, is.numeric))
             updateNumericInput(session, "split.ncol", value = get_default(defaults, "split.ncol", NA, is.numeric))
-            update_viz_select(session, "multivar.split.dir",
-                selected = get_default(defaults, "multivar.split.dir", "col")
-            )
             update_viz_select(session, "split.adjust.scales",
                 selected = get_default(defaults, "split.adjust.scales", "fixed")
             )
 
             # Annotations
             reset_annotation_inputs(session, defaults, choices)
+            selected.data(NULL)
 
             # Legend (legend.show is reset with the other uniform legend inputs)
             updateTextInput(session, "legend.color.title",
@@ -630,7 +618,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 )
             }
 
-            p <- scatterPlot(
+            # Seeded so that a randomized Plot Order is the same on every redraw.
+            p <- with_stable_seed(scatterPlot(
                 data(),
                 x.by = isolate_fn(input$x.by),
                 y.by = isolate_fn(input$y.by),
@@ -670,7 +659,6 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 split.nrow = null.na.inputs$split.nrow,
                 split.ncol = null.na.inputs$split.ncol,
                 split.adjust = list(scales = isolate_fn(input$split.adjust.scales)),
-                multivar.split.dir = isolate_fn(input$multivar.split.dir),
                 shape.panel = as.numeric(.string_to_vector(isolate_fn(input$shape.panel))),
                 rename.color.groups = NULL,
                 rename.shape.groups = NULL,
@@ -678,7 +666,13 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 max.color = isolate_fn(input$max.color),
                 min.value = isolate_fn(input$min.value),
                 max.value = isolate_fn(input$max.value),
-                plot.order = isolate_fn(input$plot.order),
+                # dittoViz orders by the color column, and errors when there is none.
+                plot.order = if (is.null(null.na.inputs$color.by) &&
+                    isTRUE(isolate_fn(input$plot.order) %in% c("increasing", "decreasing"))) {
+                    "unordered"
+                } else {
+                    isolate_fn(input$plot.order)
+                },
                 # dittoViz takes no size scale, but adds `theme` straight onto the
                 # plot (unless show.grid.lines = FALSE, which would add a theme to
                 # it), so a size scale can ride along with the theme.
@@ -704,8 +698,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 legend.color.breaks.labels = waiver(),
                 legend.shape.title = null.na.inputs$shape.by,
                 data.out = TRUE
-            )
-            
+            ))
+
             plot_data <- p$Target_data
             # Colour mapping for fit lines â€” palette_values from color.panel() is already
             # fully resolved (match â†’ fallback â†’ rep_len â†’ setNames), so reuse it directly.
@@ -868,9 +862,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 plot_data[is.finite(plot_data[[x.plot]]) & is.finite(plot_data[[y.plot]]), , drop = FALSE]
             }
 
-            # A numeric color.by is a gradient, not groups; grouping by it would fit
-            # one line per distinct value.
-            group_col <- blank_to_null(null.na.inputs$color.by, data(), numeric_is_null = TRUE)
+            # A color plotted as numbers is a gradient, not groups; grouping by it would
+            # fit one line per distinct value.
+            group_col <- blank_to_null(p$cols_used$color.by, plot_data, numeric_is_null = TRUE)
             # Whether the fit and model lines are listed in the legend (off by default).
             lines.in.legend <- isTRUE(isolate_fn(input$model.legend.show))
 
