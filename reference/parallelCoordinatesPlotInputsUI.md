@@ -72,8 +72,8 @@ The following
 [`parallelCoordinatesPlot()`](https://j-andrews7.github.io/VizModules/reference/parallelCoordinatesPlot.md)
 parameters are not exposed as UI inputs:
 
-- `title.text` - Plot title text (plotly allows interactive editing; use
-  `defaults` to set)
+- `title.text` - Plot title text (default: none). Type it into the plot
+  or set it with `defaults`.
 
 plotly draws parallel coordinates lines one pixel wide and fully opaque,
 with no way to set their width or opacity, so there are no inputs for

@@ -11,7 +11,7 @@ figure, as the last step: return what it returns."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -115,10 +115,12 @@ it instead sends the layout and cancels the render.</p>
     <p>It performs six jobs:</p><ol><li><p>tags the figure with the module's plotly event <code>source</code> so its
 <code>plotly_relayout</code> events are captured by <code><a href="setup_manual_edits.html">setup_manual_edits()</a></code>;</p></li>
 <li><p>restores any manually repositioned legend, annotations, axis titles,
-and colorbar captured so far;</p></li>
+and colorbar captured so far, and the text of a title typed into the plot,
+widening the top margin to fit that title (a new title redraws the figure);</p></li>
 <li><p>records the figure so future relayout events can be matched to stable
 annotation keys (surviving re-ordering on rebuild);</p></li>
-<li><p>attaches the JavaScript listener that forwards colorbar drags;</p></li>
+<li><p>attaches the JavaScript listeners that forward colorbar drags and move a
+dragged size legend (see <code><a href="add_size_legend.html">add_size_legend()</a></code>) as one piece;</p></li>
 <li><p>has the figure re-rendered in place: <code>layout.transition = TRUE</code> makes the
 plotly widget update its graph with <code>Plotly.react()</code> instead of purging and
 recreating it, which is faster and keeps the user's zoom and toggled legend

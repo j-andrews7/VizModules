@@ -48,6 +48,12 @@ A `tagList` containing the axis input UI elements.
 
 ## Details
 
+Tick labels take a size and color for each axis (`axis.tickfont.size.x`,
+`axis.tickfont.size.y`, `axis.tickfont.color.x`,
+`axis.tickfont.color.y`) and one font (`axis.tickfont.family`). A
+`defaults` entry for `axis.tickfont.size` or `axis.tickfont.color` sets
+both axes.
+
 Alongside the fonts, lines, gridlines, and ticks, the inputs include
 `axis.scientific`, which writes numeric tick labels in scientific
 notation (off by default, so they never switch to it on their own; see

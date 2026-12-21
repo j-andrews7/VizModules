@@ -9,7 +9,7 @@ that matches the id used in the dittoViz_scatterPlotServer() and dittoViz_scatte
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -216,7 +216,7 @@ default: ""). Values containing spaces
 <li><p><code>legend.color.title</code> - Color legend title (UI: "Legend Title", default: "make")</p></li>
 <li><p><code>legend.color.breaks</code> - Legend tick breaks (UI: "Legend Tick Breaks", default: "")</p></li>
 <li><p><code>size.legend.x</code> - Custom size-legend x position (UI: "Size Legend X Position",
-default: 1.03); nudges the manual size legend (drawn when <code>size.by</code> is set) along the x-axis.</p></li>
+default: 1.02); nudges the manual size legend (drawn when <code>size.by</code> is set) along the x-axis.</p></li>
 <li><p><code>size.legend.y</code> - Custom size-legend y position (UI: "Size Legend Y Position",
 default: 0.35); nudges the manual size legend (drawn when <code>size.by</code> is set) along the y-axis.</p></li>
 <li><p><code>min.value</code> - Minimum value (UI: "Min Value", default: NA)</p></li>
@@ -263,8 +263,11 @@ plot area</p></li>
 <li><p><code>grid.color</code> - Gridline color (UI: "Gridline Color", default: "#CCCCCC")</p></li>
 <li><p><code>axis.linecolor</code> - Color of axis lines (UI: "Axis Line Color", default: "black")</p></li>
 <li><p><code>axis.linewidth</code> - Width of axis lines (UI: "Axis Line Width", default: 0.5)</p></li>
-<li><p><code>axis.tickfont.size</code> - Size of tick labels (UI: "Tick Label Size", default: 12)</p></li>
-<li><p><code>axis.tickfont.color</code> - Color of tick labels (UI: "Tick Label Color", default: "black")</p></li>
+<li><p><code>axis.tickfont.size.x</code> - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)</p></li>
+<li><p><code>axis.tickfont.size.y</code> - Size of y-axis tick labels (UI: "Y Tick Label Size", default: 12)</p></li>
+<li><p><code>axis.tickfont.color.x</code> - Color of x-axis tick labels (UI: "X Tick Label Color", default: "black")</p></li>
+<li><p><code>axis.tickfont.color.y</code> - Color of y-axis tick labels (UI: "Y Tick Label Color", default: "black")
+(<code>axis.tickfont.size</code> and <code>axis.tickfont.color</code> in <code>defaults</code> set both axes)</p></li>
 <li><p><code>axis.tickfont.family</code> - Font family for tick labels (UI: "Tick Label Font", default: "Arial")</p></li>
 <li><p><code>axis.tickangle.x</code> - Rotation angle for X-axis tick labels (UI: "X Tick Label Angle", default: 0)</p></li>
 <li><p><code>axis.tickangle.y</code> - Rotation angle for Y-axis tick labels (UI: "Y Tick Label Angle", default: 0)</p></li>

@@ -1,13 +1,18 @@
 # Apply plot title styling to a plotly figure
 
 Applies title font settings from the Shiny input object to an existing
-plotly figure. The title is centered horizontally and positioned using
-the supplied `title_y` value in the plotly layout.
+plotly figure. The title is centered horizontally on `title_x` and, by
+default, sits 10 pixels above the top of the plot area whatever the
+figure's height;
+[`axis_titles_as_annotations()`](https://j-andrews7.github.io/VizModules/reference/axis_titles_as_annotations.md)
+raises it further above any facet strip titles.
+[`finalize_manual_edits()`](https://j-andrews7.github.io/VizModules/reference/finalize_manual_edits.md)
+widens the top margin to fit a title typed into the plot.
 
 ## Usage
 
 ``` r
-apply_title_layout(plot, input, isolate_fn, title_y = 0.95, title_x = 0.5)
+apply_title_layout(plot, input, isolate_fn, title_y = NULL, title_x = 0.5)
 ```
 
 ## Arguments
@@ -26,8 +31,10 @@ apply_title_layout(plot, input, isolate_fn, title_y = 0.95, title_x = 0.5)
 
 - title_y:
 
-  Numeric y position for the plot title in the plotly layout. Defaults
-  to `0.95`.
+  `NULL` (the default) to place the title just above the plot area, or a
+  number to place its top at that fraction of the figure's height
+  instead, which puts it closer to or further from the plot as the
+  figure is drawn shorter or taller.
 
 - title_x:
 

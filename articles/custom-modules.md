@@ -176,8 +176,9 @@ entry of `defaults` rather than reaching for `update*Input()`. The key
 must name an input the module actually reads –
 [`get_default()`](https://j-andrews7.github.io/VizModules/reference/get_default.md)
 falls back silently, so a `defaults` entry for an unexposed key does
-nothing at all. (`main` is the one to watch: no module exposes a plot
-title, so `defaults = list(main = ...)` has no effect.)
+nothing at all. (`main` is the one to watch: no module reads it, so
+`defaults = list(main = ...)` has no effect. The pie, radar, and
+parallel coordinates modules take a title default as `title.text`.)
 
 ``` r
 

@@ -9,7 +9,7 @@ supporting dimension selection, color mapping, and font styling."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -168,7 +168,10 @@ plotly <code>color.scale</code> is used as a fallback. Default: NULL.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>plotly draws a parallel coordinates trace's lines with WebGL at a fixed width
+    <p>The title sits a fixed number of pixels above the dimension labels. The room
+the title and the labels need beyond the plot area is recorded for
+<code><a href="apply_render_margins.html">apply_render_margins()</a></code>.</p>
+<p>plotly draws a parallel coordinates trace's lines with WebGL at a fixed width
 of one pixel and fully opaque: its <code>line</code> takes only a colour and colour
 scale, so line width and opacity cannot be set.</p>
     </div>

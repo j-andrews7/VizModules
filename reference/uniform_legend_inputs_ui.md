@@ -42,8 +42,9 @@ A `tagList` containing the legend input UI elements.
   Text Size", default: 12)
 
 Apply them to a figure with
-[`apply_legend_inputs()`](https://j-andrews7.github.io/VizModules/reference/apply_legend_inputs.md)
-and restore them with
+[`apply_legend_inputs()`](https://j-andrews7.github.io/VizModules/reference/apply_legend_inputs.md),
+which also packs the legend's entries with no gap between them, and
+restore them with
 [`reset_legend_inputs()`](https://j-andrews7.github.io/VizModules/reference/reset_legend_inputs.md).
 
 ## Author

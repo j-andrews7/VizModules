@@ -66,12 +66,17 @@ It performs six jobs:
     [`setup_manual_edits()`](https://j-andrews7.github.io/VizModules/reference/setup_manual_edits.md);
 
 2.  restores any manually repositioned legend, annotations, axis titles,
-    and colorbar captured so far;
+    and colorbar captured so far, and the text of a title typed into the
+    plot, widening the top margin to fit that title (a new title redraws
+    the figure);
 
 3.  records the figure so future relayout events can be matched to
     stable annotation keys (surviving re-ordering on rebuild);
 
-4.  attaches the JavaScript listener that forwards colorbar drags;
+4.  attaches the JavaScript listeners that forward colorbar drags and
+    move a dragged size legend (see
+    [`add_size_legend()`](https://j-andrews7.github.io/VizModules/reference/add_size_legend.md))
+    as one piece;
 
 5.  has the figure re-rendered in place: `layout.transition = TRUE`
     makes the plotly widget update its graph with `Plotly.react()`

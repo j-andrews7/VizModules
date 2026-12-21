@@ -71,12 +71,14 @@ parameters are not exposed as UI inputs:
 - `palette` - Color palette name; use `colors` via the color picker UI
   instead
 
-- `legend.x` - Legend horizontal position offset (use `defaults` to set)
+- `legend.x` - Legend horizontal position (default: 0.5). Drag the
+  legend or set it with `defaults`.
 
-- `legend.y` - Legend vertical position offset (use `defaults` to set)
+- `legend.y` - Legend vertical position (default: -0.1). Drag the legend
+  or set it with `defaults`.
 
-- `title.text` - Plot title text (plotly allows interactive editing; use
-  `defaults` to set)
+- `title.text` - Plot title text (default: none). Type it into the plot
+  or set it with `defaults`.
 
 ## Plot parameters and defaults
 

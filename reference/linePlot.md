@@ -26,6 +26,10 @@ linePlot(
   axis.linewidth = 0.5,
   axis.tickfont.size = 12,
   axis.tickfont.color = "black",
+  axis.tickfont.size.x = axis.tickfont.size,
+  axis.tickfont.size.y = axis.tickfont.size,
+  axis.tickfont.color.x = axis.tickfont.color,
+  axis.tickfont.color.y = axis.tickfont.color,
   axis.tickfont.family = "Arial",
   axis.tickangle.x = 0,
   axis.tickangle.y = 0,
@@ -164,6 +168,16 @@ linePlot(
 - axis.tickfont.color:
 
   Character, hex color for axis tick labels. Default: "black".
+
+- axis.tickfont.size.x, axis.tickfont.size.y:
+
+  Numeric, font size for the x- or y-axis tick labels. Default:
+  `axis.tickfont.size`.
+
+- axis.tickfont.color.x, axis.tickfont.color.y:
+
+  Character, color for the x- or y-axis tick labels. Default:
+  `axis.tickfont.color`.
 
 - axis.tickfont.family:
 

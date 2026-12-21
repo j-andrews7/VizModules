@@ -174,7 +174,7 @@ lines, etc.):
 #' \itemize{
 #'   \item \code{axis.font.size} - Axis title font size (UI: "Axis font size", default: 18)
 #'   \item \code{axis.showline} - Show axis border lines (UI: "Show axis lines", default: TRUE)
-#'   \item \code{axis.tickfont.size} - Size of tick labels (UI: "Tick label size", default: 12)
+#'   \item \code{axis.tickfont.size.x} - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)
 #'   \item \code{hline.intercepts} - Y-coordinates for horizontal reference lines (UI: "Y-intercepts", default: "")
 #'   \item \code{hline.colors} - Colors for horizontal lines, comma-separated (UI: "Colors", default: "#000000")
 #'   \item \code{hline.linetypes} - Line types for horizontal lines, comma-separated (UI: "Line types", default: "dashed")

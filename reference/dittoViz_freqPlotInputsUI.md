@@ -315,11 +315,18 @@ plotly-specific features are also available:
 - `axis.linewidth` - Width of axis lines (UI: "Axis Line Width",
   default: 0.5)
 
-- `axis.tickfont.size` - Size of tick labels (UI: "Tick Label Size",
-  default: 12)
+- `axis.tickfont.size.x` - Size of x-axis tick labels (UI: "X Tick Label
+  Size", default: 12)
 
-- `axis.tickfont.color` - Color of tick labels (UI: "Tick Label Color",
-  default: "black")
+- `axis.tickfont.size.y` - Size of y-axis tick labels (UI: "Y Tick Label
+  Size", default: 12)
+
+- `axis.tickfont.color.x` - Color of x-axis tick labels (UI: "X Tick
+  Label Color", default: "black")
+
+- `axis.tickfont.color.y` - Color of y-axis tick labels (UI: "Y Tick
+  Label Color", default: "black") (`axis.tickfont.size` and
+  `axis.tickfont.color` in `defaults` set both axes)
 
 - `axis.tickfont.family` - Font family for tick labels (UI: "Tick Label
   Font", default: "Arial")

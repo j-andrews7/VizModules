@@ -9,7 +9,7 @@ that matches the id used in the radarPlotServer() and radarPlotOutputUI() functi
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,9 +109,9 @@ for that function for an exhaustive list.</p>
 
 
 <p>The following <code><a href="radarPlot.html">radarPlot()</a></code> parameters are not exposed as UI inputs:</p><ul><li><p><code>palette</code> - Color palette name; use <code>colors</code> via the color picker UI instead</p></li>
-<li><p><code>legend.x</code> - Legend horizontal position offset (use <code>defaults</code> to set)</p></li>
-<li><p><code>legend.y</code> - Legend vertical position offset (use <code>defaults</code> to set)</p></li>
-<li><p><code>title.text</code> - Plot title text (plotly allows interactive editing; use <code>defaults</code> to set)</p></li>
+<li><p><code>legend.x</code> - Legend horizontal position (default: 0.5). Drag the legend or set it with <code>defaults</code>.</p></li>
+<li><p><code>legend.y</code> - Legend vertical position (default: -0.1). Drag the legend or set it with <code>defaults</code>.</p></li>
+<li><p><code>title.text</code> - Plot title text (default: none). Type it into the plot or set it with <code>defaults</code>.</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="plot-parameters-and-defaults">Plot parameters and defaults<a class="anchor" aria-label="anchor" href="#plot-parameters-and-defaults"></a></h2>

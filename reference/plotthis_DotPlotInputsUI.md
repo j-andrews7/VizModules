@@ -233,12 +233,12 @@ and custom parameters can be accessed via UI inputs and/or the
   when set
 
 - `size.legend.x` - Custom size-legend x position (UI: "Size Legend X
-  Position", default: 1.04); nudges the manual size legend (drawn when
+  Position", default: 1.02); nudges the manual size legend (drawn when
   `size.by` is set) along the x-axis.
 
 - `size.legend.y` - Custom size-legend y position (UI: "Size Legend Y
-  Position", default: 0.35); nudges the manual size legend (drawn when
-  `size.by` is set) along the y-axis.
+  Position", default: 0.5, just below the colorbar); nudges the top of
+  the manual size legend (drawn when `size.by` is set) along the y-axis.
 
 - `legend.show` - Show the legend, colorbar and size legend (UI: "Show
   Legend", default: TRUE)

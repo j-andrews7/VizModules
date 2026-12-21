@@ -33,6 +33,15 @@ uniform_plotly_inputs_ui(ns, defaults = NULL, include.shapes = TRUE)
 
 A `tagList` containing the Plotly input UI elements.
 
+## Details
+
+The margins (40 pixels at the top, 30 on the other sides, by default)
+are minimums:
+[`apply_render_margins()`](https://j-andrews7.github.io/VizModules/reference/apply_render_margins.md)
+widens one that is too narrow to show what is drawn beyond the plot area
+there, such as the plot title, an axis title beside its tick labels, or
+a size legend.
+
 ## Author
 
 Jared Andrews

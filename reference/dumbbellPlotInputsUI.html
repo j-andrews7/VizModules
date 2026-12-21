@@ -9,7 +9,7 @@ that matches the id used in the dumbbellPlotServer() and dumbbellPlotOutputUI() 
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,8 +139,11 @@ with <code>columns</code> controlling the number of columns in the grid.</p>
 <li><p><code>grid.color</code> - Gridline color (UI: "Gridline Color", default: "#CCCCCC")</p></li>
 <li><p><code>axis.linecolor</code> - Color of axis lines (UI: "Axis Line Color", default: "black")</p></li>
 <li><p><code>axis.linewidth</code> - Width of axis lines (UI: "Axis Line Width", default: 0.5)</p></li>
-<li><p><code>axis.tickfont.size</code> - Size of tick labels (UI: "Tick Label Size", default: 12)</p></li>
-<li><p><code>axis.tickfont.color</code> - Color of tick labels (UI: "Tick Label Color", default: "black")</p></li>
+<li><p><code>axis.tickfont.size.x</code> - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)</p></li>
+<li><p><code>axis.tickfont.size.y</code> - Size of y-axis tick labels (UI: "Y Tick Label Size", default: 12)</p></li>
+<li><p><code>axis.tickfont.color.x</code> - Color of x-axis tick labels (UI: "X Tick Label Color", default: "black")</p></li>
+<li><p><code>axis.tickfont.color.y</code> - Color of y-axis tick labels (UI: "Y Tick Label Color", default: "black")
+(<code>axis.tickfont.size</code> and <code>axis.tickfont.color</code> in <code>defaults</code> set both axes)</p></li>
 <li><p><code>axis.tickfont.family</code> - Font family for tick labels (UI: "Tick Label Font", default: "Arial")</p></li>
 <li><p><code>axis.tickangle.x</code> - Rotation angle for X-axis tick labels (UI: "X Tick Label Angle", default: 0)</p></li>
 <li><p><code>axis.tickangle.y</code> - Rotation angle for Y-axis tick labels (UI: "Y Tick Label Angle", default: 0)</p></li>
@@ -178,10 +181,10 @@ data's extent at each end (UI: "Y Axis Padding", default: NA = the plot's own). 
 <li><p><code>abline.widths</code> - Widths for diagonal lines (UI: "Widths", default: "1")</p></li>
 <li><p><code>abline.linetypes</code> - Line types for diagonal lines (UI: "Line Types", default: "dashed")</p></li>
 <li><p><code>abline.opacities</code> - Opacities for diagonal lines (UI: "Opacities (0-1)", default: "1")</p></li>
-<li><p><code>margin.t</code> - Top margin in pixels (UI: "Margin Top", default: 70)</p></li>
-<li><p><code>margin.b</code> - Bottom margin in pixels (UI: "Margin Bottom", default: 70)</p></li>
-<li><p><code>margin.l</code> - Left margin in pixels (UI: "Margin Left", default: 70)</p></li>
-<li><p><code>margin.r</code> - Right margin in pixels (UI: "Margin Right", default: 70)</p></li>
+<li><p><code>margin.t</code> - Minimum top margin in pixels (UI: "Margin Top", default: 40)</p></li>
+<li><p><code>margin.b</code> - Minimum bottom margin in pixels (UI: "Margin Bottom", default: 30)</p></li>
+<li><p><code>margin.l</code> - Minimum left margin in pixels (UI: "Margin Left", default: 30)</p></li>
+<li><p><code>margin.r</code> - Minimum right margin in pixels (UI: "Margin Right", default: 30)</p></li>
 <li><p><code>subplot.margin.x</code> - Horizontal spacing between facet panel columns (UI: "Subplot Spacing (Horizontal)")</p></li>
 <li><p><code>subplot.margin.y</code> - Vertical spacing between facet panel rows (UI: "Subplot Spacing (Vertical)")</p></li>
 <li><p><code>shape.fill</code> - Fill color for drawn shapes (UI: "Shape Fill", default: "rgba(0, 0, 0, 0)")</p></li>

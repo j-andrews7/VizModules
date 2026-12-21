@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -254,9 +254,10 @@ instead needs to <em>follow</em> something your wrapper computes, pass a
 than reaching for <code>update*Input()</code>. The key must name an
 input the module actually reads – <code><a href="../reference/get_default.html">get_default()</a></code> falls back
 silently, so a <code>defaults</code> entry for an unexposed key does
-nothing at all. (<code>main</code> is the one to watch: no module
-exposes a plot title, so <code>defaults = list(main = ...)</code> has no
-effect.)</p>
+nothing at all. (<code>main</code> is the one to watch: no module reads
+it, so <code>defaults = list(main = ...)</code> has no effect. The pie,
+radar, and parallel coordinates modules take a title default as
+<code>title.text</code>.)</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">colouredModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">colour_col</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>

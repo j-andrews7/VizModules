@@ -1,8 +1,122 @@
 # Changelog
 
-## VizModules 0.6.1
+## VizModules 0.7.0
 
-Minor release to fix issues with slow tests.
+Don’t tread on my margins, bro (now with 30% fewer overlaps). Axis
+titles and legends should no longer float all over the place when the
+plot is resized. Generally better spacing and less manual repositioning
+of text elements needed.
+
+### Improved/New Functionality
+
+#### Tests
+
+Better data sharing and setup to reduce testing time.
+
+#### All modules
+
+- Plot margins smaller by default (30 pixels sides and bottom, 40 on
+  top), leaving more of the figure to the plot. All four **Margin**
+  inputs are now minimums - a side widens to fit what is drawn beyond
+  the plot area there (titles, tick labels, a size legend, or the outer
+  labels of a pie, radar, or parallel coordinates plot), so nothing is
+  cut off at the smaller defaults. A title typed into the plot widens
+  the top margin to fit it, and is now kept when the plot is redrawn.
+- Legend entries sit closer together, so a long legend fits beside the
+  plot with less or no scrolling. plotly put a 10 pixel gap between each
+  entry of a ggplotly legend for no real reason that I can tell. In a
+  legend with sections, such as a scatter plot’s colour and shape
+  sections, the gap removed is the one between sections.
+- The Axes tab sets the tick label size and color of each axis
+  separately (**X Tick Label Size**, **Y Tick Label Size**, **X Tick
+  Label Color**, **Y Tick Label Color**).
+
+#### `DotPlot` and `scatterPlot`
+
+- The size legend now keeps its spacing at any plot size. Its title,
+  markers, and labels sit a fixed number of pixels apart, with the
+  labels in one column, where before the gaps between entries grew and
+  shrank with the plot’s height which annoyed the hell outta me.
+  Dragging any part of it moves the whole legend with the pointer. It
+  now lines up with the color legend (**Size Legend X Position** 1.02),
+  and the right margin will auto-adjust to hold it.
+  - In `DotPlot`, the colorbar now hangs from the top of the plot and
+    the size legend sits beneath it (**Size Legend Y Position** 0.5),
+    where before the two overlapped.
+
+#### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
+
+- The title now sits a fixed distance above the plot at any plot size.
+  Before, it was placed at a fraction of the figure’s height and could
+  overlap other plot elements. In general, there shoudl be no instances
+  where title elements extend beyond the plot area now.
+- **Margin Top** now applies to parallel coordinates plots, which plotly
+  always drew with a 100 pixel top margin previously.
+
+#### Helpers and exported functions
+
+- [`apply_render_margins()`](https://j-andrews7.github.io/VizModules/reference/apply_render_margins.md)
+  widens any margin that leaves less than the room required by
+  [`axis_titles_as_annotations()`](https://j-andrews7.github.io/VizModules/reference/axis_titles_as_annotations.md),
+  [`add_size_legend()`](https://j-andrews7.github.io/VizModules/reference/add_size_legend.md),
+  [`piePlot()`](https://j-andrews7.github.io/VizModules/reference/piePlot.md),
+  [`radarPlot()`](https://j-andrews7.github.io/VizModules/reference/radarPlot.md),
+  or
+  [`parallelCoordinatesPlot()`](https://j-andrews7.github.io/VizModules/reference/parallelCoordinatesPlot.md),
+  and returns the built figure.
+- [`add_size_legend()`](https://j-andrews7.github.io/VizModules/reference/add_size_legend.md)
+  places its parts a fixed number of pixels from one anchor,
+  `(start.x, start.y)`, which is now the legend’s top left corner. `gap`
+  is now in pixels (default 6), and the parts share
+  `annotationGroup = "size legend"`, which
+  [`finalize_manual_edits()`](https://j-andrews7.github.io/VizModules/reference/finalize_manual_edits.md)
+  uses to drag them as one.
+- [`apply_legend_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_legend_styling.md)
+  gains `item.gap`, the gap between legend groups (plotly’s
+  `legend.tracegroupgap`), which
+  [`apply_legend_inputs()`](https://j-andrews7.github.io/VizModules/reference/apply_legend_inputs.md)
+  sets to 0.
+- [`create_axis_styles()`](https://j-andrews7.github.io/VizModules/reference/create_axis_styles.md)
+  reads each axis’s tick label size and color from
+  `axis.tickfont.size.x`, `axis.tickfont.color.y`, and so on, falling
+  back on `axis.tickfont.size` and `axis.tickfont.color` if not defined
+  for each axis separately.
+  [`linePlot()`](https://j-andrews7.github.io/VizModules/reference/linePlot.md)
+  and
+  [`dumbbellPlot()`](https://j-andrews7.github.io/VizModules/reference/dumbbellPlot.md)
+  take the same per-axis arguments, defaulting to the shared ones.
+
+### Bug Fixes
+
+#### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
+
+- A title set with `defaults = list(title.text = )` is now drawn, as is
+  a legend position set with `legend.x` and `legend.y` in `piePlot` and
+  `radarPlot`. Previously, the modules documented these but never read
+  them.
+
+#### `piePlot` and `radarPlot`
+
+- **Title Size** now starts at 26, as documented and as in the other
+  modules, where it was 28 in `piePlot` and 18 in `radarPlot`.
+
+#### Helpers and exported functions
+
+- [`axis_titles_as_annotations()`](https://j-andrews7.github.io/VizModules/reference/axis_titles_as_annotations.md)
+  now places every axis title beside its tick labels, faceted figures’
+  shared titles included, and records the room each side of the figure
+  needs.
+  [`apply_title_layout()`](https://j-andrews7.github.io/VizModules/reference/apply_title_layout.md)
+  and
+  [`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_uniform_styling.md)
+  take `title_y = NULL` by default, putting the main title just above
+  the plot area.
+
+### Documentation
+
+- Fixed the
+  [`setup_reactive_defaults()`](https://j-andrews7.github.io/VizModules/reference/setup_reactive_defaults.md)
+  example.
 
 ## VizModules 0.6.0
 

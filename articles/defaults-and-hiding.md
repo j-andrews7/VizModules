@@ -154,7 +154,7 @@ Semantics worth knowing:
 
 The obvious alternative is an
 [`observeEvent()`](https://rdrr.io/pkg/shiny/man/observeEvent.html) in
-the parent calling `updateTextInput(session, "p-main", ...)`. That
+the parent calling `updateSelectInput(session, "p-color.by", ...)`. That
 works, but `update*Input()` is an asynchronous round-trip to the
 browser, so each change renders the plot **twice**: once with the stale
 value, then again when the new value arrives back from the client.

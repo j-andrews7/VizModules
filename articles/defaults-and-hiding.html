@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -230,14 +230,15 @@ defaults are not supported for that input.</li>
 <h4 id="why-not-updateinput-from-the-parent">Why not <code>update*Input()</code> from the parent?<a class="anchor" aria-label="anchor" href="#why-not-updateinput-from-the-parent"></a>
 </h4>
 <p>The obvious alternative is an <code><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent()</a></code> in the
-parent calling <code>updateTextInput(session, "p-main", ...)</code>.
-That works, but <code>update*Input()</code> is an asynchronous
-round-trip to the browser, so each change renders the plot
-<strong>twice</strong>: once with the stale value, then again when the
-new value arrives back from the client. Reactive defaults exist to avoid
-that second render. <code>dev-notes/reactive-defaults-repro.R</code> in
-the package source runs both approaches side by side with render
-counters if you want to see the difference.</p>
+parent calling
+<code>updateSelectInput(session, "p-color.by", ...)</code>. That works,
+but <code>update*Input()</code> is an asynchronous round-trip to the
+browser, so each change renders the plot <strong>twice</strong>: once
+with the stale value, then again when the new value arrives back from
+the client. Reactive defaults exist to avoid that second render.
+<code>dev-notes/reactive-defaults-repro.R</code> in the package source
+runs both approaches side by side with render counters if you want to
+see the difference.</p>
 </div>
 </div>
 <div class="section level3">

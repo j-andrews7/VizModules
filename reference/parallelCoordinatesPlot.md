@@ -114,6 +114,10 @@ A plotly object representing the interactive parallel coordinates plot.
 
 ## Details
 
+The title sits a fixed number of pixels above the dimension labels. The
+room the title and the labels need beyond the plot area is recorded for
+[`apply_render_margins()`](https://j-andrews7.github.io/VizModules/reference/apply_render_margins.md).
+
 plotly draws a parallel coordinates trace's lines with WebGL at a fixed
 width of one pixel and fully opaque: its `line` takes only a colour and
 colour scale, so line width and opacity cannot be set.

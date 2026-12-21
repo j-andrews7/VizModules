@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">VizModules</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -99,7 +99,11 @@ an axis that has its own limit inputs. Default is both.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Alongside the fonts, lines, gridlines, and ticks, the inputs include
+    <p>Tick labels take a size and color for each axis (<code>axis.tickfont.size.x</code>,
+<code>axis.tickfont.size.y</code>, <code>axis.tickfont.color.x</code>, <code>axis.tickfont.color.y</code>) and
+one font (<code>axis.tickfont.family</code>). A <code>defaults</code> entry for <code>axis.tickfont.size</code>
+or <code>axis.tickfont.color</code> sets both axes.</p>
+<p>Alongside the fonts, lines, gridlines, and ticks, the inputs include
 <code>axis.scientific</code>, which writes numeric tick labels in scientific notation
 (off by default, so they never switch to it on their own; see
 <code><a href="apply_tick_notation.html">apply_tick_notation()</a></code>), and <code>axis.padding.x</code>/<code>axis.padding.y</code>, the space

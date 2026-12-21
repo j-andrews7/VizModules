@@ -145,11 +145,18 @@ styling are also available:
 - `axis.linewidth` - Width of axis lines (UI: "Axis Line Width",
   default: 0.5)
 
-- `axis.tickfont.size` - Size of tick labels (UI: "Tick Label Size",
-  default: 12)
+- `axis.tickfont.size.x` - Size of x-axis tick labels (UI: "X Tick Label
+  Size", default: 12)
 
-- `axis.tickfont.color` - Color of tick labels (UI: "Tick Label Color",
-  default: "black")
+- `axis.tickfont.size.y` - Size of y-axis tick labels (UI: "Y Tick Label
+  Size", default: 12)
+
+- `axis.tickfont.color.x` - Color of x-axis tick labels (UI: "X Tick
+  Label Color", default: "black")
+
+- `axis.tickfont.color.y` - Color of y-axis tick labels (UI: "Y Tick
+  Label Color", default: "black") (`axis.tickfont.size` and
+  `axis.tickfont.color` in `defaults` set both axes)
 
 - `axis.tickfont.family` - Font family for tick labels (UI: "Tick Label
   Font", default: "Arial")
@@ -259,14 +266,17 @@ styling are also available:
 - `abline.opacities` - Opacities for diagonal lines (UI: "Opacities
   (0-1)", default: "1")
 
-- `margin.t` - Top margin in pixels (UI: "Margin Top", default: 70)
+- `margin.t` - Minimum top margin in pixels (UI: "Margin Top", default:
+  40)
 
-- `margin.b` - Bottom margin in pixels (UI: "Margin Bottom", default:
-  70)
+- `margin.b` - Minimum bottom margin in pixels (UI: "Margin Bottom",
+  default: 30)
 
-- `margin.l` - Left margin in pixels (UI: "Margin Left", default: 70)
+- `margin.l` - Minimum left margin in pixels (UI: "Margin Left",
+  default: 30)
 
-- `margin.r` - Right margin in pixels (UI: "Margin Right", default: 70)
+- `margin.r` - Minimum right margin in pixels (UI: "Margin Right",
+  default: 30)
 
 - `subplot.margin.x` - Horizontal spacing between facet panel columns
   (UI: "Subplot Spacing (Horizontal)")
