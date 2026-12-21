@@ -39,6 +39,18 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A plot whose data has no rows says "There are no rows to plot.", where most modules showed an internal R error or nothing at all (#433).
 * A missing value in a numeric axis's column no longer moves the axis title outward and widens the margin (#395).
 * Clearing a significance bracket control (Bracket Spacing, Text Offset, Bracket Inset, Line Width, or the significance threshold) in `BoxPlot`, `freqPlot`, or `yPlot` uses its default rather than replacing the plot with an error (#447).
+* The R console no longer prints plotly's "event ... is not registered" warnings at startup, as modules now wait for their first render before reading plot events (#463).
+* Source Download archives no longer carry a `_plot_files/` folder of unused libraries, an empty inputs CSV, or a half-written plot when pandoc is missing (#408).
+* **Reset** restores **Axis Title Size** in every module that has it, and the custom model rows given in `defaults`, which it used to clear (#411).
+* A reactive `palette.colours` default that changes to R color names draws those colors, where every group used to turn black (#413).
+* `*App(defaults = )` replaces a list-valued default of the example (annotation rows, model rows) with yours, where it used to keep the example's other rows (#420).
+* The first `*App()` of a session opens a few seconds faster, as it no longer loads ComplexHeatmap and its dependencies to open another module (#419).
+
+### Module gallery and Figure Builder
+
+* The Figure Builder accepts uploaded files with blank or repeated column headers, naming them as `read.csv()` would (#409).
+* A `module_registry` entry can use wrapper-module functions that take no `defaults` or `resizable` argument, or name their data argument differently, and can leave out `dataset`. The signatures are now documented (#412).
+* Panel labels depend only on where the cards are, not on the order they were added (#416).
 
 ### `AreaPlot`, `BarPlot`, and `SplitBarPlot`
 
@@ -74,6 +86,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * A heatmap that cannot be drawn no longer ends the session. A cleared **Heatmap Name** or numeric input means its default, a hierarchical split is ignored while clustering is off, and anything else gives a message (#422).
 * Messages, such as a **Row Filter** matching nothing, are now shown above the interactive heatmap, which keeps the last one drawn (#421).
+* The Source Download's data CSV has the row labels, in a `row` column (#410).
 
 ### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
 
@@ -135,6 +148,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `scatterPlot`
 
 * **Reset** no longer ends the session when `defaults` gives several **Hover Data** or **Split By** columns (#449).
+* A custom model formula must have the plotted Y column alone on its left and use the plotted X column on its right. Others, such as `log(mpg) ~ wt`, used to be drawn in the wrong units and are now rejected with a note (#392).
 
 ### `SplitBarPlot`
 
@@ -148,6 +162,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `create_stat_annotations()` reads the category positions from the figure, so brackets are no longer one category to the right on a `plot_ly()` figure (#387), and it rejects an unknown `display` or `bracket.style` (#386).
 * `parse_pair_strings()` gains `levels`, for group names that contain ` vs ` (#385).
 * `axis_titles_as_annotations()` now places every axis title beside its tick labels, faceted figures' shared titles included, and records the room each side of the figure needs. `apply_title_layout()` and `apply_uniform_styling()` take `title_y = NULL` by default, putting the main title just above the plot area.
+* `safe_eval_filter()` returns one logical value per row, or `NULL` with a warning for an expression that gives anything else, and it, `validate_expression()`, and `safe_resolve_adj_fxn()` no longer error on more than one string (#393).
+* In `createModuleApp()` and the `*App()` functions, loading a file no longer resets the controls and table filter of the dataset on screen, a file with no rows is rejected, and replacing a dataset of the same name shows a warning (#414).
+* `createModuleApp()` also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server function that takes them through `...` (#412).
+* A `multiDynamicInput()` row that leaves out a field with no default shows it blank, where a text field used to read "[object Object]" (#415).
 
 ## Documentation
 
