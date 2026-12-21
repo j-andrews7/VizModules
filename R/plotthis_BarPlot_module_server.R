@@ -177,15 +177,13 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             default.facet <- get_default(defaults, "facet.by", "", function(x) x == "" || x %in% char.choices)
 
             # Limits for the selection being reset to, fitted to the bars as drawn
-            # like the limits observer's. That observer only recomputes them when the
-            # selection changes, which a reset to the current one does not.
+            # like the ones below. Those are only refitted when the selection changes,
+            # which a reset to the current one does not.
             y.range <- .bar_range(
                 data(), default.x, default.y,
                 group.by = default.group, fill.by = default.fill, facet.by = default.facet,
                 axis_scale_factor = y_axis_scale_factor
             )
-            max.y <- if (!is.null(y.range)) y.range$max else 1
-            min.y <- if (!is.null(y.range)) y.range$min else 0
 
             # Data
             update_viz_select(session, "x.data", selected = default.x)
@@ -221,11 +219,7 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
             # Axes
             updateMaterialSwitch(session, "rotate", value = get_default(defaults, "rotate", FALSE, is.logical))
-            reset.y.max <- get_default(defaults, "y.max", max.y, is.numeric)
-            reset.y.min <- get_default(defaults, "y.min", min.y, is.numeric)
-            y_range_store(list(min = reset.y.min, max = reset.y.max))
-            updateNumericInput(session, "y.max", value = reset.y.max)
-            updateNumericInput(session, "y.min", value = reset.y.min)
+            y_limits$reset(y.range %||% list(min = 0, max = 1), list(default.x, default.y))
             reset_axes_inputs(session, defaults)
 
             # Plotly
@@ -246,34 +240,27 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         # What the plot actually draws with. The limits are pushed into the y.min and
         # y.max controls below, which is a client round-trip; reading the store rather
         # than the raw inputs means the echo of a limit just set costs no rebuild.
-        y_range_store <- setup_axis_range(input, session, params = params)
+        # They are refitted when the columns or the data change. Limits given as
+        # y.min/y.max defaults stand until x.data or y.data first changes.
+        y_limits <- .setup_fitted_range(
+            input, session, data,
+            fit = function() {
+                req(input$y.data, input$x.data)
+                req(all(c(input$y.data, input$x.data) %in% names(data())))
 
-        # Update y-axis range when y data column is changed (when auto-update is off).
-        # Limits given as y.min/y.max defaults stand until x.data or y.data first
-        # changes, since those are all the range depends on.
-        seeded_limits <- .seed_axis_limits(defaults, "y.min", "y.max")
-        observeEvent(list(input$x.data, input$y.data, input$group.by, input$fill.by, input$facet.by), {
-            req(input$y.data, input$x.data)
-            req(input$y.data %in% names(data()))
-            req(input$x.data %in% names(data()))
-
-            # Fitted to the bars as drawn: dodged groups are one bar per row, stacked
-            # ones sum per x within each facet panel.
-            y_range <- .bar_range(
-                data(), input$x.data, input$y.data,
-                group.by = input$group.by, fill.by = input$fill.by, facet.by = input$facet.by,
-                axis_scale_factor = y_axis_scale_factor
-            )
-            y_range <- seeded_limits(y_range, list(input$x.data, input$y.data))
-
-            if (!is.null(y_range)) {
-                y_range_store(list(min = y_range$min, max = y_range$max))
-                updateNumericInput(session, "y.max", value = y_range$max)
-                updateNumericInput(session, "y.min", value = y_range$min)
-            }
-            # Just after setup_axis_range()'s observer and before the render, so the
-            # plot draws once with the new column's limits rather than the old ones.
-        }, priority = 999)
+                # Fitted to the bars as drawn: dodged groups are one bar per row, stacked
+                # ones sum per x within each facet panel.
+                .bar_range(
+                    data(), input$x.data, input$y.data,
+                    group.by = input$group.by, fill.by = input$fill.by, facet.by = input$facet.by,
+                    axis_scale_factor = y_axis_scale_factor
+                )
+            },
+            key = function() list(input$x.data, input$y.data),
+            watch = function() list(input$x.data, input$y.data, input$group.by, input$fill.by, input$facet.by),
+            defaults = defaults, params = params
+        )
+        y_range_store <- y_limits$store
 
 
         observeEvent(input$facet.by, {

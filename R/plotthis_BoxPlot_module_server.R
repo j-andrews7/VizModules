@@ -123,7 +123,12 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         })
 
         # The comparisons on offer for the current x and group.by.
-        pair_choices <- function() generate_pair_strings(data(), input$x.data, input$group.by)
+        pair_choices <- function() {
+            if (!isTRUE(input$x.data %in% names(data()))) {
+                return(character(0))
+            }
+            generate_pair_strings(data(), input$x.data, input$group.by)
+        }
 
         # The dragged x order the plot draws, NULL for the default one.
         x_order <- setup_level_order(input, session, data, reactive(input$x.data), defaults)
@@ -149,15 +154,12 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             num.choices <- c("", names(data())[vapply(data(), is.numeric, logical(1))])
             default.y <- get_default(defaults, "y.data", num.choices[2], function(x) x %in% num.choices)
 
-            # Limits for the column y.data is being reset to. The y.data observer
-            # only recomputes them when the selection changes, which a reset to the
-            # current column does not.
+            # Limits for the column y.data is being reset to. They are only refitted
+            # when the selection changes, which a reset to the current column does not.
             y.range <- .calculate_range(
                 df = data(), data_col_y = default.y,
                 axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
             )
-            max.y <- if (!is.null(y.range)) y.range$max else 1
-            min.y <- if (!is.null(y.range)) y.range$min else 0
 
             # Data. Group By is the capped pool the UI offers (see plotthis_BoxPlotInputsUI()).
             group.choices <- discrete_choices(data(), keep = get_default(defaults, "group.by", NULL))
@@ -175,11 +177,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             # Adjustments
             updateTextInput(session, "sort_x", value = get_default(defaults, "sort_x", ""))
             updateMaterialSwitch(session, "rotate", value = get_default(defaults, "rotate", FALSE, is.logical))
-            reset.y.min <- get_default(defaults, "y.min", min.y, is.numeric)
-            reset.y.max <- get_default(defaults, "y.max", max.y, is.numeric)
-            y_range_store(list(min = reset.y.min, max = reset.y.max))
-            updateNumericInput(session, "y.min", value = reset.y.min)
-            updateNumericInput(session, "y.max", value = reset.y.max)
+            y_limits$reset(y.range %||% list(min = 0, max = 1), default.y)
 
             # Points
             updateMaterialSwitch(session, "add.points", value = get_default(defaults, "add.points", FALSE, is.logical))
@@ -269,25 +267,20 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         # What the plot actually draws with. The limits are pushed into the y.min and
         # y.max controls below, which is a client round-trip; reading the store rather
         # than the raw inputs means the echo of a limit just set costs no rebuild.
-        y_range_store <- setup_axis_range(
-            input, session,
-            headroom = stat_headroom, params = params
-        )
-
-        # Update y-axis range when y data column is changed. Limits given as
+        # They are refitted when y.data or the data change. Limits given as
         # y.min/y.max defaults stand until y.data first changes.
-        seeded_limits <- .seed_axis_limits(defaults, "y.min", "y.max")
-        observeEvent(input$y.data, {
-            y_range <- .calculate_range(df = data(), data_col_y = input$y.data, axis_scale_factor = .y_axis_scale_factor, grouping = FALSE)
-            y_range <- seeded_limits(y_range, input$y.data)
-            if (!is.null(y_range)) {
-                y_range_store(list(min = y_range$min, max = y_range$max))
-                updateNumericInput(session, "y.max", value = y_range$max)
-                updateNumericInput(session, "y.min", value = y_range$min)
-            }
-            # Just after setup_axis_range()'s observer and before the render, so the
-            # plot draws once with the new column's limits rather than the old ones.
-        }, priority = 999)
+        y_limits <- .setup_fitted_range(
+            input, session, data,
+            fit = function() {
+                .calculate_range(
+                    df = data(), data_col_y = req(input$y.data),
+                    axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
+                )
+            },
+            key = function() input$y.data,
+            defaults = defaults, headroom = stat_headroom, params = params
+        )
+        y_range_store <- y_limits$store
 
         observeEvent(c(input$facet.by, input$x.data),
             {
@@ -311,6 +304,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         # cached_structure()), so it must have no side effects; the styling
         # inputs are applied to it in generate_BoxPlot().
         draw_BoxPlot <- function(isolate_fn) {
+            # Frozen while its choices are updated, so read before anything is drawn:
+            # read later, it would abort a figure already built.
+            if (isTRUE(isolate_fn(input$stats.enabled))) isolate_fn(input$stat.pairs)
             notes <- list()
             stats_df <- NULL
 

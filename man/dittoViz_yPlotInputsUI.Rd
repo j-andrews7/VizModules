@@ -84,6 +84,8 @@ facet strips or the legend instead
 \item \code{boxplot.outlier.size} - Outlier point size (not implemented)
 \item \code{boxplot.position.dodge} - Boxplot dodge (controlled via \code{boxgap})
 \item \code{vlnplot.quantiles} - Violin quantiles (doesn't translate to plotly)
+\item \code{do.raster}, \code{raster.dpi} - Rasterize the jitter points (ggplotly turns them back into
+markers; use \code{webgl} for performance instead)
 }
 }
 
@@ -91,13 +93,14 @@ facet strips or the legend instead
 
 The following \code{\link[dittoViz:yPlot]{dittoViz::yPlot()}} parameters can be accessed via UI inputs and/or the \code{defaults} argument:
 \itemize{
-\item \code{var} - Y-axis variable(s) (UI: "Y Data", default: 2nd numeric variable). Several
+\item \code{var} - Y-axis variable(s) (UI: "Y Data", default: 1st numeric variable). Several
 may be selected; \code{multivar.aes} then controls how they are displayed
 \item \code{multivar.aes} - Aesthetic used for multiple \code{var} columns (UI: "Multivar Aesthetic",
 default: "split")
 \item \code{multivar.split.dir} - Facet direction for multiple \code{var} columns (UI:
 "Multivar Split Dir", default: "col")
-\item \code{group.by} - Grouping variable for x-axis (UI: "Group by", default: 2nd categorical variable)
+\item \code{group.by} - Grouping variable for x-axis (UI: "Group By", default: 1st
+categorical variable with fewer than 50 levels)
 \item \code{color.by} - Coloring variable (UI: "Color by", default: "")
 \item \code{shape.by} - Shape variable (UI: "Shape by", default: "")
 \item \code{split.by} - Faceting variable (UI: "Split by (facet)", default: "")
@@ -115,8 +118,6 @@ auto-calculated). Not applied under a free y facet scale.
 \item \code{split.adjust} - Facet scale behavior (UI: "Facet Scaling", default: "fixed"). A free y
 scale ("free", "free_y") ignores Y Axis Min/Max and stacks each panel's significance
 brackets above that panel's own data.
-\item \code{do.raster} - Rasterize jitter points (UI: "Rasterize Jitter", default: FALSE)
-\item \code{raster.dpi} - DPI for rasterization (UI: "Raster DPI", default: 600)
 \item \code{jitter.size} - Jitter point size (UI: "Jitter Point Size", default: 1)
 \item \code{jitter.width} - Jitter width (UI: "Jitter Width", default: 0.2)
 \item \code{jitter.color} - Jitter border color (UI: "Jitter Border Color", default: "#000000")

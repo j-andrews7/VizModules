@@ -263,6 +263,7 @@ importFrom(jsonlite,
 )
 importFrom(methods,is)
 importFrom(plotly,
+  event_data,
   ggplotly,
   layout,
   plotly_build
@@ -295,6 +296,7 @@ importFrom(shiny,
   numericInput,
   observe,
   observeEvent,
+  reactive,
   reactiveVal,
   reactiveValues,
   registerInputHandler,

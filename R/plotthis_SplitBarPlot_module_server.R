@@ -258,12 +258,10 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
 
             # Data
             # Data Section
-            update_viz_select(session, "x.data",
-                selected = get_default(defaults, "x.data", num.choices[2], function(x) x %in% num.choices)
-            )
-            update_viz_select(session, "y.data",
-                selected = get_default(defaults, "y.data", char.choices[2], function(x) x %in% char.choices)
-            )
+            default.x <- get_default(defaults, "x.data", num.choices[2], function(x) x %in% num.choices)
+            default.y <- get_default(defaults, "y.data", char.choices[2], function(x) x %in% char.choices)
+            update_viz_select(session, "x.data", selected = default.x)
+            update_viz_select(session, "y.data", selected = default.y)
             # The capped Fill By pool the UI offers (see plotthis_SplitBarPlotInputsUI()),
             # falling back to its first categorical column.
             fill.disc <- discrete_choices(data(), keep = get_default(defaults, "fill.by", NULL))
@@ -298,9 +296,8 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             updateMaterialSwitch(session, "label.on.y.axis",
                 value = get_default(defaults, "label.on.y.axis", FALSE, is.logical)
             )
-            updateSliderInput(session, "axis.scale.factor",
-                value = get_default(defaults, "axis.scale.factor", 1.2, is.numeric)
-            )
+            default.scale <- get_default(defaults, "axis.scale.factor", 1.2, is.numeric)
+            updateSliderInput(session, "axis.scale.factor", value = default.scale)
             updateSliderInput(session, "text.position",
                 value = get_default(defaults, "text.position", 0, is.numeric)
             )
@@ -315,9 +312,11 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
 
             # Axes
             updateMaterialSwitch(session, "rotate", value = get_default(defaults, "rotate", FALSE, is.logical))
-            set_x_limits(list(
-                min = get_default(defaults, "x.min", min.x, is.numeric),
-                max = get_default(defaults, "x.max", max.x, is.numeric)
+            # Puts x.min/x.max defaults back in force, so they outlast the column
+            # observer's run when the restored columns land.
+            set_x_limits(seeded_limits(
+                list(min = min.x, max = max.x), list(default.x, default.y, default.scale),
+                reset_from = list(input$x.data, input$y.data, input$axis.scale.factor)
             ))
 
             reset_axes_inputs(session, defaults)

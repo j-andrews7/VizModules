@@ -59,17 +59,20 @@
 #' - `boxplot.outlier.size` - Outlier point size (not implemented)
 #' - `boxplot.position.dodge` - Boxplot dodge (controlled via `boxgap`)
 #' - `vlnplot.quantiles` - Violin quantiles (doesn't translate to plotly)
+#' - `do.raster`, `raster.dpi` - Rasterize the jitter points (ggplotly turns them back into
+#'   markers; use `webgl` for performance instead)
 #'
 #' @section Plot parameters and defaults:
 #' The following [dittoViz::yPlot()] parameters can be accessed via UI inputs and/or the `defaults` argument:
 #'
-#' - `var` - Y-axis variable(s) (UI: "Y Data", default: 2nd numeric variable). Several
+#' - `var` - Y-axis variable(s) (UI: "Y Data", default: 1st numeric variable). Several
 #'   may be selected; `multivar.aes` then controls how they are displayed
 #' - `multivar.aes` - Aesthetic used for multiple `var` columns (UI: "Multivar Aesthetic",
 #'   default: "split")
 #' - `multivar.split.dir` - Facet direction for multiple `var` columns (UI:
 #'   "Multivar Split Dir", default: "col")
-#' - `group.by` - Grouping variable for x-axis (UI: "Group by", default: 2nd categorical variable)
+#' - `group.by` - Grouping variable for x-axis (UI: "Group By", default: 1st
+#'   categorical variable with fewer than 50 levels)
 #' - `color.by` - Coloring variable (UI: "Color by", default: "")
 #' - `shape.by` - Shape variable (UI: "Shape by", default: "")
 #' - `split.by` - Faceting variable (UI: "Split by (facet)", default: "")
@@ -87,8 +90,6 @@
 #' - `split.adjust` - Facet scale behavior (UI: "Facet Scaling", default: "fixed"). A free y
 #'   scale ("free", "free_y") ignores Y Axis Min/Max and stacks each panel's significance
 #'   brackets above that panel's own data.
-#' - `do.raster` - Rasterize jitter points (UI: "Rasterize Jitter", default: FALSE)
-#' - `raster.dpi` - DPI for rasterization (UI: "Raster DPI", default: 600)
 #' - `jitter.size` - Jitter point size (UI: "Jitter Point Size", default: 1)
 #' - `jitter.width` - Jitter width (UI: "Jitter Width", default: 0.2)
 #' - `jitter.color` - Jitter border color (UI: "Jitter Border Color", default: "#000000")
@@ -263,7 +264,7 @@ dittoViz_yPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, colu
         "plots", c("min", "max"), "var.adjustment", "var.adj.fxn",
         "split.by", c("split.nrow", "split.ncol"),
         "multivar.aes", "multivar.split.dir",
-        "split.adjust", "do.raster", "raster.dpi",
+        "split.adjust",
         "jitter.size", "jitter.width", "jitter.color",
         "jitter.shape.legend.size", "jitter.shape.legend.show",
         "boxplot.show.outliers", "boxplot.color", "boxplot.fill",
@@ -449,22 +450,6 @@ dittoViz_yPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, colu
                     status = "success"
                 ),
                 documentParameters$jitter.shape.legend.show,
-                placement = "top", options = list(container = "body")
-            ),
-            tipify(
-                materialSwitch(ns("do.raster"), "Rasterize Jitter",
-                    value = get_default(defaults, "do.raster", FALSE, is.logical),
-                    status = "success"
-                ),
-                documentParameters$do.raster,
-                placement = "top", options = list(container = "body")
-            ),
-            tipify(
-                numericInput(ns("raster.dpi"), "Raster DPI",
-                    value = get_default(defaults, "raster.dpi", 600, is.numeric),
-                    min = 100, max = 1200
-                ),
-                documentParameters$raster.dpi,
                 placement = "top", options = list(container = "body")
             )
         ),
@@ -656,7 +641,7 @@ dittoViz_yPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, colu
         "Annotations" = uniform_annotation_inputs_ui(ns, defaults, choices,
             annotate.note = paste(
                 "Highlighting and labelling apply to jitter points, so include 'jitter'",
-                "in the Plot Types and leave 'Rasterize Jitter' off"
+                "in the Plot Types"
             )
         ),
         "Legend" = uniform_legend_inputs_ui(ns, defaults),

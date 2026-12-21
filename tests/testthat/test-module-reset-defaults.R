@@ -90,3 +90,9 @@ test_that("plot events are only read once a plot has registered them (#463)", {
         session$flushReact()
     }), "not registered")
 })
+
+test_that("yPlot Reset restores the starting Group By, not an identifier it does not offer (#450)", {
+    start <- .reset_select_start(dittoViz_yPlotInputsUI("y", example_composition), "y-group.by")
+    expect_equal(start, "sample")
+    expect_equal(.module_reset_value(dittoViz_yPlotServer, example_composition, NULL, "group.by"), start)
+})

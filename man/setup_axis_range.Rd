@@ -58,6 +58,10 @@ y-data observer, the Reset button) so the echo arrives as a no-op:
 updateNumericInput(session, "y.min", value = y_range$min)
 updateNumericInput(session, "y.max", value = y_range$max)
 }\if{html}{\out{</div>}}
+
+With \code{headroom}, raise the maximum to it before seeding the store. Otherwise
+the plot is drawn once with the brackets above the axis, and again when the
+echo of the lower maximum is raised.
 }
 \examples{
 if (interactive()) {
