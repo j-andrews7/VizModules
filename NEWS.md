@@ -38,10 +38,30 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * A plot whose data has no rows says "There are no rows to plot.", where most modules showed an internal R error or nothing at all (#433).
 * A missing value in a numeric axis's column no longer moves the axis title outward and widens the margin (#395).
+* Clearing a significance bracket control (Bracket Spacing, Text Offset, Bracket Inset, Line Width, or the significance threshold) in `BoxPlot`, `freqPlot`, or `yPlot` uses its default rather than replacing the plot with an error (#447).
+
+### `AreaPlot`, `BarPlot`, and `SplitBarPlot`
+
+* With no grouping column, the color picker sets the colors drawn: `BarPlot` colors its bars by X, `SplitBarPlot` by direction (`positive` and `negative`), and `AreaPlot` has a single Fill color input (`single.fill.color`) (#442).
+
+### `AreaPlot`, `BarPlot`, `BoxPlot`, `DensityPlot`, `DotPlot`, `Histogram`, and `SplitBarPlot`
+
+* Facet By accepts a column whose name has spaces or other special characters, instead of failing with a parse error (#440).
+* Drawing no longer warns "Aspect ratios aren't yet implemented" (#448).
+
+### `BarPlot`, `BoxPlot`, `DotPlot`, and `SplitBarPlot`
+
+* Clearing Lower or Upper Quantile, Bar Height, or Jitter Width uses its default rather than replacing the plot with an error (#447).
+
+### `BarPlot`, `DotPlot`, and `SplitBarPlot`
+
+* Color scale and label position controls named in `hide.inputs` stay hidden when the fill column or a switch changes (#445).
 
 ### `BoxPlot`
 
 * **Rotate (swap X/Y)** no longer changes the values the boxes are drawn from, and grouped boxes sit side by side (#437).
+* Show Outliers draws the outlier points, and the whiskers then stop at 1.5 times the interquartile range; previously they were never drawn (#438).
+* Max Value of Y Axis can be set below the data's maximum (#443).
 
 ### `BoxPlot`, `freqPlot`, and `yPlot`
 
@@ -62,6 +82,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `dataFilter`
 
 * A table filter matching no rows now sends no rows to the plot, where it sent all of them (#417).
+
+### `DensityPlot` and `Histogram`
+
+* An ungrouped plot opens in the color its Fill color input shows, rather than changing to it when that input's tab is first opened (#442).
 
 ### `dumbbellPlot`
 
@@ -111,6 +135,12 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `scatterPlot`
 
 * **Reset** no longer ends the session when `defaults` gives several **Hover Data** or **Split By** columns (#449).
+
+### `SplitBarPlot`
+
+* Alpha By works with any Fill By and Facet By, where most combinations failed with an error (#439).
+* Axis Scale Factor takes effect on Update when Auto Update is off (#444).
+* Reset restores an Alpha By default instead of clearing it (#446).
 
 ### Helpers and exported functions
 
