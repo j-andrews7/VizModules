@@ -175,3 +175,22 @@ test_that("dataFilterServer never applies a previous table's rows to new data", 
         }
     )
 })
+
+test_that("a filter matching nothing gives no rows, not all of them (#417)", {
+    data_val <- shiny::reactiveVal(iris)
+    shiny::testServer(dataFilterServer, args = list(data = data_val), {
+        # NULL before the table's first report means it has not reported.
+        expect_equal(nrow(session$returned()), 150)
+        session$setInputs(table_rows_all = 1:150)
+        session$setInputs(table_rows_all = NULL)
+        expect_equal(nrow(session$returned()), 0)
+        session$setInputs(table_rows_all = 1:2)
+        expect_equal(nrow(session$returned()), 2)
+
+        # New data clears the empty filter with the table it was typed into.
+        session$setInputs(table_rows_all = NULL)
+        data_val(mtcars)
+        session$setInputs(table_rows_all = seq_len(nrow(mtcars)))
+        expect_equal(nrow(session$returned()), nrow(mtcars))
+    })
+})

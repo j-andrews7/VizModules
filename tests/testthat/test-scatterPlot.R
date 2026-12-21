@@ -638,3 +638,15 @@ test_that("with Size By, legend glyphs are all one size, and the marginal axes t
     expect_true(any(axes(sized)))
     expect_false(any(axes(plain)))
 })
+
+test_that("Reset restores several default Hover Data or Split By columns (#449)", {
+    for (key in c("hover.data", "split.by")) {
+        defaults <- stats::setNames(list(c("region", "product_line")), key)
+        shiny::testServer(dittoViz_scatterPlotServer,
+            args = list(data = shiny::reactive(example_sales), defaults = defaults), {
+            do.call(session$setInputs, .scatter_inputs())
+            session$setInputs(reset = 1)
+            expect_false(session$isClosed(), info = key)
+        })
+    }
+})

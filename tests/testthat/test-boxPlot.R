@@ -436,3 +436,21 @@ test_that("brackets span the boxes they compare when the columns are character",
         expect_equal(sort(vapply(flat, `[[`, 0, "x1")), centre("y"))
     })
 })
+
+test_that("rotated boxes keep their values, and sit side by side in groups (#437)", {
+    boxes <- function(...) {
+        out <- NULL
+        shiny::testServer(plotthis_BoxPlotServer, args = list(data = shiny::reactive(example_demographics)), {
+            do.call(session$setInputs, .box_inputs(group.by = "gender", y.min = NA, ...))
+            out <<- Filter(function(tr) identical(tr$type, "box"), generate_BoxPlot()$x$data)
+        })
+        out[order(vapply(out, `[[`, "", "name"))]
+    }
+    upright <- boxes(rotate = FALSE)
+    rotated <- boxes(rotate = TRUE)
+    for (i in seq_along(upright)) {
+        expect_equal(sort(rotated[[i]]$x), sort(upright[[i]]$y))
+        expect_equal(sort(unique(rotated[[i]]$y)), sort(unique(upright[[i]]$x)))
+    }
+    expect_length(intersect(rotated[[1]]$y, rotated[[2]]$y), 0)
+})

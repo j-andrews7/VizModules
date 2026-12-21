@@ -204,6 +204,7 @@ radarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defa
             from_edits <- edit_defaults(isolate_fn)
 
             d <- data_reactive()
+            .require_rows(d)
 
             theta_col <- isolate_fn(input$theta)
             r_col <- isolate_fn(input$r)

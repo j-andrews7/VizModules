@@ -411,3 +411,29 @@ test_that("hiding an input since split in two hides both halves", {
         c("axis.tickfont.size.x", "axis.tickfont.size.y", "size", "axis.tickfont.color.x", "axis.tickfont.color.y")
     )
 })
+
+test_that("every plotly module says when its data has no rows (#433)", {
+    modules <- list(
+        dittoViz_scatterPlotServer = "generate_scatterPlot", dittoViz_yPlotServer = "generate_yPlot",
+        dittoViz_freqPlotServer = "generate_freqPlot", plotthis_AreaPlotServer = "generate_AreaPlot",
+        plotthis_BarPlotServer = "generate_BarPlot", plotthis_BoxPlotServer = "generate_BoxPlot",
+        plotthis_DensityPlotServer = "generate_DensityPlot", plotthis_DotPlotServer = "generate_DotPlot",
+        plotthis_HistogramServer = "generate_Histogram", plotthis_SplitBarPlotServer = "generate_SplitBarPlot",
+        linePlotServer = "generate_linePlot", dumbbellPlotServer = "generate_dumbbellPlot",
+        piePlotServer = "generate_piePlot", radarPlotServer = "generate_radarPlot",
+        parallelCoordinatesPlotServer = "generate_parallelCoordinatesPlot"
+    )
+    for (server in names(modules)) {
+        shiny::testServer(getExportedValue("VizModules", server),
+            args = list(data = shiny::reactive(example_demographics[0, ])), {
+            session$setInputs(auto.update = TRUE)
+            expect_error(get(modules[[server]])(), .no_rows_message, class = "validation", info = server)
+        })
+    }
+})
+
+test_that("linePlot and dumbbellPlot draw a message for data with no rows (#433)", {
+    text <- function(fig) unlist(lapply(plotly::plotly_build(fig)$x$data, `[[`, "text"))
+    expect_equal(text(linePlot(example_sales[0, ], "month", "revenue")), .no_rows_message)
+    expect_equal(text(dumbbellPlot(example_school_earnings[0, ], c("Women", "Men"), "School")), .no_rows_message)
+})

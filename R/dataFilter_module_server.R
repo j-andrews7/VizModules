@@ -38,7 +38,8 @@
 #'   retained, including any hidden via `hide.columns`, and rows keep their
 #'   original order: sorting the table changes neither the rows returned nor
 #'   their order, so it does not redraw a plot. The reactive only updates when
-#'   the set of rows shown changes. Pass this reactive to a plotting module's
+#'   the set of rows shown changes. A filter matching nothing gives a data frame
+#'   with no rows, for which the plotting modules show a message. Pass this reactive to a plotting module's
 #'   `data` argument to keep the plot in sync with the table filters.
 #'
 #' @import shiny
@@ -143,17 +144,25 @@ dataFilterServer <- function(id, data, factor.char.cols = TRUE, page.length = 10
         }, priority = 100)
 
         # Runs only when DT reports, not when the data changes (read isolated).
-        # An empty report arrives as NULL and, as before, shows every row.
+        # A filter matching nothing arrives as NULL, which is also the value before
+        # DT's first report; only once there has been one does it mean no rows.
+        has_reported <- FALSE
         observeEvent(input$table_rows_all, {
+            if (is.null(input$table_rows_all)) {
+                row_set(if (has_reported) integer(0))
+                return()
+            }
+            has_reported <<- TRUE
             rows <- sort(unique(as.integer(unlist(input$table_rows_all))))
             n <- tryCatch(nrow(isolate(prepared_data())), error = function(e) NA_integer_)
             if (!is.na(n)) {
                 rows <- rows[rows >= 1 & rows <= n]
-                if (length(rows) == n) {
-                    rows <- integer(0)
+                # None left means the report was for another table.
+                if (length(rows) %in% c(0, n)) {
+                    rows <- NULL
                 }
             }
-            row_set(if (length(rows)) rows else NULL)
+            row_set(rows)
         }, ignoreNULL = FALSE, priority = 1000)
 
         # Return a reactive with only the filtered rows

@@ -229,7 +229,8 @@ Hovering a band's edge shows that bound. Default: \code{FALSE}.}
 \item{error.ribbon.opacity}{Numeric between 0 and 1, the ribbon's fill opacity. Default: 0.25.}
 }
 \value{
-A plotly object representing the interactive line plot.
+A plotly object representing the interactive line plot, or one holding
+only a message when \code{data} has no rows.
 }
 \description{
 Generates a customizable interactive line plot using plotly, supporting grouping, faceting, axis adjustments, and color palettes.

@@ -527,3 +527,21 @@ test_that(".write_source_zip writes each statistics table to its own CSV", {
         c("Data_plot_data.csv", "Data_stats_strata.csv", "Data_stats_pair_wise.csv")
     )
 })
+
+test_that("the plotted rows are exported, not an overlay's (#407)", {
+    shiny::testServer(dittoViz_scatterPlotServer, args = list(data = shiny::reactive(example_sales)), {
+        do.call(session$setInputs, .scatter_inputs())
+        plain <- session$returned()$plot_data
+        expect_equal(nrow(plain), nrow(example_sales))
+        models <- list(list(formula = "y ~ x", type = "lm", color = "red", width = 1))
+        for (overlay in list(list(linear.model = TRUE), list(best.fit = TRUE),
+            list(custom.model.enable = TRUE, custom.models = models))) {
+            do.call(session$setInputs, overlay)
+            expect_equal(session$returned()$plot_data, plain, info = names(overlay)[1])
+        }
+    })
+
+    radar <- radarPlot(example_skills, r = "value", theta = "category", group = "player")
+    exported <- collect_source_data(function() radar)$plot_data
+    expect_equal(exported[names(example_skills)], as.data.frame(example_skills), ignore_attr = TRUE)
+})

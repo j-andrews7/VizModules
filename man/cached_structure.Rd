@@ -50,6 +50,8 @@ the usual way; on a hit the key's reads stand in for it. Errors are not
 cached. The key includes the module's namespace, so modules sharing a session
 never see each other's entries. Set \code{options(VizModules.cache = FALSE)} to
 turn caching off.
+
+Data with no rows is never passed to \code{build}: the plot shows a message saying so.
 }
 \section{Three rules keep the cache honest}{
 

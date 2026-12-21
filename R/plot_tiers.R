@@ -198,6 +198,8 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
 #' never see each other's entries. Set `options(VizModules.cache = FALSE)` to
 #' turn caching off.
 #'
+#' Data with no rows is never passed to `build`: the plot shows a message saying so.
+#'
 #' @section Three rules keep the cache honest:
 #'
 #' A step that breaks one of these does not fail: it draws a stale plot.
@@ -271,6 +273,7 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
     data_hash <- reactive(rlang::hash(data()))
 
     reactive({
+        .require_rows(data())
         isolate_fn <- setup_auto_update_logic(input, params, track = track)
         if (isFALSE(getOption("VizModules.cache", TRUE))) {
             return(numbered(build(isolate_fn)))
@@ -305,6 +308,25 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
         value
     })
 }
+
+
+#' Stop a plot with a message when its data has no rows
+#'
+#' Filtering can leave a module with nothing to draw, which most plot functions
+#' meet with an error of their own.
+#'
+#' @param df The module's data.
+#' @return `NULL`, invisibly.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_require_rows
+#' @keywords internal
+.require_rows <- function(df) {
+    validate(need(!is.data.frame(df) || nrow(df) > 0, .no_rows_message))
+    invisible(NULL)
+}
+
+.no_rows_message <- "There are no rows to plot."
 
 
 #' A reactive that only invalidates when its value changes

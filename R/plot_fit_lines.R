@@ -350,9 +350,10 @@
 
             fig <- fig |>
                 plotly::add_lines(
-                    data = fit_data,
-                    x = ~x,
-                    y = ~y,
+                    # Vectors, not `data =`: a frame attached here would become the
+                    # figure's data, which the source download exports.
+                    x = fit_data$x,
+                    y = fit_data$y,
                     xaxis = pair$x,
                     yaxis = pair$y,
                     line = list(color = line_color, width = line_width),
@@ -382,9 +383,8 @@
 
                 fig <- fig |>
                     plotly::add_lines(
-                        data = group_fit,
-                        x = ~x,
-                        y = ~y,
+                        x = group_fit$x,
+                        y = group_fit$y,
                         xaxis = pair$x,
                         yaxis = pair$y,
                         line = list(color = grp_color, width = line_width),
@@ -542,9 +542,8 @@
 
             fig <- fig |>
                 plotly::add_lines(
-                    data        = fit_data,
-                    x           = ~x,
-                    y           = ~y,
+                    x           = fit_data$x,
+                    y           = fit_data$y,
                     xaxis       = pair$x,
                     yaxis       = pair$y,
                     line        = list(color = m_color, width = m_width),
