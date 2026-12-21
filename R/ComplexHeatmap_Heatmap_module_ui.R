@@ -35,7 +35,7 @@
 #'   (UI: "Min/Mid/Max Value", default: NA = derived from the matrix: min, `mean(range(mat))`,
 #'   and max respectively)
 #' - `show_heatmap_legend` - Show the heatmap legend (UI: "Show Legend", default: TRUE)
-#' - `border` - Draw heatmap border (UI: "Border", default: FALSE)
+#' - `border` - Draw heatmap border (UI: "Border", default: TRUE)
 #' - `cluster_rows` - Cluster rows (UI: "Cluster Rows", default: TRUE)
 #' - `cluster_columns` - Cluster columns (UI: "Cluster Columns", default: TRUE)
 #' - `clustering_distance_rows` - Row distance metric (UI: "Row Distance", default: "euclidean")
@@ -312,7 +312,7 @@ ComplexHeatmap_HeatmapInputsUI <- function(id, data, defaults = NULL, title = NU
                 value = get_default(defaults, "show_heatmap_legend", TRUE, is.logical)
             ), "Show the heatmap color legend", placement = "top", options = tip_opts),
             tipify(checkboxInput(ns("border"), "Border",
-                value = get_default(defaults, "border", FALSE, is.logical)
+                value = get_default(defaults, "border", TRUE, is.logical)
             ), "Draw a border around the heatmap body", placement = "top", options = tip_opts)
         ),
         "Clustering" = tagList(

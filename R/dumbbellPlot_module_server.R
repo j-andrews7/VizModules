@@ -152,7 +152,11 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
 
             # Data tab
             update_viz_select(session, "x.value",
-                selected = get_default(defaults, "x.value", num.choices[2], function(x) all(x %in% num.choices))
+                selected = get_default(
+                    defaults, "x.value",
+                    if (length(num.choices) >= 3) num.choices[2:3] else num.choices[2],
+                    function(x) all(x %in% num.choices)
+                )
             )
             update_viz_select(session, "y.value",
                 selected = get_default(defaults, "y.value", cat.choices[2], function(x) all(x %in% cat.choices))

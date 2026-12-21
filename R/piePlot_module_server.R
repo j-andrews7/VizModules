@@ -127,7 +127,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
 
             # Text
             update_viz_select(session, "textinfo",
-                selected = get_default(defaults, "textinfo", c("label", "percent")))
+                selected = get_default(defaults, "textinfo", c("label", "value", "percent")))
             update_viz_select(session, "textposition",
                 selected = get_default(defaults, "textposition", "auto"))
             update_viz_select(session, "insidetextorientation",
