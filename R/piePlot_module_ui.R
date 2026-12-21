@@ -154,7 +154,7 @@ piePlotInputsUI <- function(id, data, defaults = NULL, title = NULL, columns = 2
         ),
         "Labels" = tagList(
             tipify(viz_select_input(ns("textinfo"), "Slice Label",
-                selected = get_default(defaults, "textinfo", .pie_slice_label_default),
+                selected = get_default(defaults, "textinfo", c("label", "value", "percent")),
                 choices = c("label", "value", "percent", "none"),
                 multiple = TRUE
             ), documentParameters$textinfo, placement = "top", options = list(container = "body")),

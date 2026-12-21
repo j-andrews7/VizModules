@@ -155,7 +155,11 @@ dumbbellPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, column
     inputs <- list(
         "Data" = tagList(
             tipify(viz_select_input(ns("x.value"), "X Values (max 2)",
-                selected = .dumbbell_x_default(defaults, num.choices),
+                selected = get_default(
+                    defaults, "x.value",
+                    if (length(num.choices) >= 3) num.choices[2:3] else num.choices[2],
+                    function(x) all(x %in% num.choices)
+                ),
                 choices = num.choices[nzchar(num.choices)], multiple = TRUE
             ), documentParameters$x, placement = "top", options = list(container = "body")),
             tipify(viz_select_input(ns("y.value"), "Y Value",
