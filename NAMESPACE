@@ -334,7 +334,6 @@ importFrom(stats,
   na.omit,
   p.adjust,
   predict,
-  reformulate,
   setNames,
   t.test,
   wilcox.test

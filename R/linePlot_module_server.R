@@ -60,10 +60,11 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
         # category, so they also need a categorical X, while an interval from columns works
         # with any. Only a confidence interval has a method to choose, and only "columns"
         # needs its bound columns. What the app hid via hide.inputs is never shown again here.
-        observeEvent(list(input$x.value, input$y.value, input$error.bar.type), {
+        observeEvent(list(input$x.value, input$y.value, input$x.adjustment, input$error.bar.type), {
             req(input$x.value)
             single <- length(input$x.value) == 1 && length(input$y.value) <= 1
-            x_is_cat <- single && !is.numeric(data()[[input$x.value]])
+            x_is_cat <- single &&
+                (!is.numeric(data()[[input$x.value]]) || identical(input$x.adjustment, "as.factor"))
             from_columns <- identical(input$error.bar.type, "columns")
 
             toggle_cells <- function(ids, show) {
@@ -479,8 +480,10 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
             # Section is for catching errors and displaying an empty plot with a warning message if any error conditions are met.
             # Ensures a clean method for dealing with errors and instructing the user on next steps to resolve the issue
             # Error Prone conditions
-            x_is_cat <- length(x_input) == 1 && nzchar(x_input) && !is.numeric(d[[x_input]])
-            y_is_cat <- length(y_input) == 1 && nzchar(y_input) && !is.numeric(d[[y_input]])
+            x_is_cat <- length(x_input) == 1 && nzchar(x_input) &&
+                (!is.numeric(d[[x_input]]) || identical(input$x.adjustment, "as.factor"))
+            y_is_cat <- length(y_input) == 1 && nzchar(y_input) &&
+                (!is.numeric(d[[y_input]]) || identical(input$y.adjustment, "as.factor"))
             multi_axis <- xor(length(x_input) > 1, length(y_input) > 1)
             dual_multiAxis <- length(x_input) > 1 && length(y_input) > 1
             x_pure <- is_pure_type(c(x_input), d)

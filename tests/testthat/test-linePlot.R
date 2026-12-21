@@ -1005,3 +1005,126 @@ test_that("linePlot styles each axis's tick labels separately", {
     expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(9, 12))
     expect_equal(c(layout$xaxis$tickfont$color, layout$yaxis$tickfont$color), c("black", "#FF0000"))
 })
+
+.built_traces <- function(fig) {
+    traces <- suppressWarnings(plotly::plotly_build(fig))$x$data
+    data.frame(
+        name = vapply(traces, function(t) as.character(t$name %||% NA), ""),
+        panel = vapply(traces, function(t) t$xaxis %||% "x", ""),
+        colour = vapply(traces, function(t) t$line$color %||% NA_character_, ""),
+        legend = vapply(traces, function(t) !isFALSE(t$showlegend), NA),
+        x = vapply(traces, function(t) toString(t[["x"]]), "")
+    )
+}
+.panel_titles <- function(fig) {
+    anns <- Filter(function(a) is.null(a$annotationType), plotly::plotly_build(fig)$x$layout$annotations)
+    vapply(anns, function(a) as.character(a$text), "")
+}
+
+test_that("linePlot gives a grid of facets the requested columns (#403)", {
+    d <- data.frame(x = rep(1:5, 4), y = 1:20, f = rep(paste("panel", 1:4), each = 5))
+    for (scales in c("fixed", "free")) {
+        fig <- linePlot(
+            d, x = "x", y = "y", facet.by = "f", facet.ncol = 3, facet.scales = scales, palette.selection = "#1F77B4"
+        )
+        built <- plotly::plotly_build(fig)
+        layout <- built$x$layout
+        axes <- grep("^xaxis", names(layout), value = TRUE)
+        expect_length(unique(lapply(layout[axes], function(a) round(a$domain, 3))), 3)
+        expect_length(built$x$data, 4)
+        # The blank cells have no axes, and panel 3 keeps its x axis underneath it.
+        expect_length(axes, if (scales == "fixed") 3 else 4)
+        expect_equal(layout$xaxis3$anchor, built$x$data[[3]]$yaxis)
+        expect_equal(layout$xaxis$anchor, if (scales == "fixed") "y2" else "y")
+    }
+})
+
+test_that("linePlot lists and colours a group missing from the first facet (#424)", {
+    d <- data.frame(
+        x = rep(1:2, 4), y = 1:8, f = rep(c("P1", "P2"), each = 4), g = c("a", "a", "b", "b", "b", "b", "c", "c")
+    )
+    pal <- c("#FF0000", "#00FF00", "#0000FF")
+    for (colours in list(pal, stats::setNames(rev(pal), c("c", "b", "a")))) {
+        tr <- .built_traces(linePlot(
+            d, x = "x", y = "y", colour.group.by = "g", facet.by = "f", palette.selection = colours
+        ))
+        expect_equal(tr$name, c("a", "b", "b", "c"))
+        expect_equal(tr$legend, c(TRUE, TRUE, FALSE, TRUE))
+        expect_equal(tr$colour, plotly::toRGB(pal[c(1, 2, 2, 3)]))
+    }
+})
+
+test_that("facets follow level order, or sorted order, and keep rows with no facet value (#427)", {
+    d <- data.frame(x = c(1, 5, 2, 7, 3, 9), y = 1:6, f = rep(c("C", "A", "B"), each = 2))
+    line <- function(d, ...) linePlot(d, x = "x", y = "y", facet.by = "f", palette.selection = "#1F77B4", ...)
+    expect_equal(.panel_titles(line(d)), c("A", "B", "C"))
+    d$f <- factor(d$f, levels = c("B", "C", "A", "unused"))
+    expect_equal(.panel_titles(line(d)), c("B", "C", "A"))
+
+    d$f[3:4] <- NA
+    expect_equal(.panel_titles(line(d)), c("B", "C", "NA"))
+    expect_equal(.built_traces(line(d))$x, c("3, 9", "1, 5", "2, 7"))
+    expect_equal(nrow(collect_source_data(function() line(d))$plot_data), 6)
+})
+
+test_that("linePlot summarises an x made categorical, and draws a y made categorical as it is (#428)", {
+    pal <- "#1B9E77"
+    trace <- function(...) suppressWarnings(plotly::plotly_build(linePlot(palette.selection = pal, ...)))$x$data[[1]]
+    means <- tapply(mtcars$mpg, mtcars$cyl, mean)
+    tr <- trace(mtcars, x = "cyl", y = "mpg", x.adjustment = "as.factor", error.bar = TRUE)
+    expect_equal(as.character(tr[["x"]]), names(means))
+    expect_equal(as.numeric(tr[["y"]]), as.numeric(means))
+    expect_equal(as.numeric(tr$error_y$array), as.numeric(tapply(mtcars$mpg, mtcars$cyl, stats::sd)))
+
+    tr <- trace(example_sales, x = "region", y = "revenue", y.adjustment = "as.factor", error.bar = TRUE)
+    expect_length(tr[["y"]], nrow(example_sales))
+
+    d <- data.frame(g = c("a", "b", "c"), v = c(30, 10, 20))
+    tr <- trace(d, x = "g", y = "v", order.by = "v", y.adjustment = "log2")
+    expect_equal(as.character(tr[["x"]]), c("b", "c", "a"))
+})
+
+test_that("linePlot takes functions as adjustments and a formula as the grouping (#431)", {
+    build <- function(...) {
+        d <- transform(mtcars, gear = factor(gear))
+        .built_traces(linePlot(d, x = "wt", y = "mpg", palette.selection = c("#1B9E77", "#D95F02", "#7570B3"), ...))
+    }
+    expect_equal(build(x.adjustment = sqrt, y.adjustment = log2), build(x.adjustment = "sqrt", y.adjustment = "log2"))
+    expect_equal(build(colour.group.by = ~gear), build(colour.group.by = "gear"))
+    expect_equal(build(colour.group.by = "cyl", color.adjustment = as.factor)$name, c("4", "6", "8"))
+    expect_error(build(colour.group.by = ~ gear + cyl), "single column")
+})
+
+test_that("linePlot names adjusted series after their columns, and matches them to a named palette (#430)", {
+    tr <- .built_traces(linePlot(
+        mtcars, x = "wt", y = c("mpg", "qsec"), y.adjustment = "log2",
+        palette.selection = c(qsec = "#0000FF", mpg = "#FF0000")
+    ))
+    expect_equal(tr$name, c("mpg", "qsec"))
+    expect_equal(tr$colour, c("#FF0000", "#0000FF"))
+})
+
+test_that("linePlot has no legend for a single series (#434)", {
+    built <- plotly::plotly_build(linePlot(mtcars, x = "wt", y = "mpg", palette.selection = "#1B9E77"))
+    expect_false(built$x$layout$showlegend)
+    expect_false(built$x$data[[1]]$showlegend)
+})
+
+test_that("line, pie, and radar plots take column names that are not R names (#423)", {
+    d <- data.frame(`Cell Type` = c("B", "NK", "T"), `% cells` = c(3, 1, 2), `1 g` = "all", check.names = FALSE)
+    line <- plotly::plotly_build(linePlot(
+        d, x = "Cell Type", y = "% cells", colour.group.by = "1 g", facet.by = "1 g", palette.selection = "#1B9E77"
+    ))$x$data[[1]]
+    expect_equal(as.numeric(line[["y"]]), d[["% cells"]])
+    ribbon <- linePlot(
+        transform(d, lo = 0, hi = 9, check.names = FALSE), x = "% cells", y = "% cells", palette.selection = "#1B9E77",
+        error.type = "columns", error.lower = "lo", error.upper = "hi", error.ribbon = TRUE
+    )
+    expect_length(plotly::plotly_build(ribbon)$x$data, 2)
+    pie <- plotly::plotly_build(piePlot(d, labels = "Cell Type", values = "% cells"))$x$data[[1]]
+    expect_equal(as.numeric(pie$values), d[["% cells"]])
+    for (group in list(NULL, "1 g")) {
+        radar <- plotly::plotly_build(radarPlot(d, theta = "Cell Type", r = "% cells", group = group))$x$data[[1]]
+        expect_equal(as.numeric(radar$r), d[["% cells"]][c(1:3, 1)])
+    }
+})

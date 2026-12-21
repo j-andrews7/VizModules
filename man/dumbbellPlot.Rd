@@ -74,7 +74,8 @@ colour in every facet.}
 
 \item{show.legend}{Logical, whether to display the legend. Default: TRUE.}
 
-\item{facet.by}{Optional character, column name to facet plots by. Creates subplots for each unique value. Default: NULL.}
+\item{facet.by}{Optional character, column name to facet plots by. Creates a subplot for each unique value,
+in level order for a factor and sorted order otherwise, with a last one for missing values. Default: NULL.}
 
 \item{line.colour}{Character, hex color for the connecting lines between dumbbell points. Default: "gray80".}
 
@@ -156,9 +157,11 @@ labels. Default: \code{axis.tickfont.color}.}
 \item{flip.y}{Logical, whether to reverse the y-axis direction. Default: FALSE.}
 
 \item{x.adjustment}{Optional character or function, transformation to apply to x values.
-Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.}
+Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.}
 
-\item{order.by}{Optional character vector, column name(s) to order data by before plotting. Default: NULL.}
+\item{order.by}{Optional character, name of the column whose ascending values give the order of the y categories,
+from the bottom of the axis up. An \code{x} column is ordered by its adjusted values. Default: \code{NULL}, the first \code{x}
+column.}
 }
 \value{
 A plotly object representing the interactive dumbbell plot.
