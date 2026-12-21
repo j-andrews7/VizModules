@@ -27,6 +27,8 @@ When faceting is disabled:
 \item If only axis.showline is TRUE: Axis lines on x and y axes only
 \item Otherwise: No borders
 }
+
+An input that is missing counts as \code{FALSE}.
 }
 \examples{
 input <- list(

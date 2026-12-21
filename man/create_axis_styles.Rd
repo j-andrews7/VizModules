@@ -49,7 +49,9 @@ the provided \code{input} object and assembles them into a list
 suitable for use as an axis specification in Plotly layouts. The
 tick angle and gridline visibility are chosen based on the value
 of \code{axis_side}. If gridline inputs are not present in the
-input object, defaults to showing gridlines.
+input object, defaults to showing gridlines. Any other input that is
+missing is \code{NULL} in the list, which \code{\link[=apply_subplot_axis_styling]{apply_subplot_axis_styling()}} takes
+as "leave this as it is".
 }
 \examples{
 # Build a fake input list and use identity as the isolate function

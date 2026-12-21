@@ -79,6 +79,12 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
     }
     faceted <- length(facet.by) > 0 && !isFALSE(facet.by) && any(nzchar(as.character(facet.by)))
 
+    # plotly gives the axes of a native figure their default titles as it evaluates
+    # its traces, and only to an axis without a title of any kind, fonts included.
+    if (inherits(fig, "plotly") && .has_unevaluated_traces(fig)) {
+        fig <- .ensure_built(fig)
+    }
+
     fig <- apply_title_layout(
         fig, input, isolate_fn,
         title_y = title_y, title_x = isolate_fn(input$axis.title.horizontal.position)
