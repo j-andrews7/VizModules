@@ -1128,3 +1128,11 @@ test_that("line, pie, and radar plots take column names that are not R names (#4
         expect_equal(as.numeric(radar$r), d[["% cells"]][c(1:3, 1)])
     }
 })
+
+test_that("the linePlot module draws without the Group By and Order By inputs (#405)", {
+    inputs <- .line_inputs()
+    shiny::testServer(linePlotServer, args = list(data = shiny::reactive(example_sales)), {
+        do.call(session$setInputs, inputs[setdiff(names(inputs), c("group.by", "order.by"))])
+        expect_s3_class(suppressWarnings(generate_linePlot()), "plotly")
+    })
+})

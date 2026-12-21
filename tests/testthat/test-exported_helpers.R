@@ -229,3 +229,45 @@ test_that("loading a file leaves the dataset on screen alone, and an empty one i
         expect_named(server_data(), c("a", "b"))
     })
 })
+
+test_that("a hover field is matched by its whole name, keeping all of its value (#389)", {
+    read <- .extract_annotation_from_text
+    expect_identical(read("sample_id: S1<br />id: 7", "id"), "7")
+    expect_identical(read("Sepal.Width: 3.5\nid: S001", "id"), "S001")
+    expect_identical(read("visit: Day 1: baseline", "visit"), "Day 1: baseline")
+    expect_identical(read("sample_id S1\nid big one", "id"), "big one")
+    expect_null(read("sample_id: S1", "id"))
+})
+
+test_that("highlighting keeps the other points of a trace with no marker size (#390)", {
+    fig <- plotly::plotly_build(plotly::plot_ly(
+        x = 1:3, y = 1:3, text = paste0("name: ", c("a", "b", "c")), type = "scatter", mode = "markers"
+    ))
+    style <- list(color = "#FF0000", size = 14)
+    expect_equal(apply_highlight_styling(fig, "name", "b", style)$x$data[[1]]$marker$size, c(6, 14, 6))
+    unsized <- apply_highlight_styling(fig, "name", "b", style["color"])
+    expect_null(unsized$x$data[[1]]$marker$size)
+})
+
+test_that("the size legend has one entry per label (#391)", {
+    entries <- function(n, ...) {
+        df <- data.frame(x = seq_along(n), y = seq_along(n), n = n)
+        fig <- plotly::ggplotly(ggplot2::ggplot(df, ggplot2::aes(x, y, size = n)) + ggplot2::geom_point())
+        texts <- vapply(add_size_legend(fig, df, "n", title = "Size", ...)$x$layout$annotations, `[[`, "", "text")
+        expect_equal(sum(grepl("font-size", texts)), sum(grepl("^[0-9.]+$", texts)))
+        texts[grepl("^[0-9.]+$", texts)]
+    }
+    expect_identical(entries(rep(7, 3)), "7")
+    expect_identical(entries(rep(7, 3), size.range = c(1, 6)), "7")
+    expect_identical(entries(1:3, digits = 0), c("1", "2", "3"))
+    expect_length(entries(c(10, 50)), 5)
+})
+
+test_that("the axis and facet helpers accept inputs that are missing (#405)", {
+    style <- create_axis_styles(list(), "x", identity)
+    expect_true(style$showgrid)
+    expect_null(style$tickangle)
+    expect_false(create_axis_styles(list(show.grid.y = FALSE), "y", identity)$showgrid)
+    expect_s3_class(create_ggplot_axis_style(list(), identity)$panel.border, "element_blank")
+    expect_identical(resolve_facet_sharing(NULL), resolve_facet_sharing("fixed"))
+})

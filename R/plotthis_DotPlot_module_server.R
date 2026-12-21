@@ -201,7 +201,7 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             # string expression such as "< 18"; combine the numeric value with the
             # selected direction operator.
             fill.cutoff <- NULL
-            if (!is.null(fill.by) && !is.na(isolate_fn(input$fill.cutoff))) {
+            if (!is.null(fill.by) && .has_value(isolate_fn(input$fill.cutoff))) {
                 fill.cutoff <- paste(isolate_fn(input$fill.cutoff.direction), isolate_fn(input$fill.cutoff))
             }
 
