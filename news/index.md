@@ -90,6 +90,12 @@ tests cover hostile calls nested inside allowed ones.
 
 ### Bug Fixes
 
+#### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
+
+- **Reset** now restores the starting heatmap border, dumbbell X
+  columns, and pie slice labels, while still honoring supplied defaults
+  ([\#425](https://github.com/j-andrews7/VizModules/issues/425)).
+
 #### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
 - A title set with `defaults = list(title.text = )` is now drawn, as is
