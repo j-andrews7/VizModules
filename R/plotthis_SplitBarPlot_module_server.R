@@ -319,12 +319,6 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
                 min = get_default(defaults, "x.min", min.x, is.numeric),
                 max = get_default(defaults, "x.max", max.x, is.numeric)
             ))
-            updateNumericInput(session, "axis.title.font.size",
-                value = get_default(defaults, "axis.title.font.size", 18, is.numeric)
-            )
-            updateNumericInput(session, "title.font.size",
-                value = get_default(defaults, "title.font.size", 26, is.numeric)
-            )
 
             reset_axes_inputs(session, defaults)
             # Colors

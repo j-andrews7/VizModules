@@ -226,12 +226,6 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             y_range_store(list(min = reset.y.min, max = reset.y.max))
             updateNumericInput(session, "y.max", value = reset.y.max)
             updateNumericInput(session, "y.min", value = reset.y.min)
-            updateNumericInput(session, "axis.title.font.size",
-                value = get_default(defaults, "axis.title.font.size", 18, is.numeric)
-            )
-            updateNumericInput(session, "title.font.size",
-                value = get_default(defaults, "title.font.size", 26, is.numeric)
-            )
             reset_axes_inputs(session, defaults)
 
             # Plotly

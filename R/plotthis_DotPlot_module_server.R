@@ -123,12 +123,6 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
             # Axes
             updateMaterialSwitch(session, "rotate", value = get_default(defaults, "rotate", FALSE, is.logical))
-            updateNumericInput(session, "axis.title.font.size",
-                value = get_default(defaults, "axis.title.font.size", 18, is.numeric)
-            )
-            updateNumericInput(session, "title.font.size",
-                value = get_default(defaults, "title.font.size", 26, is.numeric)
-            )
             reset_axes_inputs(session, defaults)
 
             # Legend
