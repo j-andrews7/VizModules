@@ -481,9 +481,9 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
             # Ensures a clean method for dealing with errors and instructing the user on next steps to resolve the issue
             # Error Prone conditions
             x_is_cat <- length(x_input) == 1 && nzchar(x_input) &&
-                (!is.numeric(d[[x_input]]) || identical(input$x.adjustment, "as.factor"))
+                (!is.numeric(d[[x_input]]) || identical(isolate_fn(input$x.adjustment), "as.factor"))
             y_is_cat <- length(y_input) == 1 && nzchar(y_input) &&
-                (!is.numeric(d[[y_input]]) || identical(input$y.adjustment, "as.factor"))
+                (!is.numeric(d[[y_input]]) || identical(isolate_fn(input$y.adjustment), "as.factor"))
             multi_axis <- xor(length(x_input) > 1, length(y_input) > 1)
             dual_multiAxis <- length(x_input) > 1 && length(y_input) > 1
             x_pure <- is_pure_type(c(x_input), d)
