@@ -142,6 +142,8 @@ e.g. <code>"z-score(log2(units))"</code>; plotly allows interactive editing)</p>
 <li><p><code>rename.shape.groups</code> - Rename shape groups (not implemented)</p></li>
 <li><p><code>add.trajectory.curves</code> - Add trajectory curves from coordinate matrices
 (not implemented; use <code>add.trajectory.by.groups</code> instead)</p></li>
+<li><p><code>rows.use</code> - Row subset to plot (use the app's data table filter instead)</p></li>
+<li><p><code>multivar.split.dir</code> - Facet direction for several <code>color.by</code> columns (the module colors by one)</p></li>
 <li><p><code>do.raster</code> - Rasterize the point layer (not implemented; use <code>webgl</code> for performance instead)</p></li>
 <li><p><code>raster.dpi</code> - Rasterization DPI (not applicable without <code>do.raster</code>)</p></li>
 <li><p><code>show.grid.lines</code> - Toggle grid lines (managed via the Axes tab gridline controls)</p></li>
@@ -153,12 +155,11 @@ individual line widths, opacities, and diagonal/ablines with slope control.</p>
     <h2 id="plot-parameters-and-defaults">Plot parameters and defaults<a class="anchor" aria-label="anchor" href="#plot-parameters-and-defaults"></a></h2>
 
 
-<p>The following <code><a href="https://rdrr.io/pkg/dittoViz/man/scatterPlot.html" class="external-link">dittoViz::scatterPlot()</a></code> parameters can be accessed via UI inputs and/or the <code>defaults</code> argument:</p><ul><li><p><code>x.by</code> - X-axis variable (UI: "X Data", default: 2nd column)</p></li>
-<li><p><code>y.by</code> - Y-axis variable (UI: "Y Data", default: 3rd column)</p></li>
+<p>The following <code><a href="https://rdrr.io/pkg/dittoViz/man/scatterPlot.html" class="external-link">dittoViz::scatterPlot()</a></code> parameters can be accessed via UI inputs and/or the <code>defaults</code> argument:</p><ul><li><p><code>x.by</code> - X-axis variable (UI: "X Data", default: 1st column)</p></li>
+<li><p><code>y.by</code> - Y-axis variable (UI: "Y Data", default: 2nd column)</p></li>
 <li><p><code>color.by</code> - Coloring variable (UI: "Color By", default: "")</p></li>
 <li><p><code>shape.by</code> - Shape variable (UI: "Shape By", default: "")</p></li>
 <li><p><code>split.by</code> - Faceting variable (UI: "Split By", default: "")</p></li>
-<li><p><code>rows.use</code> - Row filter expression (UI: "Rows Filter", default: "")</p></li>
 <li><p><code>x.adjustment</code> - X-axis adjustment (UI: "X Adjustment", default: "")</p></li>
 <li><p><code>y.adjustment</code> - Y-axis adjustment (UI: "Y Adjustment", default: "")</p></li>
 <li><p><code>color.adjustment</code> - Color adjustment (UI: "Color Adjustment", default: "")</p></li>
@@ -179,9 +180,10 @@ Shown while <code>size.by</code> is set</p></li>
 (UI: "Size Scale Max", default: NA = the column's maximum); larger values are drawn at the maximum size.
 Shown while <code>size.by</code> is set</p></li>
 <li><p><code>opacity</code> - Point opacity (UI: "Point Opacity", default: 1)</p></li>
-<li><p><code>show.others</code> - Show others (UI: "Show Others", default: TRUE)</p></li>
-<li><p><code>split.show.all.others</code> - Show split others (UI: "Show Split Others", default: TRUE)</p></li>
-<li><p><code>plot.order</code> - Plot order (UI: "Plot Order", default: "unordered")</p></li>
+<li><p><code>show.others</code>, <code>split.show.all.others</code> - Draw the points of the other facets in gray behind each
+panel of a split plot, when both are on (UI: "Show Others" and "Show Split Others", default: TRUE)</p></li>
+<li><p><code>plot.order</code> - Order the points are drawn in, by their color value (UI: "Plot Order", default:
+"unordered"); "increasing" and "decreasing" have no effect while <code>color.by</code> is unset</p></li>
 <li><p><code>shape.panel</code> - Shape panel values (UI: "Shape Panel", default: "16, 15, 17, 23, 25, 8")</p></li>
 <li><p><code>min.color</code> - Minimum color (UI: "Min Color", default: "#F0E442")</p></li>
 <li><p><code>max.color</code> - Maximum color (UI: "Max Color", default: "#0072B2")</p></li>
@@ -193,7 +195,6 @@ groups fall back to the default palette and user edits take precedence.</p></li>
 <li><p><code>single.point.color</code> - Point color used when <code>color.by</code> is unset (UI: "Point color", default: "#000000")</p></li>
 <li><p><code>split.nrow</code> - Number of split rows (UI: "Rows", default: NA)</p></li>
 <li><p><code>split.ncol</code> - Number of split columns (UI: "Columns", default: NA)</p></li>
-<li><p><code>multivar.split.dir</code> - Multivar split direction (UI: "Multivar Split Dir", default: "col")</p></li>
 <li><p><code>split.adjust.scales</code> - Facet scales (UI: "Facet Scales", default: "fixed")</p></li>
 <li><p><code>annotate.by</code> - Annotate by column (UI: "Annotate By", default: "")</p></li>
 <li><p><code>highlight.points</code> - Values from the <code>annotate.by</code> column to highlight (UI: "Points to Highlight",

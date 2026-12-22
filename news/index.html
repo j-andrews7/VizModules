@@ -90,10 +90,95 @@
 <code><a href="../reference/apply_legend_styling.html">apply_legend_styling()</a></code> gains <code>item.gap</code>, the gap between legend groups (plotly’s <code>legend.tracegroupgap</code>), which <code><a href="../reference/apply_legend_inputs.html">apply_legend_inputs()</a></code> sets to 0.</li>
 <li>
 <code><a href="../reference/create_axis_styles.html">create_axis_styles()</a></code> reads each axis’s tick label size and color from <code>axis.tickfont.size.x</code>, <code>axis.tickfont.color.y</code>, and so on, falling back on <code>axis.tickfont.size</code> and <code>axis.tickfont.color</code> if not defined for each axis separately. <code><a href="../reference/linePlot.html">linePlot()</a></code> and <code><a href="../reference/dumbbellPlot.html">dumbbellPlot()</a></code> take the same per-axis arguments, defaulting to the shared ones.</li>
+<li>
+<code><a href="../reference/adjust_column_values.html">adjust_column_values()</a></code> accepts functions as well as function names (<a href="https://github.com/j-andrews7/VizModules/issues/431" class="external-link">#431</a>).</li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="deprecations-and-removals-0-7-0">Deprecations and Removals<a class="anchor" aria-label="anchor" href="#deprecations-and-removals-0-7-0"></a></h3>
+<div class="section level4">
+<h4 id="freqplot-and-yplot-0-7-0">
+<code>freqPlot</code> and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#freqplot-and-yplot-0-7-0"></a></h4>
+<ul><li>Removed the Rasterize Jitter and Raster DPI inputs (<code>do.raster</code>, <code>raster.dpi</code>). plotly draws the points as ordinary markers either way, and the switch turned off highlights and labels and needed the <code>ggrastr</code> package (<a href="https://github.com/j-andrews7/VizModules/issues/459" class="external-link">#459</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="scatterplot-0-7-0"><code>scatterPlot</code><a class="anchor" aria-label="anchor" href="#scatterplot-0-7-0"></a></h4>
+<ul><li>Removed the Multivar Split Dir input (<code>multivar.split.dir</code>), which had no effect as Color By takes one column (<a href="https://github.com/j-andrews7/VizModules/issues/460" class="external-link">#460</a>).</li>
 </ul></div>
 </div>
 <div class="section level3">
 <h3 id="bug-fixes-0-7-0">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-7-0"></a></h3>
+<div class="section level4">
+<h4 id="all-modules-0-7-0-1">All modules<a class="anchor" aria-label="anchor" href="#all-modules-0-7-0-1"></a></h4>
+<ul><li>A plot whose data has no rows says “There are no rows to plot.”, where most modules showed an internal R error or nothing at all (<a href="https://github.com/j-andrews7/VizModules/issues/433" class="external-link">#433</a>).</li>
+<li>A missing value in a numeric axis’s column no longer moves the axis title outward and widens the margin (<a href="https://github.com/j-andrews7/VizModules/issues/395" class="external-link">#395</a>).</li>
+<li>Clearing a significance bracket control (Bracket Spacing, Text Offset, Bracket Inset, Line Width, or the significance threshold) in <code>BoxPlot</code>, <code>freqPlot</code>, or <code>yPlot</code> uses its default rather than replacing the plot with an error (<a href="https://github.com/j-andrews7/VizModules/issues/447" class="external-link">#447</a>).</li>
+<li>The R console no longer prints plotly’s “event … is not registered” warnings at startup, as modules now wait for their first render before reading plot events (<a href="https://github.com/j-andrews7/VizModules/issues/463" class="external-link">#463</a>).</li>
+<li>Source Download archives no longer carry a <code>_plot_files/</code> folder of unused libraries, an empty inputs CSV, or a half-written plot when pandoc is missing (<a href="https://github.com/j-andrews7/VizModules/issues/408" class="external-link">#408</a>).</li>
+<li>
+<strong>Reset</strong> restores <strong>Axis Title Size</strong> in every module that has it, and the custom model rows given in <code>defaults</code>, which it used to clear (<a href="https://github.com/j-andrews7/VizModules/issues/411" class="external-link">#411</a>).</li>
+<li>A reactive <code>palette.colours</code> default that changes to R color names draws those colors, where every group used to turn black (<a href="https://github.com/j-andrews7/VizModules/issues/413" class="external-link">#413</a>).</li>
+<li>
+<code>*App(defaults = )</code> replaces a list-valued default of the example (annotation rows, model rows) with yours, where it used to keep the example’s other rows (<a href="https://github.com/j-andrews7/VizModules/issues/420" class="external-link">#420</a>).</li>
+<li>The first <code>*App()</code> of a session opens a few seconds faster, as it no longer loads ComplexHeatmap and its dependencies to open another module (<a href="https://github.com/j-andrews7/VizModules/issues/419" class="external-link">#419</a>).</li>
+<li>
+<strong>Scientific Notation Ticks</strong> and <strong>X Axis Padding</strong> treat groups named 1 to n (cluster IDs, for example) as categories, so their labels are left alone and the outer boxes and bars are no longer cut off. <code><a href="../reference/apply_tick_notation.html">apply_tick_notation()</a></code> and <code><a href="../reference/apply_axis_padding.html">apply_axis_padding()</a></code> now go by the type of the plotted variable (<a href="https://github.com/j-andrews7/VizModules/issues/396" class="external-link">#396</a>).</li>
+<li>An annotation, such as a facet title, dragged or edited again after its text was edited keeps that change when the plot is redrawn (<a href="https://github.com/j-andrews7/VizModules/issues/399" class="external-link">#399</a>).</li>
+<li>A group with a single observation keeps its hover text once the points switch to WebGL (<a href="https://github.com/j-andrews7/VizModules/issues/397" class="external-link">#397</a>).</li>
+<li>Diagonal reference lines work with a categorical X (<code>linePlot</code>), where they were an error, and span the whole of a plotly log axis or an unbuilt figure. In <code><a href="../reference/add_ablines.html">add_ablines()</a></code>, slopes and intercepts are in data units, so a line on a log axis is drawn as a curve (<a href="https://github.com/j-andrews7/VizModules/issues/388" class="external-link">#388</a>).</li>
+<li>The <strong>Facet Title</strong> font inputs style the row strips of a plot split by two variables as well as the column strips, and the right margin makes room for them (<a href="https://github.com/j-andrews7/VizModules/issues/398" class="external-link">#398</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="module-gallery-and-figure-builder-0-7-0">Module gallery and Figure Builder<a class="anchor" aria-label="anchor" href="#module-gallery-and-figure-builder-0-7-0"></a></h4>
+<ul><li>The Figure Builder accepts uploaded files with blank or repeated column headers, naming them as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> would (<a href="https://github.com/j-andrews7/VizModules/issues/409" class="external-link">#409</a>).</li>
+<li>A <code>module_registry</code> entry can use wrapper-module functions that take no <code>defaults</code> or <code>resizable</code> argument, or name their data argument differently, and can leave out <code>dataset</code>. The signatures are now documented (<a href="https://github.com/j-andrews7/VizModules/issues/412" class="external-link">#412</a>).</li>
+<li>Panel labels depend only on where the cards are, not on the order they were added (<a href="https://github.com/j-andrews7/VizModules/issues/416" class="external-link">#416</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="areaplot-barplot-and-splitbarplot-0-7-0">
+<code>AreaPlot</code>, <code>BarPlot</code>, and <code>SplitBarPlot</code>
+<a class="anchor" aria-label="anchor" href="#areaplot-barplot-and-splitbarplot-0-7-0"></a></h4>
+<ul><li>With no grouping column, the color picker sets the colors drawn: <code>BarPlot</code> colors its bars by X, <code>SplitBarPlot</code> by direction (<code>positive</code> and <code>negative</code>), and <code>AreaPlot</code> has a single Fill color input (<code>single.fill.color</code>) (<a href="https://github.com/j-andrews7/VizModules/issues/442" class="external-link">#442</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="areaplot-barplot-boxplot-densityplot-dotplot-histogram-and-splitbarplot-0-7-0">
+<code>AreaPlot</code>, <code>BarPlot</code>, <code>BoxPlot</code>, <code>DensityPlot</code>, <code>DotPlot</code>, <code>Histogram</code>, and <code>SplitBarPlot</code>
+<a class="anchor" aria-label="anchor" href="#areaplot-barplot-boxplot-densityplot-dotplot-histogram-and-splitbarplot-0-7-0"></a></h4>
+<ul><li>Facet By accepts a column whose name has spaces or other special characters, instead of failing with a parse error (<a href="https://github.com/j-andrews7/VizModules/issues/440" class="external-link">#440</a>).</li>
+<li>Drawing no longer warns “Aspect ratios aren’t yet implemented” (<a href="https://github.com/j-andrews7/VizModules/issues/448" class="external-link">#448</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="barplot-boxplot-dotplot-and-splitbarplot-0-7-0">
+<code>BarPlot</code>, <code>BoxPlot</code>, <code>DotPlot</code>, and <code>SplitBarPlot</code>
+<a class="anchor" aria-label="anchor" href="#barplot-boxplot-dotplot-and-splitbarplot-0-7-0"></a></h4>
+<ul><li>Clearing Lower or Upper Quantile, Bar Height, or Jitter Width uses its default rather than replacing the plot with an error (<a href="https://github.com/j-andrews7/VizModules/issues/447" class="external-link">#447</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="barplot-boxplot-freqplot-and-yplot-0-7-0">
+<code>BarPlot</code>, <code>BoxPlot</code>, <code>freqPlot</code>, and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#barplot-boxplot-freqplot-and-yplot-0-7-0"></a></h4>
+<ul><li>The value axis is refitted when the data change under the same columns, rather than keeping the old limits and clipping the new values. A limit typed by the user and limits given in <code>defaults</code> stay as they are (<a href="https://github.com/j-andrews7/VizModules/issues/441" class="external-link">#441</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="barplot-boxplot-freqplot-splitbarplot-and-yplot-0-7-0">
+<code>BarPlot</code>, <code>BoxPlot</code>, <code>freqPlot</code>, <code>SplitBarPlot</code>, and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#barplot-boxplot-freqplot-splitbarplot-and-yplot-0-7-0"></a></h4>
+<ul><li>Reset brings back axis limits given in <code>defaults</code> after the plotted columns have changed (<a href="https://github.com/j-andrews7/VizModules/issues/455" class="external-link">#455</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="barplot-dotplot-and-splitbarplot-0-7-0">
+<code>BarPlot</code>, <code>DotPlot</code>, and <code>SplitBarPlot</code>
+<a class="anchor" aria-label="anchor" href="#barplot-dotplot-and-splitbarplot-0-7-0"></a></h4>
+<ul><li>Color scale and label position controls named in <code>hide.inputs</code> stay hidden when the fill column or a switch changes (<a href="https://github.com/j-andrews7/VizModules/issues/445" class="external-link">#445</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="boxplot-0-7-0"><code>BoxPlot</code><a class="anchor" aria-label="anchor" href="#boxplot-0-7-0"></a></h4>
+<ul><li>
+<strong>Rotate (swap X/Y)</strong> no longer changes the values the boxes are drawn from, and grouped boxes sit side by side (<a href="https://github.com/j-andrews7/VizModules/issues/437" class="external-link">#437</a>).</li>
+<li>Show Outliers draws the outlier points, and the whiskers then stop at 1.5 times the interquartile range; previously they were never drawn (<a href="https://github.com/j-andrews7/VizModules/issues/438" class="external-link">#438</a>).</li>
+<li>Max Value of Y Axis can be set below the data’s maximum (<a href="https://github.com/j-andrews7/VizModules/issues/443" class="external-link">#443</a>).</li>
+</ul></div>
 <div class="section level4">
 <h4 id="boxplot-freqplot-and-yplot-0-7-0">
 <code>BoxPlot</code>, <code>freqPlot</code>, and <code>yPlot</code>
@@ -102,6 +187,13 @@
 <li>A missing value in a grouping column no longer breaks the statistics or shifts which observations a paired test pairs, which gave a wrong p-value. Rows with no group take no part in the tests (<a href="https://github.com/j-andrews7/VizModules/issues/381" class="external-link">#381</a>, <a href="https://github.com/j-andrews7/VizModules/issues/383" class="external-link">#383</a>).</li>
 <li>A result above <strong>Significance Threshold</strong> is always labelled <code>ns</code>, where it could be starred if the threshold was below one of the star cut-offs (<a href="https://github.com/j-andrews7/VizModules/issues/384" class="external-link">#384</a>).</li>
 <li>Groups named <code>all</code>, or with <code>vs</code> in their name, are now compared and labelled like any other (<a href="https://github.com/j-andrews7/VizModules/issues/385" class="external-link">#385</a>).</li>
+<li>With statistics on, the figure is drawn once at startup and once for a new column or scale, with room for the brackets, rather than twice (<a href="https://github.com/j-andrews7/VizModules/issues/461" class="external-link">#461</a>, <a href="https://github.com/j-andrews7/VizModules/issues/462" class="external-link">#462</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="complexheatmap-0-7-0"><code>ComplexHeatmap</code><a class="anchor" aria-label="anchor" href="#complexheatmap-0-7-0"></a></h4>
+<ul><li>A heatmap that cannot be drawn no longer ends the session. A cleared <strong>Heatmap Name</strong> or numeric input means its default, a hierarchical split is ignored while clustering is off, and anything else gives a message (<a href="https://github.com/j-andrews7/VizModules/issues/422" class="external-link">#422</a>).</li>
+<li>Messages, such as a <strong>Row Filter</strong> matching nothing, are now shown above the interactive heatmap, which keeps the last one drawn (<a href="https://github.com/j-andrews7/VizModules/issues/421" class="external-link">#421</a>).</li>
+<li>The Source Download’s data CSV has the row labels, in a <code>row</code> column (<a href="https://github.com/j-andrews7/VizModules/issues/410" class="external-link">#410</a>).</li>
 </ul></div>
 <div class="section level4">
 <h4 id="complexheatmap-dumbbellplot-and-pieplot-0-7-0">
@@ -109,6 +201,76 @@
 <a class="anchor" aria-label="anchor" href="#complexheatmap-dumbbellplot-and-pieplot-0-7-0"></a></h4>
 <ul><li>
 <strong>Reset</strong> now restores the starting heatmap border, dumbbell X columns, and pie slice labels, while still honoring supplied defaults (<a href="https://github.com/j-andrews7/VizModules/issues/425" class="external-link">#425</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="datafilter-0-7-0"><code>dataFilter</code><a class="anchor" aria-label="anchor" href="#datafilter-0-7-0"></a></h4>
+<ul><li>A table filter matching no rows now sends no rows to the plot, where it sent all of them (<a href="https://github.com/j-andrews7/VizModules/issues/417" class="external-link">#417</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="densityplot-and-histogram-0-7-0">
+<code>DensityPlot</code> and <code>Histogram</code>
+<a class="anchor" aria-label="anchor" href="#densityplot-and-histogram-0-7-0"></a></h4>
+<ul><li>An ungrouped plot opens in the color its Fill color input shows, rather than changing to it when that input’s tab is first opened (<a href="https://github.com/j-andrews7/VizModules/issues/442" class="external-link">#442</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="dotplot-and-scatterplot-0-7-0-1">
+<code>DotPlot</code> and <code>scatterPlot</code>
+<a class="anchor" aria-label="anchor" href="#dotplot-and-scatterplot-0-7-0-1"></a></h4>
+<ul><li>The size legend shows a single entry when the size column holds one value, and never repeats a label (<a href="https://github.com/j-andrews7/VizModules/issues/391" class="external-link">#391</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="dotplot-lineplot-and-scatterplot-0-7-0">
+<code>DotPlot</code>, <code>linePlot</code>, and <code>scatterPlot</code>
+<a class="anchor" aria-label="anchor" href="#dotplot-lineplot-and-scatterplot-0-7-0"></a></h4>
+<ul><li>The modules draw when a wrapper leaves out the Fill Cutoff, Group By, Order By, or Legend Breaks input, where they gave an error (<a href="https://github.com/j-andrews7/VizModules/issues/405" class="external-link">#405</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="dumbbellplot-0-7-0"><code>dumbbellPlot</code><a class="anchor" aria-label="anchor" href="#dumbbellplot-0-7-0"></a></h4>
+<ul><li>An X adjustment leaves the legend entries and a named palette’s colors alone, and is named in the X axis title. Coloring by Y no longer reorders the Y axis (<a href="https://github.com/j-andrews7/VizModules/issues/430" class="external-link">#430</a>).</li>
+<li>The <code>order.by</code> entry in <code>defaults</code> is honored (<a href="https://github.com/j-andrews7/VizModules/issues/432" class="external-link">#432</a>).</li>
+<li>Drawing the plot no longer warns about mixing discrete and non-discrete data, nor adds an empty trace that shifted curve numbers by one (<a href="https://github.com/j-andrews7/VizModules/issues/429" class="external-link">#429</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="dumbbellplot-and-lineplot-0-7-0">
+<code>dumbbellPlot</code> and <code>linePlot</code>
+<a class="anchor" aria-label="anchor" href="#dumbbellplot-and-lineplot-0-7-0"></a></h4>
+<ul><li>A faceted legend lists every group, including those missing from the first panel, and an unnamed palette gives a group one color in every panel (<a href="https://github.com/j-andrews7/VizModules/issues/424" class="external-link">#424</a>).</li>
+<li>Facet panels follow factor level order, or sorted order for other columns, and rows with no facet value get an “NA” panel rather than an error or being dropped (<a href="https://github.com/j-andrews7/VizModules/issues/427" class="external-link">#427</a>).</li>
+<li>The source download of a faceted plot, or of a line plot with several X or Y columns, holds the plotted rows, where it was empty (<a href="https://github.com/j-andrews7/VizModules/issues/407" class="external-link">#407</a>).</li>
+<li>
+<code><a href="../reference/dumbbellPlot.html">dumbbellPlot()</a></code> and <code><a href="../reference/linePlot.html">linePlot()</a></code> accept functions as adjustments, and <code><a href="../reference/linePlot.html">linePlot()</a></code> a formula as <code>colour.group.by</code>, as documented (<a href="https://github.com/j-andrews7/VizModules/issues/431" class="external-link">#431</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="freqplot-0-7-0"><code>freqPlot</code><a class="anchor" aria-label="anchor" href="#freqplot-0-7-0"></a></h4>
+<ul><li>
+<code>y.min</code> and <code>y.max</code> given in <code>defaults</code> are kept at startup, as in <code>yPlot</code> (<a href="https://github.com/j-andrews7/VizModules/issues/456" class="external-link">#456</a>).</li>
+<li>Group By and Color By offer every categorical column except the current Frequency Of one after it changes. A selection that has become the frequency variable moves to the first group (<a href="https://github.com/j-andrews7/VizModules/issues/453" class="external-link">#453</a>).</li>
+<li>An <code>NA</code> in the Group By, Color By, or Sample column shows a message naming the column rather than a blank plot (<a href="https://github.com/j-andrews7/VizModules/issues/454" class="external-link">#454</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="freqplot-scatterplot-and-yplot-0-7-0">
+<code>freqPlot</code>, <code>scatterPlot</code>, and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#freqplot-scatterplot-and-yplot-0-7-0"></a></h4>
+<ul><li>Points selected with the lasso or box are cleared when the data, or an input that regroups the points, change. Their labels used to move to other points (<a href="https://github.com/j-andrews7/VizModules/issues/457" class="external-link">#457</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="lineplot-0-7-0"><code>linePlot</code><a class="anchor" aria-label="anchor" href="#lineplot-0-7-0"></a></h4>
+<ul><li>The requested number of facet columns is used even when it does not divide the number of panels (<a href="https://github.com/j-andrews7/VizModules/issues/403" class="external-link">#403</a>).</li>
+<li>An X made categorical with the <code>as.factor</code> adjustment is summarized like any categorical X, <code>as.factor</code> on Y no longer errors, and Order by Y works with a Y adjustment (<a href="https://github.com/j-andrews7/VizModules/issues/428" class="external-link">#428</a>).</li>
+<li>With several Y or X columns, an adjustment no longer renames the legend entries to “<column>.adj”, and a named palette is matched by name (<a href="https://github.com/j-andrews7/VizModules/issues/430" class="external-link">#430</a>).</column></li>
+<li>
+<code><a href="../reference/linePlot.html">linePlot()</a></code> shows no legend for a single series, where it listed “trace 0” (<a href="https://github.com/j-andrews7/VizModules/issues/434" class="external-link">#434</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="lineplot-pieplot-and-radarplot-0-7-0">
+<code>linePlot</code>, <code>piePlot</code>, and <code>radarPlot</code>
+<a class="anchor" aria-label="anchor" href="#lineplot-pieplot-and-radarplot-0-7-0"></a></h4>
+<ul><li>Columns whose names are not valid R names, such as <code>Cell Type</code>, can be plotted (<a href="https://github.com/j-andrews7/VizModules/issues/423" class="external-link">#423</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="parallelcoordinatesplot-0-7-0"><code>parallelCoordinatesPlot</code><a class="anchor" aria-label="anchor" href="#parallelcoordinatesplot-0-7-0"></a></h4>
+<ul><li>A dragged colorbar keeps its place when the plot redraws (<a href="https://github.com/j-andrews7/VizModules/issues/436" class="external-link">#436</a>).</li>
+<li>A reactive <code>dimensions</code> default seeds the Dimensions input (<a href="https://github.com/j-andrews7/VizModules/issues/418" class="external-link">#418</a>).</li>
 </ul></div>
 <div class="section level4">
 <h4 id="parallelcoordinatesplot-pieplot-and-radarplot-0-7-0-1">
@@ -124,6 +286,43 @@
 <strong>Title Size</strong> now starts at 26, as documented and as in the other modules, where it was 28 in <code>piePlot</code> and 18 in <code>radarPlot</code>.</li>
 </ul></div>
 <div class="section level4">
+<h4 id="radarplot-0-7-0"><code>radarPlot</code><a class="anchor" aria-label="anchor" href="#radarplot-0-7-0"></a></h4>
+<ul><li>Every polygon visits the categories in the same order, whatever the order of its rows, and rows with no group no longer break the polygons (<a href="https://github.com/j-andrews7/VizModules/issues/426" class="external-link">#426</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="radarplot-and-scatterplot-0-7-0">
+<code>radarPlot</code> and <code>scatterPlot</code>
+<a class="anchor" aria-label="anchor" href="#radarplot-and-scatterplot-0-7-0"></a></h4>
+<ul><li>
+<strong>Download Summary</strong> exports the plotted rows, where it exported the fit line’s points for a scatter plot with one, and only the last group of a radar plot (<a href="https://github.com/j-andrews7/VizModules/issues/407" class="external-link">#407</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="scatterplot-0-7-0-1"><code>scatterPlot</code><a class="anchor" aria-label="anchor" href="#scatterplot-0-7-0-1"></a></h4>
+<ul><li>
+<strong>Reset</strong> no longer ends the session when <code>defaults</code> gives several <strong>Hover Data</strong> or <strong>Split By</strong> columns (<a href="https://github.com/j-andrews7/VizModules/issues/449" class="external-link">#449</a>).</li>
+<li>A custom model formula must have the plotted Y column alone on its left and use the plotted X column on its right. Others, such as <code>log(mpg) ~ wt</code>, used to be drawn in the wrong units and are now rejected with a note (<a href="https://github.com/j-andrews7/VizModules/issues/392" class="external-link">#392</a>).</li>
+<li>A numeric Color By made categorical with the <code>as.factor</code> adjustment function is drawn, with a color, legend entry, and fit line for each group, rather than giving an error (<a href="https://github.com/j-andrews7/VizModules/issues/451" class="external-link">#451</a>).</li>
+<li>Plot Order “increasing” and “decreasing” no longer give an error without a Color By, and “randomize” keeps the same order between redraws (<a href="https://github.com/j-andrews7/VizModules/issues/452" class="external-link">#452</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="scatterplot-and-yplot-0-7-0">
+<code>scatterPlot</code> and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#scatterplot-and-yplot-0-7-0"></a></h4>
+<ul><li>
+<strong>Highlight Points</strong> and point labels read the right hover field when the <strong>Annotate By</strong> name is part of another field’s name or value, and keep values containing <code>": "</code> whole (<a href="https://github.com/j-andrews7/VizModules/issues/389" class="external-link">#389</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="splitbarplot-0-7-0"><code>SplitBarPlot</code><a class="anchor" aria-label="anchor" href="#splitbarplot-0-7-0"></a></h4>
+<ul><li>Alpha By works with any Fill By and Facet By, where most combinations failed with an error (<a href="https://github.com/j-andrews7/VizModules/issues/439" class="external-link">#439</a>).</li>
+<li>Axis Scale Factor takes effect on Update when Auto Update is off (<a href="https://github.com/j-andrews7/VizModules/issues/444" class="external-link">#444</a>).</li>
+<li>Reset restores an Alpha By default instead of clearing it (<a href="https://github.com/j-andrews7/VizModules/issues/446" class="external-link">#446</a>).</li>
+</ul></div>
+<div class="section level4">
+<h4 id="yplot-0-7-0"><code>yPlot</code><a class="anchor" aria-label="anchor" href="#yplot-0-7-0"></a></h4>
+<ul><li>Reset returns Group By to the column it started on, rather than to one it does not offer, which gave an error (<a href="https://github.com/j-andrews7/VizModules/issues/450" class="external-link">#450</a>).</li>
+<li>No room for significance brackets is added in multi-variable layouts where no tests are run (<a href="https://github.com/j-andrews7/VizModules/issues/458" class="external-link">#458</a>).</li>
+</ul></div>
+<div class="section level4">
 <h4 id="helpers-and-exported-functions-0-7-0-1">Helpers and exported functions<a class="anchor" aria-label="anchor" href="#helpers-and-exported-functions-0-7-0-1"></a></h4>
 <ul><li>
 <code><a href="../reference/compute_pairwise_stats.html">compute_pairwise_stats()</a></code> accepts a tibble, which gave <code>NA</code> for every pairwise p-value (<a href="https://github.com/j-andrews7/VizModules/issues/382" class="external-link">#382</a>).</li>
@@ -133,11 +332,33 @@
 <code><a href="../reference/parse_pair_strings.html">parse_pair_strings()</a></code> gains <code>levels</code>, for group names that contain <code>vs</code> (<a href="https://github.com/j-andrews7/VizModules/issues/385" class="external-link">#385</a>).</li>
 <li>
 <code><a href="../reference/axis_titles_as_annotations.html">axis_titles_as_annotations()</a></code> now places every axis title beside its tick labels, faceted figures’ shared titles included, and records the room each side of the figure needs. <code><a href="../reference/apply_title_layout.html">apply_title_layout()</a></code> and <code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code> take <code>title_y = NULL</code> by default, putting the main title just above the plot area.</li>
+<li>
+<code><a href="../reference/safe_eval_filter.html">safe_eval_filter()</a></code> returns one logical value per row, or <code>NULL</code> with a warning for an expression that gives anything else, and it, <code><a href="../reference/validate_expression.html">validate_expression()</a></code>, and <code><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn()</a></code> no longer error on more than one string (<a href="https://github.com/j-andrews7/VizModules/issues/393" class="external-link">#393</a>).</li>
+<li>In <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the <code>*App()</code> functions, loading a file no longer resets the controls and table filter of the dataset on screen, a file with no rows is rejected, and replacing a dataset of the same name shows a warning (<a href="https://github.com/j-andrews7/VizModules/issues/414" class="external-link">#414</a>).</li>
+<li>
+<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> also passes <code>defaults</code>, <code>hide.inputs</code>, and <code>hide.tabs</code> to a server function that takes them through <code>...</code> (<a href="https://github.com/j-andrews7/VizModules/issues/412" class="external-link">#412</a>).</li>
+<li>A <code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> row that leaves out a field with no default shows it blank, where a text field used to read “[object Object]” (<a href="https://github.com/j-andrews7/VizModules/issues/415" class="external-link">#415</a>).</li>
+<li>
+<code><a href="../reference/setup_axis_range.html">setup_axis_range()</a></code> no longer returns to a control’s previous limits when the headroom changes before the browser has reported the new ones (<a href="https://github.com/j-andrews7/VizModules/issues/461" class="external-link">#461</a>).</li>
+<li>
+<code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code>, <code><a href="../reference/apply_title_layout.html">apply_title_layout()</a></code>, and <code><a href="../reference/apply_subplot_axis_styling.html">apply_subplot_axis_styling()</a></code> keep the main and axis titles of a native <code><a href="https://rdrr.io/pkg/plotly/man/plot_ly.html" class="external-link">plotly::plot_ly()</a></code> figure, which they dropped when the titles were plain strings (<a href="https://github.com/j-andrews7/VizModules/issues/394" class="external-link">#394</a>).</li>
+<li>
+<code><a href="../reference/apply_axis_padding.html">apply_axis_padding()</a></code> fits bars and areas that plotly stacks itself to the height of the stacks rather than cutting them off (<a href="https://github.com/j-andrews7/VizModules/issues/402" class="external-link">#402</a>).</li>
+<li>
+<code><a href="../reference/apply_facet_subplot_spacing.html">apply_facet_subplot_spacing()</a></code> keeps the height of ggplotly’s strip backgrounds and moves them with their panels (<a href="https://github.com/j-andrews7/VizModules/issues/400" class="external-link">#400</a>).</li>
+<li>
+<code><a href="../reference/apply_highlight_styling.html">apply_highlight_styling()</a></code> keeps the other points visible on a trace with no marker size (<a href="https://github.com/j-andrews7/VizModules/issues/390" class="external-link">#390</a>).</li>
+<li>
+<code><a href="../reference/create_axis_styles.html">create_axis_styles()</a></code>, <code><a href="../reference/create_ggplot_axis_style.html">create_ggplot_axis_style()</a></code>, and <code><a href="../reference/resolve_facet_sharing.html">resolve_facet_sharing()</a></code> accept missing (<code>NULL</code>) inputs, <code><a href="../reference/adjustment_fn.html">adjustment_fn()</a></code> accepts a function, <code><a href="../reference/empty_plot.html">empty_plot()</a></code> can be drawn without text, and <code><a href="../reference/organize_inputs.html">organize_inputs()</a></code> accepts an empty tag list (<a href="https://github.com/j-andrews7/VizModules/issues/401" class="external-link">#401</a>, <a href="https://github.com/j-andrews7/VizModules/issues/404" class="external-link">#404</a>, <a href="https://github.com/j-andrews7/VizModules/issues/405" class="external-link">#405</a>, <a href="https://github.com/j-andrews7/VizModules/issues/406" class="external-link">#406</a>).</li>
+<li>
+<code><a href="../reference/add_reference_lines.html">add_reference_lines()</a></code> keeps shapes queued with <code>plotly::layout()</code> on a figure that is not built yet, instead of losing its own lines to them (<a href="https://github.com/j-andrews7/VizModules/issues/388" class="external-link">#388</a>).</li>
 </ul></div>
 </div>
 <div class="section level3">
 <h3 id="documentation-0-7-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-7-0"></a></h3>
-<ul><li>Fixed the <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> example, and restored the <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code> example, which had been commented out and so ran nothing.</li>
+<ul><li>The <code>scatterPlot</code> documentation gives the right default columns and no longer lists a <code>rows.use</code> input (<a href="https://github.com/j-andrews7/VizModules/issues/460" class="external-link">#460</a>).</li>
+<li>The first <code><a href="../reference/linePlot.html">linePlot()</a></code> example colors its lines by a categorical column, and the <code>piePlot</code> documentation names its <code>sort.slices</code> defaults key (<a href="https://github.com/j-andrews7/VizModules/issues/432" class="external-link">#432</a>, <a href="https://github.com/j-andrews7/VizModules/issues/435" class="external-link">#435</a>).</li>
+<li>Fixed the <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> example, and restored the <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code> example, which had been commented out and so ran nothing.</li>
 <li>New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.</li>
 </ul></div>
 </div>

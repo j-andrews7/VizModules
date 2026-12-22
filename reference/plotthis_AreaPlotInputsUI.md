@@ -314,6 +314,9 @@ plotly-specific features are also available:
   the picker; unnamed groups fall back to the default palette and user
   edits take precedence.
 
+- `single.fill.color` - Fill color used when no grouping is set (UI:
+  "Fill color")
+
 ## See also
 
 [`plotthis::AreaPlot()`](https://pwwang.github.io/plotthis/reference/AreaPlot.html),

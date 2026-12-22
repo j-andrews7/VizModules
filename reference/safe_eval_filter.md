@@ -4,7 +4,9 @@ Parses the expression text, validates that it only contains allowed
 operations (comparisons, logical operators, column references, and
 literals), then evaluates it in a restricted environment containing only
 the data frame columns. Returns a logical vector suitable for row
-subsetting, or `NULL` if the input is empty or invalid.
+subsetting, or `NULL` if the input is empty or invalid. An expression
+that is not a test of each row (`x`, `-1`, `is.null(x)`) is invalid,
+while a bare `TRUE` or `FALSE` applies to every row.
 
 ## Usage
 
@@ -26,7 +28,9 @@ safe_eval_filter(expr_text, data)
 ## Value
 
 A logical vector the same length as `nrow(data)`, or `NULL` if the input
-is empty, unparseable, or contains disallowed operations.
+is empty, or (with a warning) if it is not a single string, is
+unparseable, contains disallowed operations, or does not give one
+logical value per row.
 
 ## Details
 

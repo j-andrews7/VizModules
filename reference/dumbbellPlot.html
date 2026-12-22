@@ -146,7 +146,8 @@ colour in every facet.</p></dd>
 
 
 <dt id="arg-facet-by">facet.by<a class="anchor" aria-label="anchor" href="#arg-facet-by"></a></dt>
-<dd><p>Optional character, column name to facet plots by. Creates subplots for each unique value. Default: NULL.</p></dd>
+<dd><p>Optional character, column name to facet plots by. Creates a subplot for each unique value,
+in level order for a factor and sorted order otherwise, with a last one for missing values. Default: NULL.</p></dd>
 
 
 <dt id="arg-line-colour">line.colour<a class="anchor" aria-label="anchor" href="#arg-line-colour"></a></dt>
@@ -304,11 +305,13 @@ labels. Default: <code>axis.tickfont.color</code>.</p></dd>
 
 <dt id="arg-x-adjustment">x.adjustment<a class="anchor" aria-label="anchor" href="#arg-x-adjustment"></a></dt>
 <dd><p>Optional character or function, transformation to apply to x values.
-Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.</p></dd>
+Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.</p></dd>
 
 
 <dt id="arg-order-by">order.by<a class="anchor" aria-label="anchor" href="#arg-order-by"></a></dt>
-<dd><p>Optional character vector, column name(s) to order data by before plotting. Default: NULL.</p></dd>
+<dd><p>Optional character, name of the column whose ascending values give the order of the y categories,
+from the bottom of the axis up. An <code>x</code> column is ordered by its adjusted values. Default: <code>NULL</code>, the first <code>x</code>
+column.</p></dd>
 
 </dl></div>
     <div class="section level2">

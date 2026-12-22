@@ -518,24 +518,34 @@ Limits behave the same way, and for the same reason: the module derives
 them on the server, pushes them into the `y.min`/`y.max` controls, and
 the echo of that push rebuilds the plot.
 [`setup_axis_range()`](https://j-andrews7.github.io/VizModules/reference/setup_axis_range.md)
-is the store for them.
+is the store for them, and the internal `.setup_fitted_range()` wraps it
+with the observer that keeps the limits fitted to the data.
 
-Create the store, then seed it beside every `update*Input()` that sets
-the limits — the y-data observer and the Reset button:
+Create the store, telling it how to fit the limits (`fit`) and which
+columns they describe (`key`). It refits them when either the columns or
+the data change, keeps `y.min`/`y.max` defaults until the columns
+change, and keeps a limit the user typed when only the data change:
 
 ``` r
 
-y_range_store <- setup_axis_range(input, session, params = params)
+y_limits <- .setup_fitted_range(
+    input, session, data,
+    fit = function() {
+        .calculate_range(df = data(), data_col_y = req(input$y.data),
+                         axis_scale_factor = .y_axis_scale_factor)
+    },
+    key = function() input$y.data,
+    defaults = defaults, params = params
+)
+y_range_store <- y_limits$store
+```
 
-observeEvent(input$y.data, {
-    y_range <- .calculate_range(df = data(), data_col_y = input$y.data,
-                                axis_scale_factor = .y_axis_scale_factor)
-    if (!is.null(y_range)) {
-        y_range_store(list(min = y_range$min, max = y_range$max))
-        updateNumericInput(session, "y.min", value = y_range$min)
-        updateNumericInput(session, "y.max", value = y_range$max)
-    }
-})
+In the Reset observer, hand it the range and key of the selection being
+reset to, which also puts the `y.min`/`y.max` defaults back in force:
+
+``` r
+
+y_limits$reset(default_range, default.y)
 ```
 
 Read `isolate_fn(y_range_store())` in the plot reactive, in place of
@@ -551,8 +561,9 @@ larger limit the user chose is left alone:
 
 ``` r
 
-y_range_store <- setup_axis_range(
-    input, session, params = params,
+y_limits <- .setup_fitted_range(
+    input, session, data,
+    fit = fit, key = key, defaults = defaults, params = params,
     headroom = function() {
         if (!isTRUE(input$stats.enabled)) {
             return(NULL)
@@ -754,7 +765,7 @@ observer, with the pairs currently on offer.
 | [`generate_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/generate_pair_strings.md) | Build `"A vs B"` strings for the comparison selector |
 | [`parse_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/parse_pair_strings.md) | Convert selected pair strings back to list of length-2 vectors |
 | [`default_stat_pairs()`](https://j-andrews7.github.io/VizModules/reference/default_stat_pairs.md) | The comparisons a `stat.pairs` default names, from those on offer |
-| [`stat_bracket_headroom()`](https://j-andrews7.github.io/VizModules/reference/stat_bracket_headroom.md) | Room the brackets need above the data, read off the Stats tab inputs (pass as `headroom` to [`setup_axis_range()`](https://j-andrews7.github.io/VizModules/reference/setup_axis_range.md)) |
+| [`stat_bracket_headroom()`](https://j-andrews7.github.io/VizModules/reference/stat_bracket_headroom.md) | Room the brackets need above the data, read off the Stats tab inputs (pass as `headroom` to `.setup_fitted_range()`) |
 | [`note_brackets_skipped()`](https://j-andrews7.github.io/VizModules/reference/note_brackets_skipped.md) | Notify the user that brackets cannot be drawn (values along the x-axis) |
 | [`reset_stats_inputs()`](https://j-andrews7.github.io/VizModules/reference/reset_stats_inputs.md) | Reset the Stats tab to `defaults` |
 
@@ -1174,7 +1185,8 @@ rows.use = safe_eval_filter(isolate_fn(input$rows.use), data())
 ```
 
 Returns a logical vector (same length as `nrow(data)`), or `NULL` if the
-input is empty, unparseable, or contains disallowed operations.
+input is empty, unparseable, contains disallowed operations, or does not
+give one logical value per row.
 
 ### `validate_expression(expr_text, col_names)`
 

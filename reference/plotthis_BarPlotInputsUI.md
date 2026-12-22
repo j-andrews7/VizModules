@@ -393,7 +393,8 @@ plotly-specific features are also available:
 - `palette.colours` - Named character vector mapping group levels to
   colors, e.g. `c(A = "#FF0000", B = "blue")` (UI: "Plot colors"). Seeds
   the picker; unnamed groups fall back to the default palette and user
-  edits take precedence.
+  edits take precedence. Without a Group By or Fill By column, the
+  groups are the x categories.
 
 - `palette.name` - Gradient palette used when `fill.by` is numeric (UI:
   "Color Palette", default: "viridis")

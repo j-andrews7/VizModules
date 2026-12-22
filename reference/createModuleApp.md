@@ -31,6 +31,7 @@ createModuleApp(
   A function with signature `function(id, data, ...)` that returns
   module input UI elements (e.g.
   [`plotthis_BarPlotInputsUI()`](https://j-andrews7.github.io/VizModules/reference/plotthis_BarPlotInputsUI.md)).
+  `title` and `defaults` are passed when it accepts them.
 
 - output_ui_fn:
 
@@ -43,6 +44,8 @@ createModuleApp(
   A function with signature `function(id, data, ...)` that drives the
   module server logic (e.g.
   [`plotthis_BarPlotServer()`](https://j-andrews7.github.io/VizModules/reference/plotthis_BarPlotServer.md)).
+  The data reactive is passed second, so that argument may have any
+  name.
 
 - data_list:
 
@@ -110,7 +113,9 @@ object.
 Uploaded files (Excel, CSV, TSV, or tab-delimited text) are added to the
 available datasets and can be selected for plotting. If an uploaded file
 shares a name with an existing dataset, the existing one is overwritten
-with a warning.
+with a warning. A file with no rows or no columns is rejected. Adding a
+dataset leaves the controls and the table filter of the one on screen as
+they are.
 
 Every module-specific `*App()` convenience function (e.g.
 [`plotthis_BarPlotApp()`](https://j-andrews7.github.io/VizModules/reference/plotthis_BarPlotApp.md),

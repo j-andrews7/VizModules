@@ -58,7 +58,9 @@ The function collects axis- and font-related settings from the provided
 axis specification in Plotly layouts. The tick angle and gridline
 visibility are chosen based on the value of `axis_side`. If gridline
 inputs are not present in the input object, defaults to showing
-gridlines.
+gridlines. Any other input that is missing is `NULL` in the list, which
+[`apply_subplot_axis_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_subplot_axis_styling.md)
+takes as "leave this as it is".
 
 ## Author
 

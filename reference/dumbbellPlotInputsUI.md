@@ -63,8 +63,8 @@ The following
 [`dumbbellPlot()`](https://j-andrews7.github.io/VizModules/reference/dumbbellPlot.md)
 parameters are not exposed as UI inputs:
 
-- `order.by` - Order rows by a Y value; not currently wired to a UI
-  input (use `defaults` to set)
+- `order.by` - Name of the column whose values order the Y categories
+  (default: the first X value). Set it with `defaults`.
 
 ## Plot parameters and defaults
 

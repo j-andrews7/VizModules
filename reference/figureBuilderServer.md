@@ -39,17 +39,28 @@ figureBuilderServer(id, data_list = NULL, module_registry = NULL)
   opening on the same example figure as in
   [`moduleGalleryApp()`](https://j-andrews7.github.io/VizModules/reference/moduleGalleryApp.md).
   Each entry is itself a list with components: `label` (character, shown
-  in the picker), `dataset` (character, the dataset name its `defaults`
-  were written for), `inputs_ui`, `output_ui`, and `server_fn` (the
-  module's three functions), and `defaults` (a named list of input
-  defaults applied only when `dataset` is the chosen dataset).
-  `defaults` is passed to both `inputs_ui` and `server_fn`, so it can
-  seed server-rendered controls such as the group color picker. An entry
-  may also carry `primary.table`, naming which table of a multi-table
-  dataset gets filtered (the first by default); its presence is also
-  what marks the module as able to take a multi-table dataset at all, so
-  modules without it are handed the primary table alone and any dataset
-  stays usable with any module.
+  in the picker), `inputs_ui`, `output_ui`, and `server_fn` (the
+  module's three functions), and optionally `dataset` (character, the
+  dataset name its `defaults` were written for) and `defaults` (a named
+  list of input defaults applied only when `dataset` is the chosen
+  dataset). `defaults` is passed to both `inputs_ui` and `server_fn`, so
+  it can seed server-rendered controls such as the group color picker.
+
+  The functions are called as `inputs_ui(id, data, defaults = )`,
+  `output_ui(id, resizable = FALSE)`, and
+  `server_fn(id, data, defaults = )`, where `data` is a data frame in
+  the UI and a reactive in the server. `data` is passed by position, so
+  it may have another name, and `defaults` and `resizable` are passed
+  only to a function that accepts them, so the wrappers in
+  [`vignette("custom-modules")`](https://j-andrews7.github.io/VizModules/articles/custom-modules.md)
+  work as they are. `server_fn` should return the reactive its base
+  module returns, which is what puts the panel in the source archive.
+
+  An entry may also carry `primary.table`, naming which table of a
+  multi-table dataset gets filtered (the first by default); its presence
+  is also what marks the module as able to take a multi-table dataset at
+  all, so modules without it are handed the primary table alone and any
+  dataset stays usable with any module.
 
   A module whose output is not a plotly graph can still contribute to
   the SVG figure export by attaching a `vector_svg` attribute to the

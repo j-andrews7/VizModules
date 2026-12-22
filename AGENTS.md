@@ -249,7 +249,15 @@ packages.
   while updating it (`freezeReactiveValue()`, e.g. `stat.pairs`) at 998,
   all ahead of the render. Then the plot draws once with the new value
   instead of once before it and once after; a freeze only pauses the
-  readers that run after it in the flush.
+  readers that run after it in the flush, and the draw function must
+  read the frozen input before it draws, or it discards a finished
+  figure.
+- Value-axis limits fitted to the data go through
+  `.setup_fitted_range()` (`R/parse_utils.R`), which refits them when
+  their columns or the data change, clears bracket headroom, keeps
+  `y.min`/`y.max` defaults and typed limits, and handles Reset. Lasso
+  and box selections go through `.setup_point_selection()`, given every
+  input that changes which trace a point is in.
 - A Shiny input that has not reported yet is `NULL`, and both
   `nzchar(NULL)` and `NULL == ""` are `logical(0)`, which makes
   `if (...)` an error rather than a `FALSE`. Use the exported

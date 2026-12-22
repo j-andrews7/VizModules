@@ -67,6 +67,9 @@ are not cached. The key includes the module's namespace, so modules
 sharing a session never see each other's entries. Set
 `options(VizModules.cache = FALSE)` to turn caching off.
 
+Data with no rows is never passed to `build`: the plot shows a message
+saying so.
+
 ## Three rules keep the cache honest
 
 A step that breaks one of these does not fail: it draws a stale plot.

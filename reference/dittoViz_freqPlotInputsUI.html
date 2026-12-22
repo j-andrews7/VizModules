@@ -132,6 +132,8 @@ rarely what is wanted.</p>
 <li><p><code>split.by</code> - Not a parameter of <code><a href="https://rdrr.io/pkg/dittoViz/man/freqPlot.html" class="external-link">freqPlot()</a></code>; it always facets on the frequency
 variable's levels. Use <code>vars.use</code> ("Levels To Show") to choose which of those facets
 are drawn</p></li>
+<li><p><code>do.raster</code>, <code>raster.dpi</code> - Rasterize the jitter points (ggplotly turns them back into
+markers; use <code>webgl</code> for performance instead)</p></li>
 <li><p><code>rows.use</code> - Row subset to plot (use the app's data table filter instead)</p></li>
 <li><p><code>data.out</code>, <code>data.only</code> - Return the summary rather than the plot (the module
 summarises internally; use the Source Download button for the table)</p></li>
@@ -176,8 +178,6 @@ categorical variable that is constant within each sample)</p></li>
 <li><p><code>split.nrow</code> - Number of facet rows (UI: "Rows", default: NA)</p></li>
 <li><p><code>split.ncol</code> - Number of facet columns (UI: "Columns", default: NA)</p></li>
 <li><p><code>split.adjust</code> - Facet scale behavior (UI: "Facet Scaling", default: "fixed")</p></li>
-<li><p><code>do.raster</code> - Rasterize jitter points (UI: "Rasterize Jitter", default: FALSE)</p></li>
-<li><p><code>raster.dpi</code> - DPI for rasterization (UI: "Raster DPI", default: 600)</p></li>
 <li><p><code>hover.round.digits</code> - Hover value rounding (UI: "Hover Round Digits", default: 5)</p></li>
 <li><p><code>jitter.size</code> - Jitter point size (UI: "Jitter Point Size", default: 1)</p></li>
 <li><p><code>jitter.width</code> - Jitter width (UI: "Jitter Width", default: 0.2)</p></li>

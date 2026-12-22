@@ -48,22 +48,22 @@ adjust_column_values(
 
 - x.adj.fun:
 
-  Character scalar. Name of a transformation function to apply to x‑axis
-  values, as accepted by `safe_resolve_adj_fxn` (e.g., "log2", "log10",
-  "sqrt"). If `NULL` or an empty string, x‑axis values are left
-  unchanged.
+  A function, or character scalar. Name of a transformation function to
+  apply to x‑axis values, as accepted by `safe_resolve_adj_fxn` (e.g.,
+  "log2", "log10", "sqrt"). If `NULL` or an empty string, x‑axis values
+  are left unchanged.
 
 - y.adj.fun:
 
-  Character scalar. Name of a transformation function to apply to y‑axis
-  values, as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty
-  string, y‑axis values are left unchanged.
+  A function, or character scalar. Name of a transformation function to
+  apply to y‑axis values, as accepted by `safe_resolve_adj_fxn`. If
+  `NULL` or an empty string, y‑axis values are left unchanged.
 
 - color.adj.fun:
 
-  Character scalar. Name of a transformation function to apply to color
-  values, as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty
-  string, color values are left unchanged.
+  A function, or character scalar. Name of a transformation function to
+  apply to color values, as accepted by `safe_resolve_adj_fxn`. If
+  `NULL` or an empty string, color values are left unchanged.
 
 - x.adjustment, y.adjustment, color.adjustment:
 

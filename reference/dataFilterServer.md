@@ -77,9 +77,10 @@ based on the current DT selection/filter state. All columns are
 retained, including any hidden via `hide.columns`, and rows keep their
 original order: sorting the table changes neither the rows returned nor
 their order, so it does not redraw a plot. The reactive only updates
-when the set of rows shown changes. Pass this reactive to a plotting
-module's `data` argument to keep the plot in sync with the table
-filters.
+when the set of rows shown changes. A filter matching nothing gives a
+data frame with no rows, for which the plotting modules show a message.
+Pass this reactive to a plotting module's `data` argument to keep the
+plot in sync with the table filters.
 
 ## See also
 

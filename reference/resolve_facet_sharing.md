@@ -16,7 +16,7 @@ resolve_facet_sharing(facet.scales = "fixed")
 - facet.scales:
 
   Character, one of `"fixed"` (default), `"free"`, `"free_x"`, or
-  `"free_y"`.
+  `"free_y"`. `NULL` is taken as `"fixed"`.
 
 ## Value
 

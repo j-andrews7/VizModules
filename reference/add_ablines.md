@@ -63,6 +63,13 @@ intercepts have different lengths, the shorter one is recycled. When the
 figure contains subplots (e.g., from faceting), lines are replicated
 across all panels with correct axis references.
 
+Slopes and intercepts are in data units. On a plotly log axis the line
+is therefore a curve, drawn as a path, and only where its values are
+positive. On a categorical x-axis, x is the category's position: counted
+from 0 on a plotly category axis, and from 1 on an axis drawn by
+[`plotly::ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html). A
+panel with a date x-axis gets no line.
+
 ## Author
 
 Jared Andrews
@@ -77,19 +84,19 @@ add_ablines(fig, slopes = 1, intercepts = 0, colors = "red")
 #> [1] "line"
 #> 
 #> [[1]]$x0
-#> [1] 0
+#> [1] 1.1219
 #> 
 #> [[1]]$x1
-#> [1] 1
+#> [1] 5.8151
 #> 
 #> [[1]]$xref
 #> [1] "x"
 #> 
 #> [[1]]$y0
-#> [1] 0
+#> [1] 1.1219
 #> 
 #> [[1]]$y1
-#> [1] 1
+#> [1] 5.8151
 #> 
 #> [[1]]$yref
 #> [1] "y"

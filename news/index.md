@@ -87,8 +87,155 @@ tests cover hostile calls nested inside allowed ones.
   and
   [`dumbbellPlot()`](https://j-andrews7.github.io/VizModules/reference/dumbbellPlot.md)
   take the same per-axis arguments, defaulting to the shared ones.
+- [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/reference/adjust_column_values.md)
+  accepts functions as well as function names
+  ([\#431](https://github.com/j-andrews7/VizModules/issues/431)).
+
+### Deprecations and Removals
+
+#### `freqPlot` and `yPlot`
+
+- Removed the Rasterize Jitter and Raster DPI inputs (`do.raster`,
+  `raster.dpi`). plotly draws the points as ordinary markers either way,
+  and the switch turned off highlights and labels and needed the
+  `ggrastr` package
+  ([\#459](https://github.com/j-andrews7/VizModules/issues/459)).
+
+#### `scatterPlot`
+
+- Removed the Multivar Split Dir input (`multivar.split.dir`), which had
+  no effect as Color By takes one column
+  ([\#460](https://github.com/j-andrews7/VizModules/issues/460)).
 
 ### Bug Fixes
+
+#### All modules
+
+- A plot whose data has no rows says “There are no rows to plot.”, where
+  most modules showed an internal R error or nothing at all
+  ([\#433](https://github.com/j-andrews7/VizModules/issues/433)).
+- A missing value in a numeric axis’s column no longer moves the axis
+  title outward and widens the margin
+  ([\#395](https://github.com/j-andrews7/VizModules/issues/395)).
+- Clearing a significance bracket control (Bracket Spacing, Text Offset,
+  Bracket Inset, Line Width, or the significance threshold) in
+  `BoxPlot`, `freqPlot`, or `yPlot` uses its default rather than
+  replacing the plot with an error
+  ([\#447](https://github.com/j-andrews7/VizModules/issues/447)).
+- The R console no longer prints plotly’s “event … is not registered”
+  warnings at startup, as modules now wait for their first render before
+  reading plot events
+  ([\#463](https://github.com/j-andrews7/VizModules/issues/463)).
+- Source Download archives no longer carry a `_plot_files/` folder of
+  unused libraries, an empty inputs CSV, or a half-written plot when
+  pandoc is missing
+  ([\#408](https://github.com/j-andrews7/VizModules/issues/408)).
+- **Reset** restores **Axis Title Size** in every module that has it,
+  and the custom model rows given in `defaults`, which it used to clear
+  ([\#411](https://github.com/j-andrews7/VizModules/issues/411)).
+- A reactive `palette.colours` default that changes to R color names
+  draws those colors, where every group used to turn black
+  ([\#413](https://github.com/j-andrews7/VizModules/issues/413)).
+- `*App(defaults = )` replaces a list-valued default of the example
+  (annotation rows, model rows) with yours, where it used to keep the
+  example’s other rows
+  ([\#420](https://github.com/j-andrews7/VizModules/issues/420)).
+- The first `*App()` of a session opens a few seconds faster, as it no
+  longer loads ComplexHeatmap and its dependencies to open another
+  module ([\#419](https://github.com/j-andrews7/VizModules/issues/419)).
+- **Scientific Notation Ticks** and **X Axis Padding** treat groups
+  named 1 to n (cluster IDs, for example) as categories, so their labels
+  are left alone and the outer boxes and bars are no longer cut off.
+  [`apply_tick_notation()`](https://j-andrews7.github.io/VizModules/reference/apply_tick_notation.md)
+  and
+  [`apply_axis_padding()`](https://j-andrews7.github.io/VizModules/reference/apply_axis_padding.md)
+  now go by the type of the plotted variable
+  ([\#396](https://github.com/j-andrews7/VizModules/issues/396)).
+- An annotation, such as a facet title, dragged or edited again after
+  its text was edited keeps that change when the plot is redrawn
+  ([\#399](https://github.com/j-andrews7/VizModules/issues/399)).
+- A group with a single observation keeps its hover text once the points
+  switch to WebGL
+  ([\#397](https://github.com/j-andrews7/VizModules/issues/397)).
+- Diagonal reference lines work with a categorical X (`linePlot`), where
+  they were an error, and span the whole of a plotly log axis or an
+  unbuilt figure. In
+  [`add_ablines()`](https://j-andrews7.github.io/VizModules/reference/add_ablines.md),
+  slopes and intercepts are in data units, so a line on a log axis is
+  drawn as a curve
+  ([\#388](https://github.com/j-andrews7/VizModules/issues/388)).
+- The **Facet Title** font inputs style the row strips of a plot split
+  by two variables as well as the column strips, and the right margin
+  makes room for them
+  ([\#398](https://github.com/j-andrews7/VizModules/issues/398)).
+
+#### Module gallery and Figure Builder
+
+- The Figure Builder accepts uploaded files with blank or repeated
+  column headers, naming them as
+  [`read.csv()`](https://rdrr.io/r/utils/read.table.html) would
+  ([\#409](https://github.com/j-andrews7/VizModules/issues/409)).
+- A `module_registry` entry can use wrapper-module functions that take
+  no `defaults` or `resizable` argument, or name their data argument
+  differently, and can leave out `dataset`. The signatures are now
+  documented
+  ([\#412](https://github.com/j-andrews7/VizModules/issues/412)).
+- Panel labels depend only on where the cards are, not on the order they
+  were added
+  ([\#416](https://github.com/j-andrews7/VizModules/issues/416)).
+
+#### `AreaPlot`, `BarPlot`, and `SplitBarPlot`
+
+- With no grouping column, the color picker sets the colors drawn:
+  `BarPlot` colors its bars by X, `SplitBarPlot` by direction
+  (`positive` and `negative`), and `AreaPlot` has a single Fill color
+  input (`single.fill.color`)
+  ([\#442](https://github.com/j-andrews7/VizModules/issues/442)).
+
+#### `AreaPlot`, `BarPlot`, `BoxPlot`, `DensityPlot`, `DotPlot`, `Histogram`, and `SplitBarPlot`
+
+- Facet By accepts a column whose name has spaces or other special
+  characters, instead of failing with a parse error
+  ([\#440](https://github.com/j-andrews7/VizModules/issues/440)).
+- Drawing no longer warns “Aspect ratios aren’t yet implemented”
+  ([\#448](https://github.com/j-andrews7/VizModules/issues/448)).
+
+#### `BarPlot`, `BoxPlot`, `DotPlot`, and `SplitBarPlot`
+
+- Clearing Lower or Upper Quantile, Bar Height, or Jitter Width uses its
+  default rather than replacing the plot with an error
+  ([\#447](https://github.com/j-andrews7/VizModules/issues/447)).
+
+#### `BarPlot`, `BoxPlot`, `freqPlot`, and `yPlot`
+
+- The value axis is refitted when the data change under the same
+  columns, rather than keeping the old limits and clipping the new
+  values. A limit typed by the user and limits given in `defaults` stay
+  as they are
+  ([\#441](https://github.com/j-andrews7/VizModules/issues/441)).
+
+#### `BarPlot`, `BoxPlot`, `freqPlot`, `SplitBarPlot`, and `yPlot`
+
+- Reset brings back axis limits given in `defaults` after the plotted
+  columns have changed
+  ([\#455](https://github.com/j-andrews7/VizModules/issues/455)).
+
+#### `BarPlot`, `DotPlot`, and `SplitBarPlot`
+
+- Color scale and label position controls named in `hide.inputs` stay
+  hidden when the fill column or a switch changes
+  ([\#445](https://github.com/j-andrews7/VizModules/issues/445)).
+
+#### `BoxPlot`
+
+- **Rotate (swap X/Y)** no longer changes the values the boxes are drawn
+  from, and grouped boxes sit side by side
+  ([\#437](https://github.com/j-andrews7/VizModules/issues/437)).
+- Show Outliers draws the outlier points, and the whiskers then stop at
+  1.5 times the interquartile range; previously they were never drawn
+  ([\#438](https://github.com/j-andrews7/VizModules/issues/438)).
+- Max Value of Y Axis can be set below the data’s maximum
+  ([\#443](https://github.com/j-andrews7/VizModules/issues/443)).
 
 #### `BoxPlot`, `freqPlot`, and `yPlot`
 
@@ -109,12 +256,134 @@ tests cover hostile calls nested inside allowed ones.
 - Groups named `all`, or with `vs` in their name, are now compared and
   labelled like any other
   ([\#385](https://github.com/j-andrews7/VizModules/issues/385)).
+- With statistics on, the figure is drawn once at startup and once for a
+  new column or scale, with room for the brackets, rather than twice
+  ([\#461](https://github.com/j-andrews7/VizModules/issues/461),
+  [\#462](https://github.com/j-andrews7/VizModules/issues/462)).
+
+#### `ComplexHeatmap`
+
+- A heatmap that cannot be drawn no longer ends the session. A cleared
+  **Heatmap Name** or numeric input means its default, a hierarchical
+  split is ignored while clustering is off, and anything else gives a
+  message
+  ([\#422](https://github.com/j-andrews7/VizModules/issues/422)).
+- Messages, such as a **Row Filter** matching nothing, are now shown
+  above the interactive heatmap, which keeps the last one drawn
+  ([\#421](https://github.com/j-andrews7/VizModules/issues/421)).
+- The Source Download’s data CSV has the row labels, in a `row` column
+  ([\#410](https://github.com/j-andrews7/VizModules/issues/410)).
 
 #### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
 
 - **Reset** now restores the starting heatmap border, dumbbell X
   columns, and pie slice labels, while still honoring supplied defaults
   ([\#425](https://github.com/j-andrews7/VizModules/issues/425)).
+
+#### `dataFilter`
+
+- A table filter matching no rows now sends no rows to the plot, where
+  it sent all of them
+  ([\#417](https://github.com/j-andrews7/VizModules/issues/417)).
+
+#### `DensityPlot` and `Histogram`
+
+- An ungrouped plot opens in the color its Fill color input shows,
+  rather than changing to it when that input’s tab is first opened
+  ([\#442](https://github.com/j-andrews7/VizModules/issues/442)).
+
+#### `DotPlot` and `scatterPlot`
+
+- The size legend shows a single entry when the size column holds one
+  value, and never repeats a label
+  ([\#391](https://github.com/j-andrews7/VizModules/issues/391)).
+
+#### `DotPlot`, `linePlot`, and `scatterPlot`
+
+- The modules draw when a wrapper leaves out the Fill Cutoff, Group By,
+  Order By, or Legend Breaks input, where they gave an error
+  ([\#405](https://github.com/j-andrews7/VizModules/issues/405)).
+
+#### `dumbbellPlot`
+
+- An X adjustment leaves the legend entries and a named palette’s colors
+  alone, and is named in the X axis title. Coloring by Y no longer
+  reorders the Y axis
+  ([\#430](https://github.com/j-andrews7/VizModules/issues/430)).
+- The `order.by` entry in `defaults` is honored
+  ([\#432](https://github.com/j-andrews7/VizModules/issues/432)).
+- Drawing the plot no longer warns about mixing discrete and
+  non-discrete data, nor adds an empty trace that shifted curve numbers
+  by one ([\#429](https://github.com/j-andrews7/VizModules/issues/429)).
+
+#### `dumbbellPlot` and `linePlot`
+
+- A faceted legend lists every group, including those missing from the
+  first panel, and an unnamed palette gives a group one color in every
+  panel ([\#424](https://github.com/j-andrews7/VizModules/issues/424)).
+- Facet panels follow factor level order, or sorted order for other
+  columns, and rows with no facet value get an “NA” panel rather than an
+  error or being dropped
+  ([\#427](https://github.com/j-andrews7/VizModules/issues/427)).
+- The source download of a faceted plot, or of a line plot with several
+  X or Y columns, holds the plotted rows, where it was empty
+  ([\#407](https://github.com/j-andrews7/VizModules/issues/407)).
+- [`dumbbellPlot()`](https://j-andrews7.github.io/VizModules/reference/dumbbellPlot.md)
+  and
+  [`linePlot()`](https://j-andrews7.github.io/VizModules/reference/linePlot.md)
+  accept functions as adjustments, and
+  [`linePlot()`](https://j-andrews7.github.io/VizModules/reference/linePlot.md)
+  a formula as `colour.group.by`, as documented
+  ([\#431](https://github.com/j-andrews7/VizModules/issues/431)).
+
+#### `freqPlot`
+
+- `y.min` and `y.max` given in `defaults` are kept at startup, as in
+  `yPlot`
+  ([\#456](https://github.com/j-andrews7/VizModules/issues/456)).
+- Group By and Color By offer every categorical column except the
+  current Frequency Of one after it changes. A selection that has become
+  the frequency variable moves to the first group
+  ([\#453](https://github.com/j-andrews7/VizModules/issues/453)).
+- An `NA` in the Group By, Color By, or Sample column shows a message
+  naming the column rather than a blank plot
+  ([\#454](https://github.com/j-andrews7/VizModules/issues/454)).
+
+#### `freqPlot`, `scatterPlot`, and `yPlot`
+
+- Points selected with the lasso or box are cleared when the data, or an
+  input that regroups the points, change. Their labels used to move to
+  other points
+  ([\#457](https://github.com/j-andrews7/VizModules/issues/457)).
+
+#### `linePlot`
+
+- The requested number of facet columns is used even when it does not
+  divide the number of panels
+  ([\#403](https://github.com/j-andrews7/VizModules/issues/403)).
+- An X made categorical with the `as.factor` adjustment is summarized
+  like any categorical X, `as.factor` on Y no longer errors, and Order
+  by Y works with a Y adjustment
+  ([\#428](https://github.com/j-andrews7/VizModules/issues/428)).
+- With several Y or X columns, an adjustment no longer renames the
+  legend entries to “.adj”, and a named palette is matched by name
+  ([\#430](https://github.com/j-andrews7/VizModules/issues/430)).
+- [`linePlot()`](https://j-andrews7.github.io/VizModules/reference/linePlot.md)
+  shows no legend for a single series, where it listed “trace 0”
+  ([\#434](https://github.com/j-andrews7/VizModules/issues/434)).
+
+#### `linePlot`, `piePlot`, and `radarPlot`
+
+- Columns whose names are not valid R names, such as `Cell Type`, can be
+  plotted
+  ([\#423](https://github.com/j-andrews7/VizModules/issues/423)).
+
+#### `parallelCoordinatesPlot`
+
+- A dragged colorbar keeps its place when the plot redraws
+  ([\#436](https://github.com/j-andrews7/VizModules/issues/436)).
+- A reactive `dimensions` default seeds the Dimensions input
+  ([\#418](https://github.com/j-andrews7/VizModules/issues/418)).
 
 #### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
@@ -127,6 +396,64 @@ tests cover hostile calls nested inside allowed ones.
 
 - **Title Size** now starts at 26, as documented and as in the other
   modules, where it was 28 in `piePlot` and 18 in `radarPlot`.
+
+#### `radarPlot`
+
+- Every polygon visits the categories in the same order, whatever the
+  order of its rows, and rows with no group no longer break the polygons
+  ([\#426](https://github.com/j-andrews7/VizModules/issues/426)).
+
+#### `radarPlot` and `scatterPlot`
+
+- **Download Summary** exports the plotted rows, where it exported the
+  fit line’s points for a scatter plot with one, and only the last group
+  of a radar plot
+  ([\#407](https://github.com/j-andrews7/VizModules/issues/407)).
+
+#### `scatterPlot`
+
+- **Reset** no longer ends the session when `defaults` gives several
+  **Hover Data** or **Split By** columns
+  ([\#449](https://github.com/j-andrews7/VizModules/issues/449)).
+- A custom model formula must have the plotted Y column alone on its
+  left and use the plotted X column on its right. Others, such as
+  `log(mpg) ~ wt`, used to be drawn in the wrong units and are now
+  rejected with a note
+  ([\#392](https://github.com/j-andrews7/VizModules/issues/392)).
+- A numeric Color By made categorical with the `as.factor` adjustment
+  function is drawn, with a color, legend entry, and fit line for each
+  group, rather than giving an error
+  ([\#451](https://github.com/j-andrews7/VizModules/issues/451)).
+- Plot Order “increasing” and “decreasing” no longer give an error
+  without a Color By, and “randomize” keeps the same order between
+  redraws
+  ([\#452](https://github.com/j-andrews7/VizModules/issues/452)).
+
+#### `scatterPlot` and `yPlot`
+
+- **Highlight Points** and point labels read the right hover field when
+  the **Annotate By** name is part of another field’s name or value, and
+  keep values containing `": "` whole
+  ([\#389](https://github.com/j-andrews7/VizModules/issues/389)).
+
+#### `SplitBarPlot`
+
+- Alpha By works with any Fill By and Facet By, where most combinations
+  failed with an error
+  ([\#439](https://github.com/j-andrews7/VizModules/issues/439)).
+- Axis Scale Factor takes effect on Update when Auto Update is off
+  ([\#444](https://github.com/j-andrews7/VizModules/issues/444)).
+- Reset restores an Alpha By default instead of clearing it
+  ([\#446](https://github.com/j-andrews7/VizModules/issues/446)).
+
+#### `yPlot`
+
+- Reset returns Group By to the column it started on, rather than to one
+  it does not offer, which gave an error
+  ([\#450](https://github.com/j-andrews7/VizModules/issues/450)).
+- No room for significance brackets is added in multi-variable layouts
+  where no tests are run
+  ([\#458](https://github.com/j-andrews7/VizModules/issues/458)).
 
 #### Helpers and exported functions
 
@@ -152,9 +479,84 @@ tests cover hostile calls nested inside allowed ones.
   [`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_uniform_styling.md)
   take `title_y = NULL` by default, putting the main title just above
   the plot area.
+- [`safe_eval_filter()`](https://j-andrews7.github.io/VizModules/reference/safe_eval_filter.md)
+  returns one logical value per row, or `NULL` with a warning for an
+  expression that gives anything else, and it,
+  [`validate_expression()`](https://j-andrews7.github.io/VizModules/reference/validate_expression.md),
+  and
+  [`safe_resolve_adj_fxn()`](https://j-andrews7.github.io/VizModules/reference/safe_resolve_adj_fxn.md)
+  no longer error on more than one string
+  ([\#393](https://github.com/j-andrews7/VizModules/issues/393)).
+- In
+  [`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md)
+  and the `*App()` functions, loading a file no longer resets the
+  controls and table filter of the dataset on screen, a file with no
+  rows is rejected, and replacing a dataset of the same name shows a
+  warning
+  ([\#414](https://github.com/j-andrews7/VizModules/issues/414)).
+- [`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md)
+  also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server
+  function that takes them through `...`
+  ([\#412](https://github.com/j-andrews7/VizModules/issues/412)).
+- A
+  [`multiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/multiDynamicInput.md)
+  row that leaves out a field with no default shows it blank, where a
+  text field used to read “\[object Object\]”
+  ([\#415](https://github.com/j-andrews7/VizModules/issues/415)).
+- [`setup_axis_range()`](https://j-andrews7.github.io/VizModules/reference/setup_axis_range.md)
+  no longer returns to a control’s previous limits when the headroom
+  changes before the browser has reported the new ones
+  ([\#461](https://github.com/j-andrews7/VizModules/issues/461)).
+- [`apply_uniform_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_uniform_styling.md),
+  [`apply_title_layout()`](https://j-andrews7.github.io/VizModules/reference/apply_title_layout.md),
+  and
+  [`apply_subplot_axis_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_subplot_axis_styling.md)
+  keep the main and axis titles of a native
+  [`plotly::plot_ly()`](https://rdrr.io/pkg/plotly/man/plot_ly.html)
+  figure, which they dropped when the titles were plain strings
+  ([\#394](https://github.com/j-andrews7/VizModules/issues/394)).
+- [`apply_axis_padding()`](https://j-andrews7.github.io/VizModules/reference/apply_axis_padding.md)
+  fits bars and areas that plotly stacks itself to the height of the
+  stacks rather than cutting them off
+  ([\#402](https://github.com/j-andrews7/VizModules/issues/402)).
+- [`apply_facet_subplot_spacing()`](https://j-andrews7.github.io/VizModules/reference/apply_facet_subplot_spacing.md)
+  keeps the height of ggplotly’s strip backgrounds and moves them with
+  their panels
+  ([\#400](https://github.com/j-andrews7/VizModules/issues/400)).
+- [`apply_highlight_styling()`](https://j-andrews7.github.io/VizModules/reference/apply_highlight_styling.md)
+  keeps the other points visible on a trace with no marker size
+  ([\#390](https://github.com/j-andrews7/VizModules/issues/390)).
+- [`create_axis_styles()`](https://j-andrews7.github.io/VizModules/reference/create_axis_styles.md),
+  [`create_ggplot_axis_style()`](https://j-andrews7.github.io/VizModules/reference/create_ggplot_axis_style.md),
+  and
+  [`resolve_facet_sharing()`](https://j-andrews7.github.io/VizModules/reference/resolve_facet_sharing.md)
+  accept missing (`NULL`) inputs,
+  [`adjustment_fn()`](https://j-andrews7.github.io/VizModules/reference/adjustment_fn.md)
+  accepts a function,
+  [`empty_plot()`](https://j-andrews7.github.io/VizModules/reference/empty_plot.md)
+  can be drawn without text, and
+  [`organize_inputs()`](https://j-andrews7.github.io/VizModules/reference/organize_inputs.md)
+  accepts an empty tag list
+  ([\#401](https://github.com/j-andrews7/VizModules/issues/401),
+  [\#404](https://github.com/j-andrews7/VizModules/issues/404),
+  [\#405](https://github.com/j-andrews7/VizModules/issues/405),
+  [\#406](https://github.com/j-andrews7/VizModules/issues/406)).
+- [`add_reference_lines()`](https://j-andrews7.github.io/VizModules/reference/add_reference_lines.md)
+  keeps shapes queued with `plotly::layout()` on a figure that is not
+  built yet, instead of losing its own lines to them
+  ([\#388](https://github.com/j-andrews7/VizModules/issues/388)).
 
 ### Documentation
 
+- The `scatterPlot` documentation gives the right default columns and no
+  longer lists a `rows.use` input
+  ([\#460](https://github.com/j-andrews7/VizModules/issues/460)).
+- The first
+  [`linePlot()`](https://j-andrews7.github.io/VizModules/reference/linePlot.md)
+  example colors its lines by a categorical column, and the `piePlot`
+  documentation names its `sort.slices` defaults key
+  ([\#432](https://github.com/j-andrews7/VizModules/issues/432),
+  [\#435](https://github.com/j-andrews7/VizModules/issues/435)).
 - Fixed the
   [`setup_reactive_defaults()`](https://j-andrews7.github.io/VizModules/reference/setup_reactive_defaults.md)
   example, and restored the

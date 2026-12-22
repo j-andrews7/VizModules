@@ -37,6 +37,8 @@ plot. When faceting is disabled:
 
 - Otherwise: No borders
 
+An input that is missing counts as `FALSE`.
+
 ## Author
 
 Jacob Martin

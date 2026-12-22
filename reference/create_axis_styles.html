@@ -116,7 +116,9 @@ the provided <code>input</code> object and assembles them into a list
 suitable for use as an axis specification in Plotly layouts. The
 tick angle and gridline visibility are chosen based on the value
 of <code>axis_side</code>. If gridline inputs are not present in the
-input object, defaults to showing gridlines.</p>
+input object, defaults to showing gridlines. Any other input that is
+missing is <code>NULL</code> in the list, which <code><a href="apply_subplot_axis_styling.html">apply_subplot_axis_styling()</a></code> takes
+as "leave this as it is".</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>

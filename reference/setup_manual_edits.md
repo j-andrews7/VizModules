@@ -54,6 +54,13 @@ with components:
   holding the most recently rendered figure, used to map relayout
   annotation indices to stable, rebuild-proof keys.
 
+- `drawn`:
+
+  A
+  [`shiny::reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html)
+  that turns `TRUE` at the first render, when the figure's plotly events
+  are registered.
+
 - `sent`:
 
   An environment recording the figure last sent to the browser, so a

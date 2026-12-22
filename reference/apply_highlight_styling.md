@@ -45,7 +45,7 @@ apply_highlight_styling(
 - default.size:
 
   Numeric, or `NULL`. Marker size to fall back on for traces that carry
-  no explicit size.
+  no explicit size. When `NULL`, that is plotly's own default of 6.
 
 - show.others:
 

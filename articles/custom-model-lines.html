@@ -123,22 +123,23 @@ Lines</strong> on.</li>
 <li>Click <strong>+ Add</strong> to create a model row.</li>
 <li>Select a model type, enter a formula using your data’s column names
 (e.g. <code>revenue ~ poly(units, 2)</code>), pick line colour and
-width. Write it as <code>&lt;y column&gt; ~ &lt;x column&gt;</code>: the
-line is the formula’s prediction across the X axis’s range, drawn
-against the Y axis, and any other column in the formula is held at its
-median (or first level).</li>
+width. The line is the formula’s prediction across the X axis’s range,
+drawn against the Y axis, so the left side must be the plotted Y column
+by itself and the right side must use the plotted X column
+(<code>revenue ~ 1</code>, a flat line at the mean, is also accepted). A
+formula such as <code>log(revenue) ~ units</code> is rejected with a
+note. Any other column on the right is held at its median (or first
+level).</li>
 <li>The fitted line appears on the plot.</li>
 </ol>
 <p>The model is fit to the values as plotted. With an X or Y adjustment
 on the <strong>Adjustments</strong> tab (a z-score, <code>log10</code>,
 …), <code>revenue ~ units</code> models the adjusted revenue against the
-adjusted units, so the line runs through the points you see. Don’t
-repeat the adjustment inside the formula:
-<code>log10(revenue) ~ units</code> on a <code>log10</code> Y axis would
-take the log twice. No model lines are drawn while
-<code>as.factor</code> makes an axis categorical. The same goes for the
-<strong>Linear model line</strong> and <strong>Line of best fit</strong>
-toggles.</p>
+adjusted units, so the line runs through the points you see. To model a
+transformed Y, set the adjustment rather than transforming it in the
+formula. No model lines are drawn while <code>as.factor</code> makes an
+axis categorical. The same goes for the <strong>Linear model
+line</strong> and <strong>Line of best fit</strong> toggles.</p>
 <p>You can add multiple rows — each draws its own line with independent
 settings.</p>
 <p>Model lines are left out of the legend unless <strong>Model Lines in

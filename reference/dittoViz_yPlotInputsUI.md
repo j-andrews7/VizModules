@@ -140,13 +140,16 @@ parameters are not available via UI inputs:
 
 - `vlnplot.quantiles` - Violin quantiles (doesn't translate to plotly)
 
+- `do.raster`, `raster.dpi` - Rasterize the jitter points (ggplotly
+  turns them back into markers; use `webgl` for performance instead)
+
 ## Plot parameters and defaults
 
 The following
 [`dittoViz::yPlot()`](https://rdrr.io/pkg/dittoViz/man/yPlot.html)
 parameters can be accessed via UI inputs and/or the `defaults` argument:
 
-- `var` - Y-axis variable(s) (UI: "Y Data", default: 2nd numeric
+- `var` - Y-axis variable(s) (UI: "Y Data", default: 1st numeric
   variable). Several may be selected; `multivar.aes` then controls how
   they are displayed
 
@@ -156,8 +159,8 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 - `multivar.split.dir` - Facet direction for multiple `var` columns (UI:
   "Multivar Split Dir", default: "col")
 
-- `group.by` - Grouping variable for x-axis (UI: "Group by", default:
-  2nd categorical variable)
+- `group.by` - Grouping variable for x-axis (UI: "Group By", default:
+  1st categorical variable with fewer than 50 levels)
 
 - `color.by` - Coloring variable (UI: "Color by", default: "")
 
@@ -193,11 +196,6 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 - `split.adjust` - Facet scale behavior (UI: "Facet Scaling", default:
   "fixed"). A free y scale ("free", "free_y") ignores Y Axis Min/Max and
   stacks each panel's significance brackets above that panel's own data.
-
-- `do.raster` - Rasterize jitter points (UI: "Rasterize Jitter",
-  default: FALSE)
-
-- `raster.dpi` - DPI for rasterization (UI: "Raster DPI", default: 600)
 
 - `jitter.size` - Jitter point size (UI: "Jitter Point Size", default:
   1)

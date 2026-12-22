@@ -98,8 +98,9 @@ dumbbellPlot(
 
 - facet.by:
 
-  Optional character, column name to facet plots by. Creates subplots
-  for each unique value. Default: NULL.
+  Optional character, column name to facet plots by. Creates a subplot
+  for each unique value, in level order for a factor and sorted order
+  otherwise, with a last one for missing values. Default: NULL.
 
 - line.colour:
 
@@ -266,12 +267,14 @@ dumbbellPlot(
 
   Optional character or function, transformation to apply to x values.
   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor",
-  "abs", "sqrt", or custom function. Default: NULL.
+  "abs", "sqrt", or a function. Default: NULL.
 
 - order.by:
 
-  Optional character vector, column name(s) to order data by before
-  plotting. Default: NULL.
+  Optional character, name of the column whose ascending values give the
+  order of the y categories, from the bottom of the axis up. An `x`
+  column is ordered by its adjusted values. Default: `NULL`, the first
+  `x` column.
 
 ## Value
 

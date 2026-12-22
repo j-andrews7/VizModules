@@ -101,8 +101,8 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 - `values` - Aggregated value column (UI: "Aggregated value column",
   default: 2nd numeric column)
 
-- `sort` - Sort slices by value (UI: "Sort slices by value", default:
-  TRUE)
+- `sort` - Sort slices by value (UI: "Sort Slices by Value", defaults
+  key: `sort.slices`, default: TRUE)
 
 - `direction` - Slice direction (UI: "Slice direction", default:
   "counterclockwise")

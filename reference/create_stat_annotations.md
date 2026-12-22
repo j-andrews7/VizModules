@@ -111,7 +111,8 @@ create_stat_annotations(
 - step.increase:
 
   Numeric; fraction of y-range for spacing between successive brackets.
-  Default 0.06.
+  Default 0.06. As for the other numeric arguments, `NA` (a blank input)
+  uses the default.
 
 - text.bump:
 

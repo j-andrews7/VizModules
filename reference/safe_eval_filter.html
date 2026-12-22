@@ -3,11 +3,15 @@
 operations (comparisons, logical operators, column references, and
 literals), then evaluates it in a restricted environment containing
 only the data frame columns. Returns a logical vector suitable for
-row subsetting, or NULL if the input is empty or invalid."><meta property="og:description" content="Parses the expression text, validates that it only contains allowed
+row subsetting, or NULL if the input is empty or invalid. An expression
+that is not a test of each row (x, -1, is.null(x)) is invalid, while
+a bare TRUE or FALSE applies to every row."><meta property="og:description" content="Parses the expression text, validates that it only contains allowed
 operations (comparisons, logical operators, column references, and
 literals), then evaluates it in a restricted environment containing
 only the data frame columns. Returns a logical vector suitable for
-row subsetting, or NULL if the input is empty or invalid."></head><body>
+row subsetting, or NULL if the input is empty or invalid. An expression
+that is not a test of each row (x, -1, is.null(x)) is invalid, while
+a bare TRUE or FALSE applies to every row."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -63,7 +67,9 @@ row subsetting, or NULL if the input is empty or invalid."></head><body>
 operations (comparisons, logical operators, column references, and
 literals), then evaluates it in a restricted environment containing
 only the data frame columns. Returns a logical vector suitable for
-row subsetting, or <code>NULL</code> if the input is empty or invalid.</p>
+row subsetting, or <code>NULL</code> if the input is empty or invalid. An expression
+that is not a test of each row (<code>x</code>, <code>-1</code>, <code>is.null(x)</code>) is invalid, while
+a bare <code>TRUE</code> or <code>FALSE</code> applies to every row.</p>
     </div>
 
     <div class="section level2">
@@ -87,7 +93,9 @@ row subsetting, or <code>NULL</code> if the input is empty or invalid.</p>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A logical vector the same length as <code>nrow(data)</code>, or <code>NULL</code> if the
-input is empty, unparseable, or contains disallowed operations.</p>
+input is empty, or (with a warning) if it is not a single string, is
+unparseable, contains disallowed operations, or does not give one logical
+value per row.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

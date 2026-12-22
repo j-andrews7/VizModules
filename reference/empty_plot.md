@@ -13,7 +13,8 @@ empty_plot(text = NULL, plotly = FALSE)
 
 - text:
 
-  Character scalar to show in plot area.
+  Character scalar to show in plot area. `NULL` (the default) leaves it
+  blank.
 
 - plotly:
 

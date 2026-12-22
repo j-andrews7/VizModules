@@ -89,8 +89,10 @@ linePlot(
 
 - palette.selection:
 
-  Character vector of hex colors for line colors. Used to assign colors
-  to groups or traces.
+  Character vector of hex colors for line colors. A named vector is
+  matched by name to the groups (or, with multiple `x` or `y` columns,
+  to those columns). An unnamed one is assigned in order, to the groups
+  in level order (sorted order if they are not a factor).
 
 - plot.mode:
 
@@ -104,18 +106,22 @@ linePlot(
 
 - colour.group.by:
 
-  Character or formula, column name(s) to group lines by color. Can be a
-  formula like `~ column_name`. Ignored if multiple `x` or `y` columns
-  are provided. Default: `NULL`.
+  Character or formula, the column to group lines by color, given as its
+  name or as `~ column_name`. Ignored if multiple `x` or `y` columns are
+  provided. A numeric column gives a color scale, which plotly draws on
+  markers only, so convert it to a factor for one line per value.
+  Default: `NULL`.
 
 - show.legend:
 
-  Logical, whether to display the legend. Default: TRUE.
+  Logical, whether to display the legend. A single series has no legend.
+  Default: TRUE.
 
 - facet.by:
 
-  Optional character, column name to facet plots by. Creates subplots
-  for each unique value. Default: NULL.
+  Optional character, column name to facet plots by. Creates a subplot
+  for each unique value, in level order for a factor and sorted order
+  otherwise, with a last one for missing values. Default: NULL.
 
 - facet.scales:
 
@@ -268,10 +274,10 @@ linePlot(
 - y.title:
 
   Optional character, label for y-axis. If NULL, auto-generated from
-  column name. When `x` is a single categorical column, the plotted
-  y-values are per-group means, so the title is wrapped as
-  `mean(<y.title>)` to accurately describe the summary displayed.
-  Default: NULL.
+  column name. When `x` is a single categorical column (or made one by
+  `x.adjustment = "as.factor"`), the plotted y-values are per-group
+  means, so the title is wrapped as `mean(<y.title>)` to accurately
+  describe the summary displayed. Default: NULL.
 
 - x.title:
 
@@ -290,13 +296,13 @@ linePlot(
 
   Optional character or function, transformation to apply to x values.
   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor",
-  "abs", "sqrt", or custom function. Default: NULL.
+  "abs", "sqrt", or a function. Default: NULL.
 
 - y.adjustment:
 
   Optional character or function, transformation to apply to y values.
   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor",
-  "abs", "sqrt", or custom function. Default: NULL.
+  "abs", "sqrt", or a function. Default: NULL.
 
 - color.adjustment:
 
@@ -307,7 +313,8 @@ linePlot(
 - order.by:
 
   Optional character vector, column name(s) to order data by before
-  plotting. Default: NULL.
+  plotting. An `x` or `y` column is ordered by its adjusted values.
+  Default: NULL.
 
 - error.colour:
 
@@ -378,7 +385,8 @@ linePlot(
 
 ## Value
 
-A plotly object representing the interactive line plot.
+A plotly object representing the interactive line plot, or one holding
+only a message when `data` has no rows.
 
 ## Author
 
@@ -390,11 +398,12 @@ Jacob Martin, Jared Andrews
 palette <- plotthis::palette_list[["Set2"]]
 fig <- linePlot(
     data = mtcars,
-    x = "cyl",
+    x = "wt",
     y = "mpg",
     plot.mode = "lines",
     line.type = "solid",
-    colour.group.by = "mpg",
+    colour.group.by = "cyl",
+    color.adjustment = "as.factor",
     palette.selection = palette,
     show.legend = TRUE
 )

@@ -132,6 +132,9 @@ y-data observer, the Reset button) so the echo arrives as a no-op:</p>
 <p></p><div class="sourceCode r"><pre><code><span><span class="fu">y_range_store</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">min</span>, max <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">max</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/updateNumericInput.html" class="external-link">updateNumericInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"y.min"</span>, value <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">min</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/updateNumericInput.html" class="external-link">updateNumericInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"y.max"</span>, value <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">max</span><span class="op">)</span></span></code></pre><p></p></div>
+<p>With <code>headroom</code>, raise the maximum to it before seeding the store. Otherwise
+the plot is drawn once with the brackets above the axis, and again when the
+echo of the lower maximum is raised.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

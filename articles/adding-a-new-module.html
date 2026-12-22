@@ -617,24 +617,35 @@ resolve the value on the server, hold it in a
 derives them on the server, pushes them into the
 <code>y.min</code>/<code>y.max</code> controls, and the echo of that
 push rebuilds the plot. <code><a href="../reference/setup_axis_range.html">setup_axis_range()</a></code> is the store for
-them.</p>
+them, and the internal <code>.setup_fitted_range()</code> wraps it with
+the observer that keeps the limits fitted to the data.</p>
 <ul class="task-list">
 <li>
-<p><label><input type="checkbox">Create the store, then seed it
-beside every <code>update*Input()</code> that sets the limits — the
-y-data observer and the Reset button:</label></p>
+<p><label><input type="checkbox">Create the store, telling it how
+to fit the limits (<code>fit</code>) and which columns they describe
+(<code>key</code>). It refits them when either the columns or the data
+change, keeps <code>y.min</code>/<code>y.max</code> defaults until the
+columns change, and keeps a limit the user typed when only the data
+change:</label></p>
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_range_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_axis_range.html">setup_axis_range</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, params <span class="op">=</span> <span class="va">params</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">y.data</span>, <span class="op">{</span></span>
-<span>    <span class="va">y_range</span> <span class="op">&lt;-</span> <span class="fu">.calculate_range</span><span class="op">(</span>df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, data_col_y <span class="op">=</span> <span class="va">input</span><span class="op">$</span><span class="va">y.data</span>,</span>
-<span>                                axis_scale_factor <span class="op">=</span> <span class="va">.y_axis_scale_factor</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">y_range</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="fu">y_range_store</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">min</span>, max <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">max</span><span class="op">)</span><span class="op">)</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/updateNumericInput.html" class="external-link">updateNumericInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"y.min"</span>, value <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">min</span><span class="op">)</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/updateNumericInput.html" class="external-link">updateNumericInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"y.max"</span>, value <span class="op">=</span> <span class="va">y_range</span><span class="op">$</span><span class="va">max</span><span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">y_limits</span> <span class="op">&lt;-</span> <span class="fu">.setup_fitted_range</span><span class="op">(</span></span>
+<span>    <span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>,</span>
+<span>    fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="fu">.calculate_range</span><span class="op">(</span>df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, data_col_y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">y.data</span><span class="op">)</span>,</span>
+<span>                         axis_scale_factor <span class="op">=</span> <span class="va">.y_axis_scale_factor</span><span class="op">)</span></span>
+<span>    <span class="op">}</span>,</span>
+<span>    key <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="va">input</span><span class="op">$</span><span class="va">y.data</span>,</span>
+<span>    defaults <span class="op">=</span> <span class="va">defaults</span>, params <span class="op">=</span> <span class="va">params</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">y_range_store</span> <span class="op">&lt;-</span> <span class="va">y_limits</span><span class="op">$</span><span class="va">store</span></span></code></pre></div>
+</li>
+<li>
+<p><label><input type="checkbox">In the Reset observer, hand it
+the range and key of the selection being reset to, which also puts the
+<code>y.min</code>/<code>y.max</code> defaults back in
+force:</label></p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">y_limits</span><span class="op">$</span><span class="fu">reset</span><span class="op">(</span><span class="va">default_range</span>, <span class="va">default.y</span><span class="op">)</span></span></code></pre></div>
 </li>
 <li><p><label><input type="checkbox">Read
 <code>isolate_fn(y_range_store())</code> in the plot reactive, in place
@@ -648,9 +659,10 @@ so the limits have to clear them or they are drawn clipped;
 and the store raises the maximum to meet it and updates the control to
 match. It only ever raises, so a larger limit the user chose is left
 alone:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_range_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_axis_range.html">setup_axis_range</a></span><span class="op">(</span></span>
-<span>    <span class="va">input</span>, <span class="va">session</span>, params <span class="op">=</span> <span class="va">params</span>,</span>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">y_limits</span> <span class="op">&lt;-</span> <span class="fu">.setup_fitted_range</span><span class="op">(</span></span>
+<span>    <span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>,</span>
+<span>    fit <span class="op">=</span> <span class="va">fit</span>, key <span class="op">=</span> <span class="va">key</span>, defaults <span class="op">=</span> <span class="va">defaults</span>, params <span class="op">=</span> <span class="va">params</span>,</span>
 <span>    headroom <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>        <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stats.enabled</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>            <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
@@ -687,7 +699,7 @@ one of those is a complete render cycle spent on an expression that
 cannot parse.</p>
 <p>Wrap the read in <code><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">shiny::debounce()</a></code> so a burst of typing
 collapses into one render once the user pauses:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Once, in the module server body -- not inside a reactive.</span></span>
 <span><span class="va">filter_text</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">row_filter</span><span class="op">)</span>, <span class="fl">700</span><span class="op">)</span></span>
 <span></span>
@@ -741,7 +753,7 @@ start.</p>
 <p><label><input type="checkbox">Near the top of your
 <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> body, create a unique plotly event source
 for this module instance and the edit store:</label></p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Unique source so each module instance captures only its own events.</span></span>
 <span><span class="va">plot_source</span> <span class="op">&lt;-</span> <span class="va">session</span><span class="op">$</span><span class="fu">ns</span><span class="op">(</span><span class="st">"myplot"</span><span class="op">)</span></span>
 <span><span class="va">edit_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_manual_edits.html">setup_manual_edits</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">plot_source</span><span class="op">)</span></span></code></pre></div>
@@ -751,7 +763,7 @@ for this module instance and the edit store:</label></p>
 <code><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly()</a></code>, pass the freshly built figure through
 <code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> as the last step, returning what it
 returns:</label></p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">output</span><span class="op">$</span><span class="va">myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x</span>, <span class="va">input</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
 <span>    <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu">generate_myPlot</span><span class="op">(</span><span class="op">)</span>  <span class="co"># your function that builds the plotly figure</span></span>
@@ -899,7 +911,8 @@ on offer</td>
 <tr class="odd">
 <td><code><a href="../reference/stat_bracket_headroom.html">stat_bracket_headroom()</a></code></td>
 <td>Room the brackets need above the data, read off the Stats tab inputs
-(pass as <code>headroom</code> to <code><a href="../reference/setup_axis_range.html">setup_axis_range()</a></code>)</td>
+(pass as <code>headroom</code> to
+<code>.setup_fitted_range()</code>)</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/note_brackets_skipped.html">note_brackets_skipped()</a></code></td>
@@ -1019,7 +1032,7 @@ column with tens of thousands of distinct values stays usable. A search
 box appears automatically once there are more than ten choices.</p>
 <p>An empty-string choice still means “no selection”; it is displayed as
 <code>(none)</code> so users can see and pick it.</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/viz_select_input.html">viz_select_input</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"group.by"</span><span class="op">)</span>, <span class="st">"Group By"</span>,</span>
 <span>    choices <span class="op">=</span> <span class="va">cat.choices</span>,</span>
 <span>    selected <span class="op">=</span> <span class="fu"><a href="../reference/get_default.html">get_default</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="st">"group.by"</span>, <span class="st">""</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">cat.choices</span><span class="op">)</span></span>
@@ -1044,7 +1057,7 @@ correction methods, bracket inset).</li>
 <p>Standard pattern — always use <code>placement = "top"</code> and
 <code>options = list(container = "body")</code> so tooltips render
 correctly inside sidebar panels:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/shinyBS/man/tipify.html" class="external-link">tipify</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"hline.intercepts"</span><span class="op">)</span>, <span class="st">"Y-intercepts"</span>,</span>
 <span>        placeholder <span class="op">=</span> <span class="st">"e.g. 2, -2"</span>,</span>
@@ -1216,7 +1229,7 @@ rebuild</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Jitter stays put across rebuilds:</span></span>
 <span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_stable_seed.html">with_stable_seed</a></span><span class="op">(</span><span class="fu">dittoViz</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dittoViz/man/yPlot.html" class="external-link">yPlot</a></span><span class="op">(</span><span class="va">data</span>, var <span class="op">=</span> <span class="st">"value"</span>, group.by <span class="op">=</span> <span class="st">"group"</span>, plots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"jitter"</span>, <span class="st">"boxplot"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Anything drawn over a plot must be computed from the values the plot
@@ -1280,15 +1293,15 @@ the same mistake: styling a class the package does not own.</p>
 <code>.vizmodules-</code>, <code>.viz-</code>, <code>.pb-</code>. Never
 write a bare rule against a class that belongs to Bootstrap, Shiny,
 selectize, DT or any other library:</p>
-<div class="sourceCode" id="cb21"><pre class="sourceCode css"><code class="sourceCode css"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a><span class="co">/* WRONG — restyles every dropdown, well and tab strip in the host app */</span></span>
-<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a><span class="fu">.selectize-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
-<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a><span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
-<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a><span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span>
-<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a></span>
-<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a><span class="co">/* RIGHT — reaches only markup this package rendered */</span></span>
-<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a><span class="fu">.mc-palette-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
-<span id="cb21-8"><a href="#cb21-8" tabindex="-1"></a><span class="fu">.pb-app</span> <span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
-<span id="cb21-9"><a href="#cb21-9" tabindex="-1"></a><span class="fu">.vizmodules-input-tabs</span> <span class="op">&gt;</span> <span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span></code></pre></div>
+<div class="sourceCode" id="cb22"><pre class="sourceCode css"><code class="sourceCode css"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="co">/* WRONG — restyles every dropdown, well and tab strip in the host app */</span></span>
+<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="fu">.selectize-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
+<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
+<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span>
+<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a><span class="co">/* RIGHT — reaches only markup this package rendered */</span></span>
+<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a><span class="fu">.mc-palette-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
+<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a><span class="fu">.pb-app</span> <span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
+<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a><span class="fu">.vizmodules-input-tabs</span> <span class="op">&gt;</span> <span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span></code></pre></div>
 <p>The trap is that these rules <em>look</em> scoped.
 <code>.well .btn</code> reads like “the buttons in my well” — but
 <code>.well</code> is what <code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">shiny::sidebarPanel()</a></code> renders,
@@ -1308,13 +1321,13 @@ its own marker class<a class="anchor" aria-label="anchor" href="#a-dropdown-or-p
 be reached by a <code>.my-widget .thing</code> selector, which is
 exactly why the leaking rules were written unscoped in the first place.
 Give the escaped element a class of its own instead:</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">$</span>(select)<span class="op">.</span><span class="fu">selectize</span>({</span>
-<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a>  <span class="dt">dropdownParent</span><span class="op">:</span> <span class="st">"body"</span><span class="op">,</span></span>
-<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a>  <span class="co">// Selectize replaces its default dropdownClass wholesale, so its own class</span></span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a>  <span class="co">// has to be restated alongside ours.</span></span>
-<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a>  <span class="dt">dropdownClass</span><span class="op">:</span> <span class="st">"selectize-dropdown mc-palette-dropdown"</span><span class="op">,</span></span>
-<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a>  <span class="op">...</span></span>
-<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">$</span>(select)<span class="op">.</span><span class="fu">selectize</span>({</span>
+<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="dt">dropdownParent</span><span class="op">:</span> <span class="st">"body"</span><span class="op">,</span></span>
+<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="co">// Selectize replaces its default dropdownClass wholesale, so its own class</span></span>
+<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="co">// has to be restated alongside ours.</span></span>
+<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>  <span class="dt">dropdownClass</span><span class="op">:</span> <span class="st">"selectize-dropdown mc-palette-dropdown"</span><span class="op">,</span></span>
+<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>  <span class="op">...</span></span>
+<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="check-that-the-rule-matches-what-you-think-it-does">Check that the rule matches what you think it does<a class="anchor" aria-label="anchor" href="#check-that-the-rule-matches-what-you-think-it-does"></a>
@@ -1334,7 +1347,7 @@ confirm the class you are targeting is actually on it.</p>
 <code>!important</code>, which makes a host app fight your widget rather
 than theme it. Put layout in a stylesheet and pass only the values that
 vary per instance, as CSS custom properties:</p>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># organize_inputs() emits just the column count; the rest lives in vizModules.css</span></span>
 <span><span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">div</a></span><span class="op">(</span></span>
 <span>    class <span class="op">=</span> <span class="st">"vizmodules-input-grid"</span>,</span>
@@ -1362,7 +1375,7 @@ pushes the container wider — the same overflow by a different route.</p>
 <p>Put it in <code>inst/src/</code>, serve it through an
 <code>htmlDependency()</code>, and attach it to the UI that needs it
 rather than to the app as a whole:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">.viz_modules_dependency</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu">htmlDependency</span><span class="op">(</span></span>
 <span>        name <span class="op">=</span> <span class="st">"viz-modules"</span>,</span>
@@ -1385,9 +1398,9 @@ your rule actually changed anything. To see the real effect, load the
 widget beside a stock <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code>,
 <code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel()</a></code> and <code><a href="https://rdrr.io/pkg/DT/man/datatable.html" class="external-link">DT::datatable()</a></code>, then
 disable just your stylesheet in the browser and re-measure:</p>
-<div class="sourceCode" id="cb25"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb25-1"><a href="#cb25-1" tabindex="-1"></a><span class="bu">document</span><span class="op">.</span><span class="fu">querySelectorAll</span>(<span class="st">'link[rel=stylesheet]'</span>)<span class="op">.</span><span class="fu">forEach</span>(<span class="kw">function</span> (l) {</span>
-<span id="cb25-2"><a href="#cb25-2" tabindex="-1"></a>  <span class="cf">if</span> (l<span class="op">.</span><span class="at">href</span><span class="op">.</span><span class="fu">indexOf</span>(<span class="st">'yourFile.css'</span>) <span class="op">!==</span> <span class="op">-</span><span class="dv">1</span>) { l<span class="op">.</span><span class="at">disabled</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> }</span>
-<span id="cb25-3"><a href="#cb25-3" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="bu">document</span><span class="op">.</span><span class="fu">querySelectorAll</span>(<span class="st">'link[rel=stylesheet]'</span>)<span class="op">.</span><span class="fu">forEach</span>(<span class="kw">function</span> (l) {</span>
+<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>  <span class="cf">if</span> (l<span class="op">.</span><span class="at">href</span><span class="op">.</span><span class="fu">indexOf</span>(<span class="st">'yourFile.css'</span>) <span class="op">!==</span> <span class="op">-</span><span class="dv">1</span>) { l<span class="op">.</span><span class="at">disabled</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> }</span>
+<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
 <p>If a computed style on the host’s own controls changes, your CSS is
 leaking. If nothing in your widget changes, your rule was never matching
 in the first place.</p>
@@ -1413,12 +1426,12 @@ expression is parsed, its AST is walked to ensure only allowed
 operations are present (comparisons, logical operators, column
 references, and literals), and then it is evaluated in a restricted
 environment containing only the data frame’s columns.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># In a module server — filtering rows by a textInput:</span></span>
 <span><span class="va">rows.use</span> <span class="op">=</span> <span class="fu"><a href="../reference/safe_eval_filter.html">safe_eval_filter</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">rows.use</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Returns a logical vector (same length as <code>nrow(data)</code>), or
-<code>NULL</code> if the input is empty, unparseable, or contains
-disallowed operations.</p>
+<code>NULL</code> if the input is empty, unparseable, contains
+disallowed operations, or does not give one logical value per row.</p>
 </div>
 <div class="section level3">
 <h3 id="validate_expressionexpr_text-col_names">
@@ -1428,7 +1441,7 @@ disallowed operations.</p>
 string through to a downstream plotting function that will evaluate it
 internally (e.g., <code>plotthis::BoxPlot(highlight = ...)</code>). The
 string is validated but not executed.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># In a module server — passing a highlight expression to plotthis:</span></span>
 <span><span class="va">highlight</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_expression.html">validate_expression</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">highlight</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Returns the original string if safe, or <code>NULL</code>.</p>
@@ -1444,7 +1457,7 @@ the allowed list (<code>"log2"</code>, <code>"log"</code>,
 <code>"log10"</code>, <code>"neg_log10"</code>, <code>"log1p"</code>,
 <code>"as.factor"</code>, <code>"abs"</code>, <code>"sqrt"</code>) are
 accepted.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># In a module server — resolving an adjustment function:</span></span>
 <span><span class="va">x.adj.fxn</span> <span class="op">=</span> <span class="fu"><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.adj.fxn</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>Returns the function, or <code>NULL</code> if the name is empty or

@@ -79,6 +79,10 @@ Seed the store alongside any `update*Input()` call that sets the limits
     updateNumericInput(session, "y.min", value = y_range$min)
     updateNumericInput(session, "y.max", value = y_range$max)
 
+With `headroom`, raise the maximum to it before seeding the store.
+Otherwise the plot is drawn once with the brackets above the axis, and
+again when the echo of the lower maximum is raised.
+
 ## See also
 
 [`stat_bracket_y_max()`](https://j-andrews7.github.io/VizModules/reference/stat_bracket_y_max.md),

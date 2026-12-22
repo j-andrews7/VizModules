@@ -244,7 +244,8 @@ data, and the Y axis min/max are not applied.</p>
 <li><p><code>x.order</code> - Order of the X groups (UI: "X Order", drag and drop, default: the column's factor level order,
 else sorted). As a default, a character vector of levels of <code>x.data</code>; levels it leaves out follow in their
 default order. Ignored while <code>sort_x</code> is set, and not shown for an X with more than 20 groups</p></li>
-<li><p><code>show.outliers</code> - Show outlier points (UI: "Show Outliers", default: TRUE)</p></li>
+<li><p><code>show.outliers</code> - Show outlier points beyond the whiskers (UI: "Show Outliers", default: TRUE). Ignored while
+points are added, which include them. Without outlier points, plotly runs the whiskers to the minimum and maximum.</p></li>
 <li><p><code>axis.title.font.size</code> - Axis title font size (UI: "Axis title size", default: 18)</p></li>
 <li><p><code>title.font.size</code> - Plot title font size (UI: "Title Size", default: 26)</p></li>
 <li><p><code>title.font.family</code> - Font family for title text (UI: "Title Font", default: "Arial")</p></li>

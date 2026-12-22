@@ -362,8 +362,10 @@ plotly-specific features are also available:
   in their default order. Ignored while `sort_x` is set, and not shown
   for an X with more than 20 groups
 
-- `show.outliers` - Show outlier points (UI: "Show Outliers", default:
-  TRUE)
+- `show.outliers` - Show outlier points beyond the whiskers (UI: "Show
+  Outliers", default: TRUE). Ignored while points are added, which
+  include them. Without outlier points, plotly runs the whiskers to the
+  minimum and maximum.
 
 - `axis.title.font.size` - Axis title font size (UI: "Axis title size",
   default: 18)

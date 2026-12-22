@@ -3,7 +3,8 @@
 When ggplotly converts a faceted ggplot, shared axis titles become
 annotations rather than axis title properties. This function finds those
 shared title annotations and applies the user's axis title font settings
-to them.
+to them, and the facet title font settings to the facet strip titles
+(both the column strips and the row strips of a grid).
 
 ## Usage
 

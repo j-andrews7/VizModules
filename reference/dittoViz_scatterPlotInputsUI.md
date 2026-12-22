@@ -135,6 +135,12 @@ parameters are not available via UI inputs or have been superseded:
 - `add.trajectory.curves` - Add trajectory curves from coordinate
   matrices (not implemented; use `add.trajectory.by.groups` instead)
 
+- `rows.use` - Row subset to plot (use the app's data table filter
+  instead)
+
+- `multivar.split.dir` - Facet direction for several `color.by` columns
+  (the module colors by one)
+
 - `do.raster` - Rasterize the point layer (not implemented; use `webgl`
   for performance instead)
 
@@ -156,17 +162,15 @@ The following
 [`dittoViz::scatterPlot()`](https://rdrr.io/pkg/dittoViz/man/scatterPlot.html)
 parameters can be accessed via UI inputs and/or the `defaults` argument:
 
-- `x.by` - X-axis variable (UI: "X Data", default: 2nd column)
+- `x.by` - X-axis variable (UI: "X Data", default: 1st column)
 
-- `y.by` - Y-axis variable (UI: "Y Data", default: 3rd column)
+- `y.by` - Y-axis variable (UI: "Y Data", default: 2nd column)
 
 - `color.by` - Coloring variable (UI: "Color By", default: "")
 
 - `shape.by` - Shape variable (UI: "Shape By", default: "")
 
 - `split.by` - Faceting variable (UI: "Split By", default: "")
-
-- `rows.use` - Row filter expression (UI: "Rows Filter", default: "")
 
 - `x.adjustment` - X-axis adjustment (UI: "X Adjustment", default: "")
 
@@ -209,12 +213,13 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 
 - `opacity` - Point opacity (UI: "Point Opacity", default: 1)
 
-- `show.others` - Show others (UI: "Show Others", default: TRUE)
+- `show.others`, `split.show.all.others` - Draw the points of the other
+  facets in gray behind each panel of a split plot, when both are on
+  (UI: "Show Others" and "Show Split Others", default: TRUE)
 
-- `split.show.all.others` - Show split others (UI: "Show Split Others",
-  default: TRUE)
-
-- `plot.order` - Plot order (UI: "Plot Order", default: "unordered")
+- `plot.order` - Order the points are drawn in, by their color value
+  (UI: "Plot Order", default: "unordered"); "increasing" and
+  "decreasing" have no effect while `color.by` is unset
 
 - `shape.panel` - Shape panel values (UI: "Shape Panel", default: "16,
   15, 17, 23, 25, 8")
@@ -240,9 +245,6 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 - `split.nrow` - Number of split rows (UI: "Rows", default: NA)
 
 - `split.ncol` - Number of split columns (UI: "Columns", default: NA)
-
-- `multivar.split.dir` - Multivar split direction (UI: "Multivar Split
-  Dir", default: "col")
 
 - `split.adjust.scales` - Facet scales (UI: "Facet Scales", default:
   "fixed")

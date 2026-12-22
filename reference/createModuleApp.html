@@ -93,7 +93,8 @@ plot.</p>
 <dl><dt id="arg-inputs-ui-fn">inputs_ui_fn<a class="anchor" aria-label="anchor" href="#arg-inputs-ui-fn"></a></dt>
 <dd><p>A function with signature
 <code>function(id, data, ...)</code> that returns module input UI elements
-(e.g. <code><a href="plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI()</a></code>).</p></dd>
+(e.g. <code><a href="plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI()</a></code>). <code>title</code> and <code>defaults</code> are passed when it
+accepts them.</p></dd>
 
 
 <dt id="arg-output-ui-fn">output_ui_fn<a class="anchor" aria-label="anchor" href="#arg-output-ui-fn"></a></dt>
@@ -104,7 +105,8 @@ returns the module's output UI (e.g. <code><a href="plotthis_BarPlotOutputUI.htm
 <dt id="arg-server-fn">server_fn<a class="anchor" aria-label="anchor" href="#arg-server-fn"></a></dt>
 <dd><p>A function with signature
 <code>function(id, data, ...)</code> that drives the module server logic
-(e.g. <code><a href="plotthis_BarPlotServer.html">plotthis_BarPlotServer()</a></code>).</p></dd>
+(e.g. <code><a href="plotthis_BarPlotServer.html">plotthis_BarPlotServer()</a></code>). The data reactive is passed second, so that
+argument may have any name.</p></dd>
 
 
 <dt id="arg-data-list">data_list<a class="anchor" aria-label="anchor" href="#arg-data-list"></a></dt>
@@ -167,7 +169,9 @@ output needs room, e.g. <code>sidebar.width = 3</code> for the heatmap.</p></dd>
     <p>Uploaded files (Excel, CSV, TSV, or tab-delimited text) are added to the
 available datasets and can be selected for plotting.
 If an uploaded file shares a name with an existing dataset, the existing
-one is overwritten with a warning.</p>
+one is overwritten with a warning. A file with no rows or no columns is
+rejected. Adding a dataset leaves the controls and the table filter of the
+one on screen as they are.</p>
 <p>Every module-specific <code>*App()</code> convenience function (e.g.
 <code><a href="plotthis_BarPlotApp.html">plotthis_BarPlotApp()</a></code>, <code><a href="linePlotApp.html">linePlotApp()</a></code>) is a thin wrapper around
 <code>createModuleApp()</code>.

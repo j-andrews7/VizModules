@@ -105,6 +105,9 @@ parameters are not available via UI inputs:
   always facets on the frequency variable's levels. Use `vars.use`
   ("Levels To Show") to choose which of those facets are drawn
 
+- `do.raster`, `raster.dpi` - Rasterize the jitter points (ggplotly
+  turns them back into markers; use `webgl` for performance instead)
+
 - `rows.use` - Row subset to plot (use the app's data table filter
   instead)
 
@@ -200,11 +203,6 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 
 - `split.adjust` - Facet scale behavior (UI: "Facet Scaling", default:
   "fixed")
-
-- `do.raster` - Rasterize jitter points (UI: "Rasterize Jitter",
-  default: FALSE)
-
-- `raster.dpi` - DPI for rasterization (UI: "Raster DPI", default: 600)
 
 - `hover.round.digits` - Hover value rounding (UI: "Hover Round Digits",
   default: 5)
