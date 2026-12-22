@@ -241,6 +241,9 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * The first `linePlot()` example colors its lines by a categorical column, and the `piePlot` documentation names its `sort.slices` defaults key (#432, #435).
 * Fixed the `setup_reactive_defaults()` example, and restored the `register_model_backend()` example, which had been commented out and so ran nothing.
 * New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.
+* The vignettes and agent skills are rewritten to match the current code and are about 40% and 50% shorter. Examples that did not work as shown are fixed: `hide.inputs` and `hide.tabs` need `shinyjs::useShinyjs()` in the UI, and `defaults` go to both the UI and the server.
+* The `vizmodules-app` skill includes `scripts/check_app.R`, which opens an app in headless Chrome and reports its plots, errors, and hidden controls, so an agent can check its work without writing a browser test.
+* In four runs per task with and without the skills, `vizmodules-app` cut the cost of building an app by 65% and `vizmodules-custom-module` cut the cost of a wrapper module by 43%. Every run in both groups produced a working result. The README has the details.
 
 
 # VizModules 0.6.0

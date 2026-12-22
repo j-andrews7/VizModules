@@ -1,19 +1,7 @@
-# Custom model-line backends
+# Adding a model type
 
-The `dittoViz_scatterPlot` module can overlay fitted model lines. The built-in types
-(`lm`, `glm`, `loess`) are registered at load time; `register_model_backend()`
-adds more. Call it **before** the app runs.
-
-## Backend spec
-
-A backend is a named list:
-
-| Element | Type | Description |
-|---|---|---|
-| `fit` | function | `function(formula, data, ...)` — fits the model. Extra UI fields arrive via `...`. |
-| `predict` | function | `function(model, newdata)` — numeric y-values for an x-grid. |
-| `validate_classes` | character | Class(es) the fitted object must inherit. |
-| `fields` | list (optional) | Extra UI fields, shown only when this backend is selected. |
+`dittoViz_scatterPlot` can fit `lm`, `glm`, and `loess` lines. `register_model_backend()` adds others. Call it
+before the app starts: before `shinyApp()`, in `global.R`, or in your package's `.onLoad()`.
 
 ```r
 register_model_backend("drm", list(
@@ -32,56 +20,34 @@ register_model_backend("drm", list(
 ))
 ```
 
-`"drm"` now appears in the Model Type dropdown, and selecting it reveals a **Drc fct**
-control whose value is forwarded to `fit()` as `drc_fct`.
+| Element | Description |
+|---|---|
+| `fit` | `function(formula, data, ...)` that returns a model |
+| `predict` | `function(model, newdata)` that returns one numeric Y value per row |
+| `validate_classes` | Class or classes the model must have |
+| `fields` | Optional extra inputs, shown when this type is selected. Each value is passed to `fit` by name |
 
-A backend needing nothing beyond the formula omits `fields` entirely:
+To start an app with a line already drawn:
 
 ```r
-register_model_backend("gam", list(
-    fit = function(formula, data, ...) mgcv::gam(formula, data = data),
-    predict = function(model, newdata) as.numeric(predict(model, newdata = newdata)),
-    validate_classes = "gam"
-))
+defaults = list(
+    x.by = "conc", y.by = "rootl", custom.model.enable = TRUE,
+    custom.models = list(models1 = list(
+        model_type = "drm", formula = "rootl ~ conc", drc_fct = "LL.3",
+        line_colour = "#E63946", line_width = 2
+    ))
+)
 ```
 
-Formula terms are whitelisted for safety, so a GAM using `s()` or `te()` also needs
-those added to the whitelist, `.formula_allowed_calls()` in `R/parse_utils.R`.
+`custom.models` cannot be a `reactive()`.
 
-The left side must be the plotted Y column by itself, and the right side must use the
-plotted X column (or name no column, as in `y ~ 1`); any other formula is rejected with a
-note, so `fit()` never sees a transformed or multi-column response.
+## Limits
 
-## What `data` holds
+- The formula's left side must be the plotted Y column alone. The right side must include the plotted X
+  column, or be `1`.
+- Only `+ - * / ^ :`, `I()`, `log()`, `log2()`, `log10()`, `sqrt()`, `exp()`, and `poly()` are allowed in
+  formulas, for every model type. Smooth terms such as `s()` are rejected.
+- `data` holds the values as plotted, under their original names. With a log10 axis they are already log10,
+  so do not transform them again in `fit`.
 
-`fit()` receives the values **as plotted**: with an X/Y adjustment on (a z-score, `log10`,
-...), the x and y columns hold the adjusted values under their raw names, so `revenue ~
-units` fits what the points show and the line is drawn over them. A backend should not
-transform the axes itself, or they are transformed twice. `predict()` gets an x-grid in the
-same units. Other columns are left as they are.
-
-## How extra fields flow through
-
-Any field in the row that is not one of the four standard keys (`model_type`, `formula`,
-`line_colour`, `line_width`) is collected and forwarded as `...` to `fit()`:
-
-```
-row value: list(model_type = "drm", formula = "y~x", drc_fct = "LL.3", line_colour = "#000", line_width = 2)
-  -> extra_args = list(drc_fct = "LL.3")
-  -> .safe_build_model("y~x", data, "drm", drc_fct = "LL.3")
-  -> fit(formula, data, drc_fct = "LL.3")
-```
-
-## Where to register
-
-| Scenario | Where |
-|---|---|
-| Inside VizModules | `.register_builtin_backends()` in `R/plot_fit_lines.R`, called from `.onLoad()` in `R/zzz.R` |
-| An extension package | your `.onLoad()` in `R/zzz.R` |
-| A standalone app | before `shinyApp()`, or in `global.R` |
-
-## API
-
-`register_model_backend(name, backend)`, `get_model_backend(name)`,
-`list_model_backends()`, `build_model_row_spec()` (merges `fields` from every registered
-backend into the scatter UI's row spec — you do not build that by hand).
+`list_model_backends()` and `get_model_backend(name)` show what is registered.

@@ -1,7 +1,7 @@
 # TEMPLATE: R/<MODULE>_module_ui.R
 #
 # Replace throughout:
-#   <MODULE>    module name, e.g. plotthis_RidgePlot / dittoViz_freqPlot / myPlot
+#   <MODULE>    module name, e.g. plotthis_RidgePlot / dittoViz_scatterHexPlot / myPlot
 #   <PLOTFN>    underlying plot function, e.g. plotthis::RidgePlot
 #   <OUTPUTID>  the plot output id, conventionally the bare plot name, e.g. RidgePlot
 #   <TABSETID>  <OUTPUTID>TabsetPanel

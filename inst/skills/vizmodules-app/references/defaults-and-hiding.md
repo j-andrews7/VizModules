@@ -1,150 +1,63 @@
-# `defaults`, `hide.inputs`, `hide.tabs`
+# Defaults and hiding
 
-## Static defaults
+`createModuleApp()` and the `*App()` functions accept `defaults`, `hide.inputs`, and `hide.tabs`, and pass
+them on. With no `data_list`, an `*App()` opens on a bundled example, and your `defaults` are added to
+that example's own.
 
-Pass the **same named list** to `*InputsUI()` and `*Server()`. Keys are input IDs (see
-`module-inventory.md`); values are what the control initialises to and what Reset
-restores.
+## Colors
 
-```r
-plotthis_BoxPlotInputsUI("p", iris, defaults = list(x.data = "Species", y.data = "Sepal.Length", pt.size = 0))
-plotthis_BoxPlotServer("p", data = reactive(iris), defaults = list(x.data = "Species", y.data = "Sepal.Length", pt.size = 0))
-```
-
-`get_default(defaults, key, fallback, validator)` resolves each entry. A value that
-fails the validator — or a key that does not exist — **falls back silently**. A typo
-never errors; it just appears to do nothing. Check the key against the inventory or the
-module help page first.
-
-`createModuleApp()` and every `*App()` forward `defaults`, `hide.inputs`, and
-`hide.tabs` to both the UI and the server, so you can set them in one place:
+Pass a vector named by group, under the module's color key (see `module-inventory.md`):
 
 ```r
-plotthis_BoxPlotApp(
-    defaults    = list(x.data = "Species", y.data = "Sepal.Length"),
-    hide.inputs = "group.by",
-    hide.tabs   = "Plotly"
-)
+defaults = list(palette.colours = c(Healthy = "#0072B2", Disease = "red"))
 ```
 
-## Seeding colours
+- Groups you leave out get a color from the default palette.
+- Users can still change every color. Reset restores yours.
+- There is no `manual.colors` argument.
+- Plots with no groups use a single color: `single.point.color` (scatter), or `single.fill.color` (area,
+  density, histogram).
 
-A `defaults` entry under the module's **colour key** takes a *named* character vector
-mapping group level to colour, so a plot can open on a specific palette while every colour
-stays editable:
+## Category order
+
+`plotthis_BarPlot`, `plotthis_BoxPlot`, `dittoViz_yPlot`, and `dittoViz_freqPlot` take `x.order`:
 
 ```r
-plotthis_BoxPlotServer("b", data = reactive(example_rnaseq),
-    defaults = list(palette.colours = c(Healthy = "#0072B2", Disease = "red")))
+defaults = list(x.data = "department", y.data = "salary", x.order = c("Sales", "HR"))
 ```
 
-- Precedence is **picker > `defaults` > stock palette**. A group the mapping does not name
-  still gets a sensible stock colour.
-- **Reset restores the supplied mapping**, not the stock palette.
-- The key differs per module — `palette.colours` on most, `color.panel` on
-  `dittoViz_scatterPlot`, `slice.colors` on `piePlot`, `trace.colors` on `radarPlot`. Check
-  `module-inventory.md`.
-- The ungrouped single-colour controls (`single.point.color`, `single.fill.color`,
-  `single.color`) and the continuous palette selectors (`palette.name`,
-  `gradient.palette`) are seedable from `defaults` too; those take a single value, not a
-  named vector.
-- Like any other entry, the mapping may be a `reactive()`, so a parent app can drive the
-  palette from its own state.
+- Name only the categories to move to the front. The rest follow in their usual order.
+- Use this in place of reordering factor levels, as the brackets follow it too.
+- It has no effect on a numeric column, or one with more than 20 levels.
+- In `plotthis_BoxPlot`, `sort_x` (such as `"median(salary)"`) takes priority over it.
 
-There is no `manual.colors` argument — a fixed colour list would hard-override the picker,
-so the colours could not be edited. Use `defaults = list(color.panel = ...)` instead.
-
-## Seeding the category order
-
-`plotthis_BarPlot`, `plotthis_BoxPlot`, `dittoViz_yPlot` and `dittoViz_freqPlot` take an
-`x.order` entry, the x-axis categories in the order to draw them:
-
-```r
-plotthis_BoxPlotApp(defaults = list(x.data = "department", y.data = "salary", x.order = c("Sales", "HR")))
-```
-
-- Only the levels to move need naming; the rest follow in their default order. Levels the
-  column lacks are ignored, so one order can serve several datasets.
-- It applies to the column the module opens on. Switching to another column starts that
-  one from `x.order` too (ignoring levels it lacks); new data for the same column keeps the
-  order the user dragged into.
-- Reset restores `x.order`. Like any other entry it may be a `reactive()`.
-- It is a no-op for a numeric column, or one with more than 20 levels, where the control
-  is not shown.
-- Rather than reorder factor levels in your data and hope the module keeps them, use
-  `x.order`: it is what the stats brackets and the **Sort X By** precedence on
-  `plotthis_BoxPlot` are wired to.
-
-## Reactive defaults — the parent-to-child channel
-
-Any single entry may be a `reactive()` or `reactiveVal()`, so the control follows app
-state:
+## Following app state
 
 ```r
 server <- function(input, output, session) {
     plot_defaults <- list(x.by = "wt", y.by = "mpg", color.by = reactive(input$colour_col))
 
-    # The UI must be built inside renderUI() so it can reach the reactive.
-    # The seed is taken with isolate(), so the controls do not re-render on every change.
     output$controls <- renderUI({
         dittoViz_scatterPlotInputsUI("p", mtcars, defaults = plot_defaults)
     })
-
     dittoViz_scatterPlotServer("p", data = reactive(mtcars), defaults = plot_defaults)
 }
 ```
 
-Guarantees: the parameter tracks the reactive; the control stays populated **and
-user-editable**; the plot renders **once** per change.
+- The plot is drawn once per change, and the user can still change the control.
+- A change in the reactive replaces the user's choice. Reset restores the reactive's current value.
+- Only `reactive()` and `reactiveVal()` work. A plain function is treated as a value.
+- The scatter plot's `custom.models` does not support it.
+- It works for hidden inputs too, which ties a setting to app state with no control shown.
 
-Semantics:
+## Titles
 
-- An external change wins over a value the user typed.
-- Reset restores the reactive's *current* value, not its startup value.
-- Only `reactive()` and `reactiveVal()` are recognised. A plain function is treated as a literal value.
-- Not supported for `dittoViz_scatterPlot`'s compound `custom.models` input.
-
-**Do not** drive a module parameter with `updateSelectInput(session, "p-color.by", ...)`
-from the parent. That is an asynchronous round-trip to the browser, so the plot renders
-twice per change — once with the stale value, once when the client echoes the new one.
-Reactive defaults exist precisely to avoid that.
-
-**The key must be one the module actually reads.** `get_default()` falls back silently,
-so a `defaults` entry for an unexposed key does nothing at all — no error, no warning.
-
-> Known trap: `main` (plot title) is **not** a key any module reads, and no module UI
-> builds a title control, so `defaults = list(main = ...)` is a silent no-op. The pie,
-> radar, and parallel coordinates modules take a title default as `title.text` (pie and
-> radar also take the legend position as `legend.x` / `legend.y`), and follow a reactive
-> one. For any other module, drive a title through the plotly figure, or let the user type
-> it on the plot — the modules keep a typed title across re-renders.
-
-## Hiding
-
-`hide.inputs` and `hide.tabs` go on the **server**, not the UI. Hidden controls are
-still initialised and still feed the plot — hiding is cosmetic, never disabling.
-
-```r
-plotthis_BoxPlotServer("b", data = reactive(example_rnaseq),
-    defaults    = list(group.by = "condition"),
-    hide.inputs = "group.by",
-    hide.tabs   = c("Plotly", "Lines"))
-```
-
-Hidden inputs reflow (no empty gap) because `organize_inputs()` lays the controls out in
-a flexbox grid.
-
-A module that shows and hides controls itself as other inputs change (`linePlot`'s error
-bar controls, the facet title inputs) leaves alone any you listed in `hide.inputs`: they
-stay hidden however the other inputs move.
-
-A hidden control whose default is a `reactive()` still drives the plot — the value
-resolves server-side rather than being read back from the invisible input. That is the
-cleanest way to lock a parameter to app state entirely.
+No module has an input for the main title, so `defaults = list(main = ...)` does nothing. Users can type a
+title onto the plot, and it is kept when the plot is redrawn. `piePlot`, `radarPlot`, and
+`parallelCoordinatesPlot` also accept a starting title as the `title.text` default.
 
 ## Hiding at runtime
 
-Inside a wrapper module, use the exported `hide_input(session, ids)` /
-`show_input(session, ids)` rather than `shinyjs::hide()`/`show()`. The VizModules
-helpers target the wrapping grid cell, so the layout reflows; `shinyjs` targets the
-input element itself and leaves a hole.
+In a wrapper module's server, use `hide_input(session, ids)` and `show_input(session, ids)`.
+`shinyjs::hide()` leaves an empty space. Show only `setdiff(ids, hide.inputs)`, so that inputs the app
+hid stay hidden.

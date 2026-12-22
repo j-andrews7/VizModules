@@ -1,93 +1,100 @@
 ---
 name: vizmodules-new-module
-description: Add a brand-new plot module to the VizModules R package itself - wrapping a dittoViz, plotthis, or native plotting function as the standard InputsUI/OutputUI/Server/App quartet, with the required roxygen sections, reactive-defaults and manual-edit wiring, uniform input helpers, gallery registration, and tests. Use when contributing a module to VizModules, following the adding-a-new-module checklist, or when asked to implement a planned module such as dittoViz freqPlot, barPlot, ridgePlot, or scatterHexPlot. Only for modules that live in the VizModules package source under R/; a wrapper module in your own app or package is vizmodules-custom-module, and merely using an existing module is vizmodules-app.
+description: Add a new plot module to the source of the R package VizModules - wrapping a dittoViz, plotthis, or new plotting function as InputsUI/OutputUI/Server/App functions, with its documentation, gallery entry, and tests. Use when contributing a module to VizModules or changing how one of its modules is built under R/. For a wrapper in your own app or package use vizmodules-custom-module, and to use existing modules in an app use vizmodules-app.
 license: MIT
 ---
 
 # Adding a module to VizModules
 
-Work from the templates in `templates/` — they encode the whole contract. Copy them,
-rename, and fill in. Do **not** read an existing 900-line module server to infer the
-pattern; the templates are that pattern, distilled.
+Copy the files in `templates/`, replace the placeholders listed at the top of each, and delete the comments
+marked `[T]`. They run as they are and follow every rule below, so there is no need to read an existing
+module to learn the pattern.
 
-## Name and files
+| Template | Copy to |
+|---|---|
+| `module_ui.R` | `R/<module>_module_ui.R` |
+| `module_server.R` | `R/<module>_module_server.R` |
+| `module_app.R` | `R/<module>_module_app.R` |
+| `test-module.R` | `tests/testthat/test-<plot>.R` |
 
-| Wrapping | Module name | Files |
-|---|---|---|
-| `dittoViz::freqPlot` | `dittoViz_freqPlot` | `R/dittoViz_freqPlot_module_{ui,server,app}.R` |
-| `plotthis::RidgePlot` | `plotthis_RidgePlot` | `R/plotthis_RidgePlot_module_{ui,server,app}.R` |
-| a new native function | `myPlot` | `R/myPlot.R` first, then `R/myPlot_module_{ui,server,app}.R` |
+Name the module `dittoViz_<plotName>`, `plotthis_<PlotName>`, or the plot's own name if the plotting function
+is new. Function names and arguments are the same in every module, and are set in the templates.
 
-Four exports per module: `<name>InputsUI()`, `<name>OutputUI()`, `<name>Server()`,
-`<name>App()`. Signatures are fixed:
+## Before you start: look at the plotting function
 
-```r
-<name>InputsUI(id, data, defaults = NULL, title = NULL, columns = 2)
-<name>OutputUI(id, resizable = TRUE)
-<name>Server(id, data, hide.inputs = NULL, hide.tabs = NULL, defaults = NULL)
-<name>App(data_list = NULL, defaults = NULL, hide.inputs = NULL, hide.tabs = NULL)
-```
+1. **Does it plot columns, or a summary it calculates?** `dittoViz::freqPlot` plots calculated frequencies.
+   If yours does this, the axis limits, statistics, labels, and download must use the summary (often
+   available through a `data.only` or `data.out` argument).
+2. **Does it always facet or group?** Leave out controls that would have no effect.
+3. **Does an example dataset suit it?** If not, add one: `data-raw/generate_example_data.R`, `R/data.R`,
+   `R/globals.R`, and `_pkgdown.yml`.
+4. **Is it new?** Write, document, and test it before the module.
 
-If you are adding a brand-new plotting function, define, document, and test **that**
-first. Only wrap it once it is stable.
+## Rules for the server
 
-## The eight things that are easy to get wrong
+1. `params <- setup_reactive_defaults(defaults, input, session)` comes first in `moduleServer()`.
+2. The drawing function, passed to `cached_structure()`, contains everything that changes what is drawn.
+   Styling goes in `generate_<OUTPUTID>` through `apply_uniform_styling()`. In the drawing function:
+   - Read every input as exactly `isolate_fn(input$key)`. `isolate_fn(as.numeric(input$key))` is not
+     recognized, so convert outside the call.
+   - List every other reactive it reads in `extra`.
+   - Do not show notifications or set reactive values. Return what you need in the list.
 
-1. **Three roxygen `@section` blocks on the UI function** are mandatory: parameters not implemented, parameters and defaults, parameters implementing new functionality. See `references/roxygen-sections.md`.
-2. **Two steps, cached plot, literal reads.** `params <- setup_reactive_defaults(defaults, input, session)` must be the *first* statement of the `moduleServer()` body. The plot is drawn by a function of `isolate_fn` handed to `cached_structure()`, which caches it keyed on the data, the reactives named in `extra` and every input it reads; `generate_<outputid>` then applies `apply_uniform_styling()` to it, so a styling change never redraws the plot (see the template). Every read in the draw function must stay in the literal `isolate_fn(input$key)` form — `isolate_fn(as.numeric(input$size))` cannot be recognised, so the input drops out of the cache key (a stale plot) and loses reactive-default support. Convert outside the call. Every other reactive it reads goes in `extra`, and it must have no side effects (no notifications, no `reactiveVal` writes): a cache hit skips them, so return what the module needs in the list instead.
-3. **Manual edits**: `plot_source <- session$ns("<short>")` + `edit_store <- setup_manual_edits(...)` near the top, and `finalize_manual_edits()` as the last thing `renderPlotly()` does.
-4. **Freeze before you update your own inputs**, or the plot renders twice. For `renderUI()`-rebuilt inputs use `setup_group_colors()` / `setup_axis_range()` instead — freezing does not work there.
-5. **Debounce any free-text input the plot reads.** `textInput()` reports on every keystroke, so an undebounced read rebuilds the plot once per character — and for an expression input, most of those characters are a state that cannot parse. `debounce(reactive(input$key), 700)`, created once in the server body; it is a reactive rather than an input, so name it in the cached draw function's `extra`. It emits its initial value immediately, so startup is unaffected. Select/numeric/checkbox inputs report discrete choices and need nothing.
-6. **Never `eval(parse())` / `eval(str2expression())` on user input.** Use `safe_eval_filter()`, `validate_expression()`, or `safe_resolve_adj_fxn()`. A publicly deployed app otherwise executes arbitrary code.
-7. **Reuse the uniform input helpers** rather than writing your own Axes/Legend/Lines/Plotly controls. See `references/uniform-helpers.md`.
-8. **Any CSS you add lands in the host app's document.** There is no scoping, and every module pulls a colour picker in, so one bare selector against a Bootstrap/selectize/DT class restyles apps that merely embedded a plot. Anchor every rule on a class this package invented. See `references/css-containment.md`.
+   Breaking one of these gives an outdated plot and no error.
+3. `finalize_manual_edits()` is the last call in `renderPlotly()`.
+4. When the server updates one of the module's inputs, prevent a second draw:
+   - ordinary input: `freezeReactiveValue()` just before the update, inside the same `if`, in an observer
+     with `priority = 998`
+   - color picker: `setup_group_colors()`
+   - axis limits: `.setup_fitted_range()`
+   - category order: `setup_level_order()`
+5. Debounce text inputs that the plot reads: `debounce(reactive(input$key), 700)`, created once in the server
+   body and listed in `extra`.
+6. Never use `eval(parse())` on user input. Use `safe_eval_filter()`, `validate_expression()`, or
+   `safe_resolve_adj_fxn()`.
+7. Do not put a general `tryCatch()` around `renderPlotly()`. It leaves a blank plot when Shiny pauses.
+8. Compute anything drawn over the plot from the plotted values (`as_plotted()`), not from `data()`.
 
-## Before you write anything: what shape is the plot function?
+## References
 
-The single biggest source of rework. Ask first:
+| Task | Read |
+|---|---|
+| Find a helper for a control, a server task, or a plot change | `references/helpers.md` |
+| Write the three required sections on the `InputsUI` help page | `references/roxygen-sections.md` |
+| Add a Stats tab | `references/stats-integration.md` |
+| Add CSS | `references/css.md` |
+| Check everything at the end | `references/checklist.md` |
 
-1. **Does it plot columns of the input, or a summary it computes itself?** `dittoViz::freqPlot` tabulates per-sample frequencies and plots *those*. If yours summarises, then axis limits, statistics, point annotations, and the source download must all read the **summary** frame (via the function's own `data.only` / `data.out` argument), not the incoming data. Getting this wrong is invisible until the numbers disagree with the picture.
-2. **Does it force its own faceting or grouping?** `freqPlot` always facets on the frequency variable, so there is no `split.by` to expose and statistics can only ever be per-facet — pooling across facets compares non-comparable quantities. Hide the control rather than leaving a dead one.
-3. **Does any bundled dataset have the shape it needs?** Often not. `freqPlot` needs samples nested inside groups; without that the demo app opens on one point per group and the underlying function warns. Adding a dataset is normal and has precedent (`example_heatmap_matrix` shipped with the ComplexHeatmap module): generator into `data-raw/generate_example_data.R`, docs into `R/data.R`, name into `R/globals.R`, entry in `_pkgdown.yml`.
-4. **Check the upstream function for its own bugs before working around them.** `freqPlot(data.only = TRUE)` returns before applying its own `vars.use` subsetting, so the summary silently disagrees with the plot. Pin anything like that with a test.
+## Problems you may meet
 
-## Traps inside this package
+- **Values on the wrong points.** plotly sorts its copy of the data by the color column, but not a vector you
+  pass directly, such as `error_y = list(array = ...)`. Sort the data first, as `linePlot()` does with
+  `.group_rows_by_trace()`.
+- **A column used in place of an argument.** In `summarise()` and `mutate()`, a data column named `x` or `y`
+  hides an argument with that name. Copy arguments to local variables first.
+- **All facets drawn when several are selected.** `blank_to_null()` returns `NULL` for more than one value.
+- **Grey ridge plots.** dittoViz fills them by an internal column, so remove the names from the palette.
+- **Layout changes that disappear.** `plotly::layout()` is applied last, and a copied axis overwrites direct
+  edits to `fig$x$layout`. Pass it only the properties you are changing.
+- **Warnings about `boxgap` and `boxgroupgap`.** Existing box modules give the same ones. Ignore them.
 
-- **`blank_to_null()` returns `NULL` for anything not length 1.** A multi-select feeding it reads as "no selection", so every facet is drawn. Handle multi-value inputs explicitly.
-- **Named palettes do not apply to dittoViz ridgeplots.** They fill by an internal composite column, so a named vector matches nothing and ggplot2 silently drops every colour to grey. Drop the names for that layer.
-- **`boxgap`/`boxgroupgap` are not in plotly 4.12.1's layout schema.** The warning is pre-existing and package-wide (`dittoViz_yPlot` and `plotthis_BoxPlot` emit it identically). Match the siblings rather than diverging one module.
-- **Freeze only what you will actually update, and never at startup.** An unconditional freeze on an input the generate reactive always reads suspends the plot forever, waiting for an echo that never comes. Use `ignoreInit = TRUE`.
-- **A vector handed to a trace by value does not follow plotly's own re-sort.** Before splitting a discrete `color` into traces, plotly `dplyr::arrange()`s its copy of the data by that column (level order for a factor, sorted order for a character). Mapped variables (`x`, `y`) travel with the sort; `error_y = list(array = df$err)` does not, so each trace takes the run of entries matching its row *positions* and most series draw other series' bars. Nothing errors and the bars look plausible. `linePlot()` sorts the frame the same way first (`.group_rows_by_trace()`). Test it on the built figure by comparing each trace's array with an independent per-group calculation, on colour columns stored as character, factor and ordered factor.
-- **A column named like a function argument shadows it inside a dplyr verb.** `summarise(err = if (length(y) == 1) ...)` reads the data's `y` column, not the argument, when the data has one (`y` and `x` are common names). Resolve everything the verb needs into locals first, and use a test data frame with columns literally named `x` and `y`.
+## Finish
 
-## Verifying your work
+1. Add an entry to `.module_showcase()` in `R/module_showcase.R`. This puts the module in the gallery and the
+   Figure Builder, and gives its app an example. Its `defaults` should switch on the main features. Add a
+   `vizmodules-glyph-<id>` symbol to `inst/src/moduleGalleryGlyphs.svg`.
+2. Add the functions to `_pkgdown.yml`, and the module to `NEWS.md`.
+3. Run `devtools::document()`, then the module's tests, `test-showcase.R`, and `test-two-tier.R`, then
+   `devtools::check()`. Without pandoc, use `vignettes = FALSE`, and say that the vignettes were not built.
 
-`shiny::testServer()` cannot drive the plot output — the mock session never renders the
-`renderUI()`-built colour picker and never registers plotly events, so it dead-ends in a
-silent `req()`. Test the summarisation helpers, the UI payload, and the generate reactive
-directly instead; that is why the package's existing tests are shaped the way they are.
-
-Finish with `devtools::document()`, `devtools::test()`, then `devtools::check()`. If
-pandoc is missing, `check()` fails at the vignette-rebuild stage for **all** vignettes,
-including untouched ones — re-run with `vignettes = FALSE` and say that stage is
-unverified rather than chasing it.
+`shiny::testServer()` cannot render a plotly output. Test `generate_<OUTPUTID>()`, as the template does.
 
 ## Style
 
-- `viz_select_input()` / `update_viz_select()`, never `selectInput()` / `updateSelectInput()`. It renders a virtualised dropdown, so a column with tens of thousands of levels stays usable. Empty string means "no selection" and displays as `(none)`.
-- Every default read goes through `get_default(defaults, key, fallback, validator)`.
-- `@importFrom pkg fun` in the roxygen header, then bare `fun()` in the body. Avoid `pkg::fun()` except in `@examples` and vignettes.
-- Wrap any non-obvious input in `shinyBS::tipify(..., placement = "top", options = list(container = "body"))`. Self-explanatory labels ("Plot Title") need none. `get_documentation()` pulls the upstream package's parameter text for tooltips.
-- Capitalise the first word of every input label; keep labels short and put detail in the tooltip.
-- 4-space indent, 120-character lines (enforced by `.lintr`). Use `vapply()`/`lapply()`, never `sapply()`.
-- Never edit `NAMESPACE` by hand — regenerate with `devtools::document()`.
-
-## Finishing
-
-- Register the module in `.module_showcase()` (`R/module_showcase.R`): one entry gives it a gallery tab (`moduleGalleryApp()`), a Figure Builder entry, and the example its `*App()` opens on. Its `defaults` should switch on the module's distinctive features, not just map columns; `tests/testthat/test-showcase.R` checks them.
-- Add `tests/testthat/test-<plot>.R`; cover a new plotting function directly, and the module with `testServer` where feasible.
-- Add the exports to `_pkgdown.yml` and an entry to `NEWS.md`.
-- Run `devtools::document()`, then `devtools::test()` and `devtools::check()`.
-- Prove multi-instance behaviour: two instances with different ids must be independent.
-
-`references/checklist.md` is the full tick-list if you want to audit at the end.
+- `viz_select_input()` and `update_viz_select()`, not `selectInput()` and `updateSelectInput()`.
+- Read every default with `get_default(defaults, key, fallback, validator)`.
+- `@importFrom pkg fun`, then `fun()`. Use `pkg::fun()` only in examples and vignettes.
+- Short, capitalized labels. Put explanations in
+  `tipify(..., placement = "top", options = list(container = "body"))`.
+- 4-space indent, 120 characters per line, and `vapply()` or `lapply()` in place of `sapply()`.
+- Never edit `NAMESPACE` by hand.

@@ -1,168 +1,84 @@
-# `multiColorPicker()`, `multiDynamicInput()` and `level_order_input()`
+# Color pickers, repeating rows, and category order
 
-All three are exported and work in any Shiny app, not just inside a module.
+These inputs work in any Shiny app.
 
 ## `multiColorPicker()`
 
-A compact per-group colour picker with a palette dropdown.
+One color per group, with a palette menu.
 
 ```r
-multiColorPicker(inputId, label = NULL, groups, palette_options = NULL,
-                 selected_palette = NULL, colors = NULL, width = NULL,
-                 show_text = TRUE, compact = FALSE, ...)
+multiColorPicker(inputId, label = NULL, groups, palette_options = NULL, selected_palette = NULL,
+                 colors = NULL, width = NULL, show_text = TRUE, compact = FALSE, panel = TRUE)
+updateMultiColorPicker(session, inputId, colors = NULL, palette = NULL, reset = FALSE)
+
+input$cols
+#> c(Engineering = "#E69F00", Finance = "#56B4E9")
 ```
 
-The value is a **named character vector**, one entry per group:
-
-```r
-input$colors
-#> c(Engineering = "#E69F00", Finance = "#56B4E9", HR = "#009E73")
-```
-
-```r
-updateMultiColorPicker(session, inputId, colors = NULL, ...)   # named vector: only named groups change
-```
-
-`default_palettes()` supplies the standard `palette_options` list;
-`resolve_palette(groups, selected_colors, default_palette, manual_colors)` layers a
-user's picks over supplied colours over the stock palette.
-
-The widget deliberately reports its value only on blur or when the pointer leaves the
-swatch, rather than on every drag inside the browser's colour dialog — otherwise a single
-colour choice would fire dozens of re-renders. Typing in a hex field is coalesced until
-the user pauses. One-shot actions (palette swatches, Apply, Reset, switching group, Enter)
-report immediately.
-
-Because the picker is normally built in `renderUI()`, pair it with `setup_group_colors()`
-rather than `freezeReactiveValue()` — see `reactive-and-rerender.md`.
+- The update changes only the groups named in `colors`.
+- `default_palettes()` returns the standard palettes.
+- If the groups change, build the picker in `renderUI()` with `setup_group_colors()`. See
+  `reactive-and-rerender.md`.
 
 ## `multiDynamicInput()`
 
-A repeating row of inputs the user can add to and remove from.
+Rows of inputs that the user can add and remove.
 
 ```r
-multiDynamicInput(inputId, label = NULL, row_spec, elements = NULL,
-                  max_per_row = 4, add_label = "+ Add", width = NULL, panel = TRUE)
-```
-
-Each `row_spec` field is a named list with:
-
-- `type` — one of `"select"`, `"text"`, `"numeric"`, `"slider"`, `"checkbox"`, `"colour"`/`"color"`
-- `fn` — alternatively any input constructor (e.g. `shiny::dateInput`), for types without an alias
-- `args` — arguments for the constructor, minus `inputId` (auto-generated per row)
-
-```r
-row_spec = list(
-    model_type = list(type = "select", args = list(choices = c("lm", "glm"))),
-    formula    = list(type = "text",   args = list(placeholder = "y ~ x"))
+multiDynamicInput("models", label = "Models",
+    row_spec = list(
+        model_type = list(type = "select", args = list(choices = c("lm", "glm"))),
+        formula    = list(type = "text", args = list(placeholder = "y ~ x")),
+        since      = list(fn = shiny::dateInput, args = list(value = Sys.Date()))
+    ),
+    elements = list(models1 = list(model_type = "lm", formula = "revenue ~ units"))   # starting rows
 )
-```
+updateMultiDynamicInput(session, "models", elements = NULL, clear = FALSE)
 
-A `"select"` field with `multiple = TRUE` in its `args` reports a character vector of its
-items in the order they were picked (the scatter module's Trajectories list relies on this);
-pre-fill it with a character vector in the order wanted.
-
-`elements` pre-fills rows on startup. The value is a named list of rows, keyed by the
-lowercased label plus an index:
-
-```r
 input$models
-#> list(models1 = list(model_type = "lm",  formula = "revenue ~ units"),
-#>      models2 = list(model_type = "glm", formula = "revenue ~ poly(units, 2)"))
+#> list(models1 = list(model_type = "lm", formula = "revenue ~ units", since = ...))
 ```
 
-```r
-updateMultiDynamicInput(session, inputId, elements = NULL, clear = FALSE)
-```
-
-A field may carry a `backend = "<name>"` tag, which hides it unless that model type is
-selected. You rarely write those by hand — `build_model_row_spec()` assembles them from
-the registered model backends.
+- `type` is `"select"`, `"text"`, `"numeric"`, `"slider"`, `"checkbox"`, or `"colour"`. Use `fn` for any other
+  input function.
+- `args` are the function's arguments, without `inputId`.
+- Rows are named with the label in lower case and a number.
+- A `"select"` with `multiple = TRUE` returns items in the order they were picked.
 
 ## `level_order_input()`
 
-A drag-and-drop list of a categorical column's levels (a `shinyjqui::orderInput()`) that
-sets the order they are plotted in — the **X Order** / **Group Order** control of the
-BarPlot, BoxPlot, yPlot and freqPlot modules. It comes with three server-side helpers:
+A list of categories that the user drags into order. `plotthis_BoxPlot`, `plotthis_BarPlot`,
+`dittoViz_yPlot`, and `dittoViz_freqPlot` already have one. Set it with the `x.order` default.
 
-```r
-level_order_input(inputId, label = "X Order", items = NULL, tooltip = NULL, width = "100%")
-level_order_choices(data, column, order = NULL, max.levels = 20)   # items, in drawing order
-setup_level_order(input, session, data, column, defaults = NULL,
-                  inputId = "x.order", max.levels = 20)            # returns a reactiveVal
-apply_level_order(data, column, order)                              # re-levels the column
-```
+To add it to your own module:
 
 ```r
 # UI
-level_order_input(ns("x.order"), "X Order",
-    items = level_order_choices(data, x.default, get_default(defaults, "x.order", NULL, is.character)))
+level_order_input(ns("x.order"), "X Order", items = level_order_choices(data, x.default))
 
 # Server
 x_order <- setup_level_order(input, session, data, reactive(input$x.data), defaults)
-generate_plot <- reactive({
-    df <- apply_level_order(data(), isolate_fn(input$x.data), isolate_fn(x_order()))
-    # hand df to the plot, the stats AND the brackets
-})
+df <- apply_level_order(data(), isolate_fn(input$x.data), isolate_fn(x_order()))   # in the drawing function
 ```
 
-- **Read the store, not `input$x.order`.** `setup_level_order()` refills the control when
-  the column or data changes, restores `defaults$x.order` on `input$reset` (and follows it
-  if it is a `reactive()`), and changes the store only when the order to draw does — so
-  the control reporting its initial value, or echoing an update, costs no extra render.
-  The store holds `NULL` for the default order, which `apply_level_order()` treats as a
-  no-op.
-- **Order the frame, not the plot.** `apply_level_order()` sets factor levels, which
-  plotthis, dittoViz, `compute_pairwise_stats()`, `create_stat_annotations()` and
-  `stat_bracket_headroom()` all read. Give every one of them the same re-levelled frame,
-  or the brackets land over the wrong categories.
-- A column the control cannot order — numeric, or with more than `max.levels` levels —
-  empties it, and an empty control hides its `organize_inputs()` grid cell.
-- It takes one `organize_inputs()` cell at full width (a tagList would be split).
-- Do not pass `orderInput()` a `placeholder`: shinyjqui builds its CSS selector from the
-  raw id, which a module's dotted, namespaced id breaks.
-- A wrapped base module that already has the control (BoxPlot, BarPlot, yPlot, freqPlot)
-  needs nothing from you; set `x.order` through `defaults`.
+- Read `x_order()` and not `input$x.order`, or the plot is drawn twice.
+- Give `df` to the plot, the statistics, and the brackets, so that they agree.
+- It is hidden for a numeric column, or one with more than 20 levels.
 
-## Styling, if you write an input of your own
+## Writing your own input
 
-Both widgets ship a stylesheet from `inst/src/` through an `htmlDependency()`, and **that
-stylesheet is injected into the host app's document**. There is no shadow DOM and no
-automatic scoping, so a rule written for your widget applies to the whole page. Every plot
-module renders a `multiColorPicker`, so these sheets arrive in any app that uses any
-module — which is how one unscoped selector came to break stock `selectInput()` dropdowns
-in apps that never touched the picker (#355).
-
-Anchor every selector on a class you invented:
+A stylesheet applies to the whole page of the app that uses it. Start every selector with a class you
+created:
 
 ```css
-/* WRONG — .selectize-dropdown, .option and .optgroup-header are selectize's own,
-   so this restyles every dropdown on the page, DT's column filters included. */
-.selectize-dropdown .selectize-dropdown-content { display: flex; flex-direction: column; }
-
-/* RIGHT */
-.mc-palette-dropdown .selectize-dropdown-content { display: flex; flex-direction: column; }
+.selectize-dropdown .option { }      /* wrong: changes every dropdown on the page */
+.mc-palette-dropdown .option { }     /* right */
 ```
 
-The wrong version reads like "the content inside my dropdown", which is the trap. Judge by
-the **leftmost** class: if you did not invent it, the rule is not scoped.
-
-A dropdown parented to `<body>` (to dodge a clipping ancestor) cannot be reached by a
-`.my-widget .thing` selector — which is exactly why those rules were unscoped in the first
-place. Give it a marker of its own; `multiColorPicker` passes
-`dropdownClass: "selectize-dropdown mc-palette-dropdown"` to selectize, restating
-selectize's class because the option replaces the default wholesale.
-
-Also worth copying from these two:
-
-- Inspect the rendered DOM and confirm each selector matches. One picker rule targeted
-  `.option`, but its custom `render.option` emits `.mc-palette-option` — so it did nothing
-  for the picker and everything to everyone else.
-- Keep layout out of inline `style=`; it can only be overridden with `!important`. Pass
-  per-instance values as CSS custom properties.
-- Do not depend on the parent's padding (no Bootstrap negative-margin rows) — use `gap`.
-- `min-width: 0` on flex children, and let every row wrap: these land in sidebars of any
-  width.
-
-`tests/testthat/test-ui_utils.R` fails on any selector in any bundled or inline stylesheet
-that is not anchored to a package-owned prefix.
+- Look at the leftmost class. `.well`, `.btn`, `.nav-tabs`, `.option`, and `.selectize-dropdown` belong to
+  other libraries.
+- A dropdown attached to `<body>` is outside your input, so give it a class of its own, such as selectize's
+  `dropdownClass: "selectize-dropdown my-dropdown"`.
+- Put layout in the stylesheet and not in `style` attributes. Use `gap`, and set `min-width: 0` on flex
+  children.
+- Load the files with an `htmlDependency()`, attached with `htmltools::attachDependencies()`.
