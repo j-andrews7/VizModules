@@ -205,6 +205,7 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
             isolate_fn <- setup_auto_update_logic(input, params)
 
             d <- data_reactive()
+            .require_rows(d)
 
             x_input <- isolate_fn(input$x.value)
             y_input <- isolate_fn(input$y.value)

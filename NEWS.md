@@ -33,6 +33,14 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ## Bug Fixes
 
+### All modules
+
+* A plot whose data has no rows says "There are no rows to plot.", where most modules showed an internal R error or nothing at all (#433).
+
+### `BoxPlot`
+
+* **Rotate (swap X/Y)** no longer changes the values the boxes are drawn from, and grouped boxes sit side by side (#437).
+
 ### `BoxPlot`, `freqPlot`, and `yPlot`
 
 * Significance brackets are drawn over the groups they compare when the x-axis column is a character column, a factor with unused levels, or has its own categories in each facet panel. Previously, the p-values were right but the brackets could sit over other groups (#380).
@@ -40,9 +48,18 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A result above **Significance Threshold** is always labelled `ns`, where it could be starred if the threshold was below one of the star cut-offs (#384).
 * Groups named `all`, or with ` vs ` in their name, are now compared and labelled like any other (#385).
 
+### `ComplexHeatmap`
+
+* A heatmap that cannot be drawn no longer ends the session. A cleared **Heatmap Name** or numeric input means its default, a hierarchical split is ignored while clustering is off, and anything else gives a message (#422).
+* Messages, such as a **Row Filter** matching nothing, are now shown above the interactive heatmap, which keeps the last one drawn (#421).
+
 ### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
 
 * **Reset** now restores the starting heatmap border, dumbbell X columns, and pie slice labels, while still honoring supplied defaults (#425).
+
+### `dataFilter`
+
+* A table filter matching no rows now sends no rows to the plot, where it sent all of them (#417).
 
 ### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
@@ -51,6 +68,14 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `piePlot` and `radarPlot`
 
 * **Title Size** now starts at 26, as documented and as in the other modules, where it was 28 in `piePlot` and 18 in `radarPlot`.
+
+### `radarPlot` and `scatterPlot`
+
+* **Download Summary** exports the plotted rows, where it exported the fit line's points for a scatter plot with one, and only the last group of a radar plot (#407).
+
+### `scatterPlot`
+
+* **Reset** no longer ends the session when `defaults` gives several **Hover Data** or **Split By** columns (#449).
 
 ### Helpers and exported functions
 

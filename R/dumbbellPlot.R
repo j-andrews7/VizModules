@@ -117,6 +117,10 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
                         flip.x = FALSE, flip.y = FALSE,
                         x.adjustment = NULL, order.by = NULL) {
     
+    if (nrow(data) == 0) {
+        return(empty_plot(.no_rows_message, plotly = TRUE))
+    }
+
     # Ensure max 2 x values
     if (!is.null(x) && length(x) > 2) {
         x <- x[1:2]

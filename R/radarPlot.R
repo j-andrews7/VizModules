@@ -150,8 +150,9 @@ radarPlot <- function(df, theta, r,
     }
     fallback_palette <- unname(fallback_palette)
 
-    # Initialize plotly figure
-    fig <- plot_ly(type = "scatterpolar")
+    # The base frame is the figure's data, which the source download exports.
+    fig <- plot_ly(df)
+    base_data <- fig$x$cur_data
 
     # Handle single vs multiple traces
     if (is.null(group)) {
@@ -168,6 +169,7 @@ radarPlot <- function(df, theta, r,
 
         fig <- fig |>
             add_trace(
+                type = "scatterpolar",
                 data = df_closed,
                 r = reformulate(r),
                 theta = reformulate(theta),
@@ -220,10 +222,12 @@ radarPlot <- function(df, theta, r,
 
             fig <- fig |>
                 add_trace(
+                    type = "scatterpolar",
                     data = group_data_closed,
                     r = reformulate(r),
                     theta = reformulate(theta),
                     name = as.character(group_val),
+                    legendgroup = reformulate(group),
                     mode = "lines+markers",
                     fill = fill,
                     fillcolor = colour_vector[i],
@@ -241,6 +245,8 @@ radarPlot <- function(df, theta, r,
                 )
         }
     }
+
+    fig$x$cur_data <- base_data
 
     # The category labels are drawn just outside the circle, which fills the plot
     # area's width or height, so they can reach into any margin.

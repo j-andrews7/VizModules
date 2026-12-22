@@ -104,7 +104,8 @@
 #'   Hovering a band's edge shows that bound. Default: `FALSE`.
 #' @param error.ribbon.opacity Numeric between 0 and 1, the ribbon's fill opacity. Default: 0.25.
 #'
-#' @return A plotly object representing the interactive line plot.
+#' @return A plotly object representing the interactive line plot, or one holding
+#'   only a message when `data` has no rows.
 #'
 #' @import plotly
 #' @importFrom dplyr group_by summarise across all_of mutate
@@ -189,6 +190,10 @@ linePlot <- function(data, x, y, palette.selection,
         if (length(bad) > 0) {
             stop("error.lower and error.upper must name numeric columns of data; not: ", toString(bad), call. = FALSE)
         }
+    }
+
+    if (nrow(data) == 0) {
+        return(empty_plot(.no_rows_message, plotly = TRUE))
     }
 
     axis_title_font <- list(size = axis.title.font.size, color = axis.title.font.color, family = axis.title.font.family)

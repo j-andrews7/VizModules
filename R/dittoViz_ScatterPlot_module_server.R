@@ -325,7 +325,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 selected = get_default(defaults, "shape.by", "", function(x) x == "" || x %in% choices)
             )
             update_viz_select(session, "split.by",
-                selected = get_default(defaults, "split.by", "", function(x) x == "" || x %in% choices)
+                selected = get_default(defaults, "split.by", "", function(x) all(x == "") || all(x %in% choices))
             )
 
             # Adjustments
@@ -468,7 +468,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 value = get_default(defaults, "do.contour", FALSE, is.logical)
             )
             update_viz_select(session, "hover.data",
-                selected = get_default(defaults, "hover.data", "", function(x) x == "" || x %in% choices)
+                selected = get_default(defaults, "hover.data", "", function(x) all(x == "") || all(x %in% choices))
             )
             updateNumericInput(session, "hover.round.digits",
                 value = get_default(defaults, "hover.round.digits", 5, is.numeric)
