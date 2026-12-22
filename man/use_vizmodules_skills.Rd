@@ -36,20 +36,19 @@ where GitHub Copilot, OpenAI Codex, Claude Code, and other tools following the
 \href{https://agentskills.io}{Agent Skills} convention will discover them.
 }
 \details{
-Three skills are provided:
-
 \describe{
-\item{\code{vizmodules-app}}{Wiring plot modules into a Shiny app: \code{defaults},
+\item{\code{vizmodules-app}}{For using plot modules in a Shiny app: \code{defaults},
 \code{hide.inputs}/\code{hide.tabs}, the Stats tab, \code{\link[=createModuleApp]{createModuleApp()}}, the data
-filter table, the figure builder, and source-data export. Ships a generated
-inventory of every module's column-mapping keys, colour key, and tab names.}
-\item{\code{vizmodules-custom-module}}{Building a wrapper module on top of a base
-module: the namespace contract, reactive \code{defaults}, avoiding double
-renders, manual-edit persistence, and model-line backends.}
-\item{\code{vizmodules-new-module}}{Authoring a module inside this package: the
-file trio, the required roxygen sections, the uniform input helpers, and
-file templates to copy.}
+filter table, the figure builder, and source data downloads. Includes a table of
+every module's column inputs, color key, and tab names.}
+\item{\code{vizmodules-custom-module}}{For building a module on top of an existing
+one: namespacing, reactive \code{defaults}, preventing double draws, keeping manual
+edits, and adding model types.}
+\item{\code{vizmodules-new-module}}{For adding a module to this package: templates to
+copy, the shared helpers, the required help page sections, and a checklist.}
 }
+
+Restart the agent after installing them.
 }
 \examples{
 # Install into a temporary project rather than the current one:

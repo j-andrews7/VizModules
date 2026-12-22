@@ -86,7 +86,7 @@
 
         # [T] The picker is rebuilt by renderUI, so freezeReactiveValue() cannot cover it.
         # This server-side store is what the plot reads instead. See
-        # references/uniform-helpers.md.
+        # references/helpers.md.
         palette_store <- setup_group_colors(
             input, "palette.colours", palette_groups,
             default_palette_values, defaults, params

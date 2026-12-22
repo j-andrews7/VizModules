@@ -1,149 +1,117 @@
 ---
 name: vizmodules-app
-description: Build or modify a Shiny app that uses VizModules plot modules (dittoViz_scatterPlot, dittoViz_yPlot, dittoViz_freqPlot, plotthis_BoxPlot/BarPlot/AreaPlot/DensityPlot/DotPlot/Histogram/SplitBarPlot, linePlot, piePlot, radarPlot, dumbbellPlot, parallelCoordinatesPlot, ComplexHeatmap_Heatmap). Use when wiring a plot module into an app, pre-filling controls with defaults, hiding inputs or tabs, enabling the Stats tab, adding the dataFilter table or figure builder, using createModuleApp(), or letting users download plot source data. Covers the R package VizModules. Not for building a wrapper module around a base module (use vizmodules-custom-module), not for adding a module to the VizModules package source (use vizmodules-new-module), and not for repository or documentation maintenance on the package itself.
+description: Build or modify a Shiny app that uses plot modules from the R package VizModules (dittoViz_scatterPlot, dittoViz_yPlot, dittoViz_freqPlot, plotthis_BoxPlot/BarPlot/AreaPlot/DensityPlot/DotPlot/Histogram/SplitBarPlot, linePlot, piePlot, radarPlot, dumbbellPlot, parallelCoordinatesPlot, ComplexHeatmap_Heatmap). Use when adding a plot module to an app, setting defaults, hiding inputs or tabs, turning on the Stats tab, adding the dataFilter table or figure builder, using createModuleApp(), or exporting plot source data. To build a wrapper around a module use vizmodules-custom-module, and to add a module to the VizModules source use vizmodules-new-module.
 license: MIT
 ---
 
 # Using VizModules in a Shiny app
 
-## The contract
+## The three functions
 
-Every plot module is a trio of functions sharing one `id`:
+Every module has these functions, which share one `id`:
 
 ```r
-<module>InputsUI(id, data, defaults = NULL, title = NULL, columns = 2)  # controls; takes a plain data.frame
-<module>OutputUI(id, resizable = TRUE)                                  # the plotly output
-<module>Server(id, data, hide.inputs = NULL, hide.tabs = NULL, defaults = NULL)  # data is a reactive()
+<module>InputsUI(id, data, defaults = NULL, title = NULL, columns = 2)            # data: a data frame
+<module>OutputUI(id, resizable = TRUE)
+<module>Server(id, data, hide.inputs = NULL, hide.tabs = NULL, defaults = NULL)   # data: a reactive()
 ```
 
-Every module has that exact server signature. `InputsUI` gets a **plain data frame** (it
-needs column names at UI-build time); `Server` gets a **`reactive()`**. Place `InputsUI`
-and `OutputUI` anywhere in the layout — they are separate on purpose.
+A complete app:
 
 ```r
-ui <- fluidPage(sidebarLayout(
-    sidebarPanel(plotthis_BoxPlotInputsUI("b", example_rnaseq,
-        defaults = list(x.data = "cell_type", y.data = "log2_cpm", group.by = "condition"))),
-    mainPanel(plotthis_BoxPlotOutputUI("b"))
-))
+library(shiny)
+library(VizModules)
+
+box_defaults <- list(x.data = "cell_type", y.data = "log2_cpm", group.by = "condition")
+
+ui <- fluidPage(
+    shinyjs::useShinyjs(),                                                         # required for hide.*
+    sidebarLayout(
+        sidebarPanel(plotthis_BoxPlotInputsUI("b", example_rnaseq, defaults = box_defaults)),
+        mainPanel(plotthis_BoxPlotOutputUI("b"))
+    )
+)
 server <- function(input, output, session) {
-    plotthis_BoxPlotServer("b", data = reactive(example_rnaseq))
+    plotthis_BoxPlotServer("b", data = reactive(example_rnaseq), defaults = box_defaults,
+        hide.inputs = "group.by", hide.tabs = "Plotly")
 }
+shinyApp(ui, server)
 ```
 
-## Look up the keys — do not guess them
+For one module with file upload, a filterable table, and a dataset selector, use
+`createModuleApp(inputs_ui_fn, output_ui_fn, server_fn, data_list, defaults, hide.inputs, hide.tabs, title)`.
+It returns a whole app and includes `useShinyjs()`. Each `<module>App()` wraps it.
 
-`defaults` keys are **input IDs**, and they are *not* uniform across modules: the
-x/y mapping is `x.data`/`y.data` on the plotthis modules, `x.by`/`y.by` on
-`dittoViz_scatterPlot`, `x.value`/`y.value` on `linePlot`/`dumbbellPlot`, and `var` on
-`dittoViz_yPlot`. The colour key is `palette.colours` on most modules but `color.panel`,
-`slice.colors`, or `trace.colors` on three of them.
+## Mistakes that give no error
 
-**Read `references/module-inventory.md` before writing any `defaults` or `hide.*`
-vector.** It has every module's mapping keys, tab names, colour key, and stats support in
-one table. An unrecognised key is *silently ignored* — `get_default()` falls back rather
-than erroring — so a typo looks like "the default didn't work".
+1. **Wrong input ID.** The names in `defaults`, `hide.inputs`, and `hide.tabs` differ between modules
+   (`x.data`, `x.by`, `x.value`, `var`), and unknown names are ignored. Look them up in
+   `references/module-inventory.md` before writing any. For the rest, read the **Plot parameters and
+   defaults** section of `?<module>InputsUI`.
+2. **No `shinyjs::useShinyjs()` in the UI.** `hide.inputs` and `hide.tabs` then do nothing.
+3. **`defaults` passed to only one function.** `InputsUI` sets the starting values, and `Server` uses
+   them for Reset. Pass the same list to both.
+4. **`stats.enabled = TRUE` with no brackets.** Non-significant results are hidden unless
+   `stat.hide.ns = FALSE`.
+5. **`main` in `defaults`.** No module has a title input. See `references/defaults-and-hiding.md`.
 
-For the long tail of inputs beyond the mapping keys, the module's own help page
-(`?plotthis_BoxPlotInputsUI`) has a **Plot parameters and defaults** section listing
-every wired argument with its UI label and default.
+## `defaults`, `hide.inputs`, and `hide.tabs`
 
-## Two modules break the pattern
+- Hidden controls keep their values and still affect the plot. To fix a setting, give it a default and
+  hide its input.
+- To have a control follow app state, use a `reactive()` as its default and build `InputsUI` in
+  `renderUI()`. Do not call `update*Input()` on a module's inputs, which draws the plot twice.
+- To set group colors, pass a named vector under the module's color key, such as
+  `palette.colours = c(Healthy = "#0072B2", Disease = "red")`.
 
-Both take the standard trio and the standard `defaults`/`hide.inputs`/`hide.tabs`
-arguments, but everything around them differs. Check which one you are on before applying
-generic advice.
+`references/defaults-and-hiding.md` has examples, category order (`x.order`), and hiding at runtime.
 
-**`ComplexHeatmap_Heatmap`** — its output is **not** plotly. It renders through
-`InteractiveComplexHeatmap`, so there is no `Plotly` tab, no `download.format`, no
-draggable annotations, and the source-data export works differently. Its Bioconductor
-dependencies (`ComplexHeatmap`, `InteractiveComplexHeatmap`, `circlize`) are `Suggests`,
-not hard dependencies — the module errors with a `BiocManager::install()` message when
-they are missing, so guard it with `requireNamespace()` if your app must run without them.
-Its `data` may also be a **list** rather than a data frame:
+## Other pieces
 
-```r
-ComplexHeatmap_HeatmapServer("h", data = reactive(list(
-    matrix             = example_heatmap_matrix,     # numeric columns + optional row-name column
-    column_annotations = example_heatmap_column_data # one row per sample column
-)))
+- **Filter table**: `dataFilterUI(id)` and `filtered <- dataFilterServer(id, data)`. Pass `filtered` as the
+  `data` of one or more modules. `hide.columns` removes columns from the table but not from the data.
+- **Statistics**: `dittoViz_yPlot`, `plotthis_BoxPlot`, and `dittoViz_freqPlot` only. See
+  `references/stats-tab.md`.
+- **Downloads**: every module already has a Source Download button (HTML, SVG, PNG, and CSVs). For a
+  separate button, or several plots in one file, see `references/source-data-export.md`. Do not write
+  your own with `write.csv()` and `zip()`.
+- **Figure builder**: `figureBuilderUI(id)` and `figureBuilderServer(id, data_list)`, or
+  `figureBuilderApp()`.
+
+## Two modules that differ
+
+- **`ComplexHeatmap_Heatmap`** is not plotly, needs Bioconductor packages, and accepts a list of data
+  frames.
+- **`dittoViz_freqPlot`** plots how often each level of `var` occurs in each sample, not columns of the
+  data.
+
+Read their sections in `references/module-notes.md` before using either. That file also covers `linePlot`
+error bars, and scatter plot marginals, point sizes, and trajectories.
+
+## How modules behave
+
+The facts below and the reference files cover most apps, so there is no need to read the source of a
+module, which can be over 1,000 lines long.
+
+- A reactive default changes the plot once, even when its control is hidden.
+- Source Download is below the tabs, with Auto Update, Update, and Reset. `hide.tabs` does not affect it.
+- Data can be filtered down to no rows. The plot then shows a message.
+- `linePlot` summarizes for you: with error bars on, it draws the mean of Y for each x category and group.
+- Colors set by name apply to those groups in every plot, whatever the order of the data.
+
+## Checking your work
+
+`scripts/check_app.R`, in this skill's directory, opens the app in headless Chrome. It reports each plot's
+panels, traces, colors, and annotations, any errors, and what is hidden. Each `--set` changes an input,
+then reports how many times each plot was drawn. It needs the chromote package and takes about 30
+seconds:
+
+```bash
+Rscript <skill directory>/scripts/check_app.R app.R --set=facet_col=replicate --shot=app.png
 ```
 
-The bare data frame form works too; the list is only needed for column annotation tracks.
-The output can be split across `ComplexHeatmap_HeatmapMainOutputUI()`,
-`ComplexHeatmap_HeatmapSubOutputUI()`, and `ComplexHeatmap_HeatmapInfoOutputUI()` to place
-the heatmap, the sub-heatmap, and the click/brush info panel separately;
-`ComplexHeatmap_HeatmapOutputUI()` passes `...` through to
-`InteractiveComplexHeatmapOutput()` (`layout`, `compact`, …).
+Run it once the app is written, with every `--set` you need in one call. Do not write your own browser test
+for what it already reports. Without chromote, source the file to confirm that it builds.
+`shiny::testServer()` cannot render a plotly output, so a module's plot stops there without an error.
 
-`ComplexHeatmap_HeatmapStaticOutputUI()` is the fourth option: a plain `plotOutput()` of the
-same heatmap, backed by the same server call. Use it wherever the widget's chrome is in the
-way — `InteractiveComplexHeatmap` puts a grey border around its heatmap panel, a control tab
-strip beneath it, and a fixed pixel width on the whole thing, and no argument turns any of
-that off (`compact = TRUE` only drops the sub-heatmap). It fills its container, honours
-`resizable`, and needs `ComplexHeatmap` but not `InteractiveComplexHeatmap`. The cost is the
-interactivity: no cell hover/click, no sub-heatmap, no brush info panel. It is what the
-Figure Builder uses.
-
-**`dittoViz_freqPlot`** — it plots a **computed summary**, not columns of the input. It
-tabulates how often each level of `var` occurs within each `sample.by` value, one facet per
-level. So `y.min`/`y.max`, the Stats tab, the point annotations (points are samples), and
-the source download all describe that frequency table. It also needs samples nested inside
-groups; on a table without that nesting every group collapses to one point.
-`example_composition` is the bundled dataset shaped for it.
-
-## Three arguments do most of the work
-
-| Argument | Where | Effect |
-|---|---|---|
-| `defaults` | `InputsUI` **and** `Server` | Pre-fill a control. Pass the same list to both. |
-| `hide.inputs` | `Server` | Hide one control. Value still initialises and still reaches the plot. |
-| `hide.tabs` | `Server` | Hide a whole tab. Same — inputs stay live. |
-
-Hiding never disables. `defaults = list(color.by = "cyl"), hide.inputs = "color.by"` is
-the idiom for "fixed to this, user cannot change it".
-
-A `defaults` entry may be a `reactive()`/`reactiveVal()` instead of a fixed value, so a
-control follows app state. That is the **only** correct parent→child channel — do not
-call `update*Input()` from the parent. See `references/defaults-and-hiding.md` for the
-reactive-defaults setup (the UI must be built inside `renderUI()`) and its semantics.
-
-## Building blocks
-
-- **`createModuleApp(inputs_ui_fn, output_ui_fn, server_fn, data_list, defaults, hide.inputs, hide.tabs, show.table, title)`** — a complete app with file upload, a filterable table, and dataset switching. Every `*App()` (`plotthis_BarPlotApp()`, …) is a thin wrapper around it. Reach for this before hand-rolling an app shell.
-- **`dataFilterUI(id)` / `dataFilterServer(id, data, factor.char.cols, page.length, col.visibility, hide.columns, filter.max.options)`** — a DT table whose filtered rows come back as a reactive you feed straight to one or more plot modules.
-- **`figureBuilderUI(id)` / `figureBuilderServer(id, data_list, module_registry)`** — the multi-panel figure builder, embeddable like any module. `figureBuilderApp()` launches it standalone, and it is the **Figure Builder** tab of `moduleGalleryApp()`, which also has a tab per module showing its main features switched on.
-- **Category order** — `plotthis_BarPlot`, `plotthis_BoxPlot`, `dittoViz_yPlot` and `dittoViz_freqPlot` have a drag-and-drop x order control; seed it with `defaults = list(x.order = c(...))`. See `references/defaults-and-hiding.md`.
-- **Stats tab** — `dittoViz_yPlot`, `plotthis_BoxPlot`, and `dittoViz_freqPlot` only. Pre-fill it through `defaults` with the `stats.enabled` / `stat.*` keys; see `references/stats-tab.md`.
-- **Source-data download** — `collect_source_data()` + `create_source_download_handler()`. Bundles the interactive HTML, an SVG and PNG of the plot, and the data/stats/inputs as CSVs. Do not hand-roll `write.csv()`/`zip()`; see `references/source-data-export.md`.
-
-## Traps that cost real time
-
-Every one of these was hit by an agent building an app against this package. None of
-them errors loudly; each looks like the module misbehaving.
-
-- **A hand-built app needs `shinyjs::useShinyjs()` in its UI.** `hide.inputs`/`hide.tabs` go through `runjs()`. Without it the app renders fine and the hiding silently does nothing. `createModuleApp()` includes it for you; your own `fluidPage()` does not.
-- **`create_source_download_handler()` wants pandoc for the HTML.** It calls `saveWidget(selfcontained = TRUE)`; with no pandoc on `PATH` the `_plot.html` is skipped with a warning and the rest of the archive — the CSVs, the SVG and the PNG, none of which need pandoc — still downloads. RStudio bundles pandoc; a bare server does not.
-- **`stats.enabled = TRUE` can still draw nothing.** `stat.hide.ns` defaults to `TRUE`, so if every comparison is non-significant the tests run and no brackets appear. That looks broken. Set `stat.hide.ns = FALSE` while checking your wiring.
-- **`main` is not a real key.** No module has a title control, and `defaults = list(main = ...)` is silently ignored. Only the pie, radar, and parallel coordinates modules take a title default, as `title.text` — see `references/defaults-and-hiding.md`.
-- **An unknown `defaults` key never errors.** `get_default()` falls back. If a default "doesn't work", suspect the key name first.
-- **There is no `manual.colors` argument.** A fixed colour list would hard-override the colour picker, so the colours could not be edited. Seed a palette with a *named* vector under the module's colour key instead (`defaults = list(color.panel = c(setosa = "red"))`); see `references/defaults-and-hiding.md`.
-
-## Verifying your work
-
-`shiny::testServer()` cannot drive a plotly output: the mock session never renders
-`renderUI()`-built inputs (the colour picker) and never registers plotly events, so the
-plot reactive dead-ends in a silent `req()`. That is a limit of the harness, not your
-app — the package's own tests assert on internal reactives for the same reason.
-
-So: use `testServer()` for data and input wiring, and check the rest by building the UI
-and inspecting the markup. Booting a real browser is rarely worth it for an app whose
-plot comes from a base module that already has its own tests.
-
-## Rules
-
-1. `data` reaches `*Server()` as a `reactive()`. Passing a bare data frame is an error.
-2. `InputsUI` needs a real data frame at call time. If the dataset is chosen at runtime, build the controls inside `renderUI()`.
-3. One `id` per module instance; reuse the same `id` across the trio. Two instances need two ids.
-4. Verify any signature you are unsure of against `?<function>` rather than guessing — 151 functions are exported and the naming is not always predictable.
-5. If a feature the user asked for is not exposed by a module, say so explicitly instead of inventing an argument.
+If a module does not offer something the user asked for, say so. Do not invent an argument.
