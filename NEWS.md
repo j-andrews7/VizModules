@@ -2,6 +2,8 @@
 
 Don't tread on my margins, bro (now with 30% fewer overlaps). Axis titles and legends should no longer float all over the place when the plot is resized. Generally better spacing and less manual repositioning of text elements needed.
 
+Also includes a big swath of fixes for esoteric edge cases and silent bugs courtesy of deep AI testing and inspection.
+
 ## Improved/New Functionality
 
 ### Tests
