@@ -569,7 +569,8 @@ See the `plotthis_BoxPlotServer`, `dittoViz_yPlotServer`, or `dittoViz_freqPlotS
 
 ## Gallery App and Figure Builder
 
-- [ ] Register the module in `.module_showcase()` (`R/module_showcase.R`). That one entry gives it a tab in the gallery (`moduleGalleryApp()`), a place in the Figure Builder, and the example its `*App()` opens on. It holds the module's three functions, a `label` and a shorter `tab_label`, the `.example_datasets()` entry it is shown on, and the `defaults` it opens with.
+- [ ] Register the module in `.module_showcase()` (`R/module_showcase.R`). That one entry gives it a tab in the gallery (`moduleGalleryApp()`), a place in the Figure Builder, and the example its `*App()` opens on. It holds the module's three functions, a `label` and a shorter `tab_label`, the `module` stem its functions share, the gallery `group` and one-sentence `description` its Overview card shows, the `.example_datasets()` entry it is shown on, and the `defaults` it opens with.
+- [ ] Draw its mini-plot for the gallery's Overview: a `<symbol id="vizmodules-glyph-<id>">` in `inst/src/moduleGalleryGlyphs.svg`, in the same colors and 120 x 64 canvas as the others.
 - [ ] Make those `defaults` show the module off: switch on its distinctive features (statistics, highlights, fit lines, annotations, splits), not just the column mapping. If no bundled dataset gives a feature anything to show, extend one in `data-raw/generate_example_data.R` rather than leaving the feature off.
 - [ ] `tests/testthat/test-showcase.R` checks every entry's defaults name real columns and are accepted by the controls they seed; add an assertion there for any data effect your demo depends on (e.g. that a showcased comparison is significant).
 - [ ] Verify namespacing: each module instance should have a unique `id` and independent state.

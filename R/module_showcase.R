@@ -73,6 +73,10 @@
 #' \itemize{
 #'   \item `label` - The module's name in the Figure Builder's picker.
 #'   \item `tab_label` - The shorter name on its module gallery tab.
+#'   \item `module` - The stem its functions share (`plotthis_BoxPlot`), which
+#'     names its reference page.
+#'   \item `group` - The `.gallery_groups` menu it sits under in the gallery.
+#'   \item `description` - One sentence for its gallery card and tab.
 #'   \item `dataset` - The [.example_datasets()] entry its `defaults` are written for.
 #'   \item `inputs_ui`, `output_ui`, `server_fn` - The module's three functions.
 #'   \item `defaults` - The input defaults it opens on.
@@ -93,6 +97,8 @@
     registry <- list(
         area = list(
             label = "Area Plot", tab_label = "Area", dataset = "example_population",
+            module = "plotthis_AreaPlot", group = "Composition",
+            description = "Stacked areas over an ordered axis, as totals or shares.",
             inputs_ui = plotthis_AreaPlotInputsUI,
             output_ui = plotthis_AreaPlotOutputUI,
             server_fn = plotthis_AreaPlotServer,
@@ -105,6 +111,8 @@
         ),
         bar = list(
             label = "Bar Plot", tab_label = "Bar", dataset = "example_bar",
+            module = "plotthis_BarPlot", group = "Comparisons",
+            description = "One value per category, with stacked or side-by-side groups.",
             inputs_ui = plotthis_BarPlotInputsUI,
             output_ui = plotthis_BarPlotOutputUI,
             server_fn = plotthis_BarPlotServer,
@@ -112,6 +120,8 @@
         ),
         box = list(
             label = "Box Plot", tab_label = "Box", dataset = "example_demographics",
+            module = "plotthis_BoxPlot", group = "Distributions",
+            description = "Boxes per group, with optional points, highlights, and significance brackets.",
             inputs_ui = plotthis_BoxPlotInputsUI,
             output_ui = plotthis_BoxPlotOutputUI,
             server_fn = plotthis_BoxPlotServer,
@@ -127,6 +137,8 @@
         ),
         density = list(
             label = "Density Plot", tab_label = "Density", dataset = "example_demographics",
+            module = "plotthis_DensityPlot", group = "Distributions",
+            description = "Smoothed distributions by group, with an optional rug and reference lines.",
             inputs_ui = plotthis_DensityPlotInputsUI,
             output_ui = plotthis_DensityPlotOutputUI,
             server_fn = plotthis_DensityPlotServer,
@@ -139,6 +151,8 @@
         ),
         dotplot = list(
             label = "Dot Plot", tab_label = "Dot", dataset = "example_markers",
+            module = "plotthis_DotPlot", group = "Comparisons",
+            description = "Two categories as a grid of dots, with values as size and color.",
             inputs_ui = plotthis_DotPlotInputsUI,
             output_ui = plotthis_DotPlotOutputUI,
             server_fn = plotthis_DotPlotServer,
@@ -154,6 +168,8 @@
         ),
         dumbbell = list(
             label = "Dumbbell Plot", tab_label = "Dumbbell", dataset = "example_school_earnings",
+            module = "dumbbellPlot", group = "Comparisons",
+            description = "Two or more values per category, joined by a line to show the gap.",
             inputs_ui = dumbbellPlotInputsUI,
             output_ui = dumbbellPlotOutputUI,
             server_fn = dumbbellPlotServer,
@@ -166,6 +182,8 @@
         ),
         freq = list(
             label = "Frequency Plot", tab_label = "Frequency", dataset = "example_composition",
+            module = "dittoViz_freqPlot", group = "Composition",
+            description = "How often each category occurs per sample, compared between groups.",
             inputs_ui = dittoViz_freqPlotInputsUI,
             output_ui = dittoViz_freqPlotOutputUI,
             server_fn = dittoViz_freqPlotServer,
@@ -180,6 +198,8 @@
         ),
         histogram = list(
             label = "Histogram", tab_label = "Histogram", dataset = "example_demographics",
+            module = "plotthis_Histogram", group = "Distributions",
+            description = "Binned counts by group, with an optional trend line.",
             inputs_ui = plotthis_HistogramInputsUI,
             output_ui = plotthis_HistogramOutputUI,
             server_fn = plotthis_HistogramServer,
@@ -190,6 +210,8 @@
         ),
         line = list(
             label = "Line Plot", tab_label = "Line", dataset = "example_sales",
+            module = "linePlot", group = "Relationships",
+            description = "Trends by group, with error bars or shaded intervals.",
             inputs_ui = linePlotInputsUI,
             output_ui = linePlotOutputUI,
             server_fn = linePlotServer,
@@ -203,6 +225,8 @@
         ),
         parallel = list(
             label = "Parallel Coordinates", tab_label = "Parallel Coordinates", dataset = "example_sales",
+            module = "parallelCoordinatesPlot", group = "Relationships",
+            description = "Many variables on parallel axes, with one line per row.",
             inputs_ui = parallelCoordinatesPlotInputsUI,
             output_ui = parallelCoordinatesPlotOutputUI,
             server_fn = parallelCoordinatesPlotServer,
@@ -213,6 +237,8 @@
         ),
         pie = list(
             label = "Pie Plot", tab_label = "Pie", dataset = "sales_by_region",
+            module = "piePlot", group = "Composition",
+            description = "Parts of a whole, as a pie or donut.",
             inputs_ui = piePlotInputsUI,
             output_ui = piePlotOutputUI,
             server_fn = piePlotServer,
@@ -223,6 +249,8 @@
         ),
         radar = list(
             label = "Radar Plot", tab_label = "Radar", dataset = "example_skills",
+            module = "radarPlot", group = "Comparisons",
+            description = "Profiles over several categories on a circular axis.",
             inputs_ui = radarPlotInputsUI,
             output_ui = radarPlotOutputUI,
             server_fn = radarPlotServer,
@@ -234,6 +262,8 @@
         ),
         scatter = list(
             label = "Scatter Plot", tab_label = "Scatter", dataset = "example_sales",
+            module = "dittoViz_scatterPlot", group = "Relationships",
+            description = "Two numeric variables, with fit lines, marginal plots, and labeled points.",
             inputs_ui = dittoViz_scatterPlotInputsUI,
             output_ui = dittoViz_scatterPlotOutputUI,
             server_fn = dittoViz_scatterPlotServer,
@@ -249,6 +279,8 @@
         ),
         splitbar = list(
             label = "Split Bar Plot", tab_label = "Split Bar", dataset = "example_bar",
+            module = "plotthis_SplitBarPlot", group = "Comparisons",
+            description = "Positive and negative values on either side of zero.",
             inputs_ui = plotthis_SplitBarPlotInputsUI,
             output_ui = plotthis_SplitBarPlotOutputUI,
             server_fn = plotthis_SplitBarPlotServer,
@@ -259,6 +291,8 @@
         ),
         yplot = list(
             label = "yPlot", tab_label = "yPlot", dataset = "example_demographics",
+            module = "dittoViz_yPlot", group = "Distributions",
+            description = "Violin, box, and jitter layers in any combination, with statistics.",
             inputs_ui = dittoViz_yPlotInputsUI,
             output_ui = dittoViz_yPlotOutputUI,
             server_fn = dittoViz_yPlotServer,
@@ -276,6 +310,8 @@
     if (.heatmap_available()) {
         registry$heatmap <- list(
             label = "Heatmap", tab_label = "Heatmap", dataset = "example_heatmap",
+            module = "ComplexHeatmap_Heatmap", group = "Relationships",
+            description = "A clustered matrix with annotations and splits. Select cells to zoom in.",
             primary.table = "matrix",
             inputs_ui = ComplexHeatmap_HeatmapInputsUI,
             output_ui = ComplexHeatmap_HeatmapOutputUI,

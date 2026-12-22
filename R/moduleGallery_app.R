@@ -1,18 +1,23 @@
 #' Launch the VizModules module gallery
 #'
-#' Builds the **VizModules Gallery**: one tab per plot module, each opening on a
-#' bundled example dataset with the module's main features already switched on
-#' (significance brackets, highlighted and labelled points, fit lines, reference
-#' lines, annotation tracks and splits, and so on), plus a **Figure Builder** tab
-#' for composing several modules into one multi-panel figure and exporting it as
-#' an editable SVG.
+#' Builds the **VizModules Gallery**: every plot module on its own tab, each
+#' opening on a bundled example dataset with the module's main features already
+#' switched on (significance brackets, highlighted and labelled points, fit
+#' lines, reference lines, annotation tracks and splits, and so on), plus a
+#' **Figure Builder** tab for composing several modules into one multi-panel
+#' figure and exporting it as an editable SVG.
 #'
-#' Every tab carries the module's full set of controls and a filterable data
-#' table beneath the plot, so the gallery doubles as a tour of what each module
-#' can do. The example settings each tab opens on are the same ones the
-#' module's own `*App()` function (e.g. [plotthis_BoxPlotApp()]) and the Figure
-#' Builder start from, so any of them can be reproduced by passing the same
-#' `defaults` to the module in your own app.
+#' The **Overview** lists every module as a card that opens its tab, and the
+#' tabs sit in navbar menus under the same headings: Distributions,
+#' Comparisons, Relationships, and Composition. Every tab carries the module's
+#' full set of controls, a link to its reference page, and a filterable data
+#' table beneath the plot. A module starts the first time its tab is opened, so
+#' the gallery launches quickly.
+#'
+#' The example settings each tab opens on are the same ones the module's own
+#' `*App()` function (e.g. [plotthis_BoxPlotApp()]) and the Figure Builder start
+#' from, so any of them can be reproduced by passing the same `defaults` to the
+#' module in your own app.
 #'
 #' The **Heatmap** tab needs the Bioconductor packages \pkg{ComplexHeatmap},
 #' \pkg{InteractiveComplexHeatmap} and \pkg{circlize}, and is left out when
@@ -38,33 +43,45 @@
 #' @seealso [figureBuilderApp()], [createModuleApp()]
 #' @examples
 #' library(VizModules)
-#' app <- moduleGalleryApp()
-#' if (interactive()) runApp(app)
+#' # Interactive only, as building the Heatmap tab loads its Bioconductor packages.
+#' if (interactive()) {
+#'     runApp(moduleGalleryApp())
 #'
-#' # The UI and server separately, e.g. for a deployment app.R:
-#' parts <- moduleGalleryApp(return_components = TRUE)
-#' if (interactive()) shinyApp(parts$ui, parts$server)
+#'     # The UI and server separately, e.g. for a deployment app.R:
+#'     parts <- moduleGalleryApp(return_components = TRUE)
+#'     shinyApp(parts$ui, parts$server)
+#' }
 moduleGalleryApp <- function(title = "VizModules Gallery", return_components = FALSE) {
     showcase <- .module_showcase()
     datasets <- .example_datasets()
     info <- .gallery_package_info()
 
-    module_tabs <- lapply(names(showcase), function(id) .gallery_module_tab(id, showcase[[id]]))
+    menus <- lapply(.gallery_groups, function(group) {
+        entries <- Filter(function(mod) mod$group == group, showcase)
+        do.call(navbarMenu, c(
+            list(group),
+            unname(Map(function(id, mod) .gallery_module_tab(id, mod, info), names(entries), entries))
+        ))
+    })
 
-    ui <- do.call(navbarPage, c(
+    # navbarPage() returns a tag list, so the class the stylesheet is anchored
+    # on goes on a wrapper.
+    ui <- tags$div(class = "vizmodules-gallery", do.call(navbarPage, c(
         list(
             title = title,
             id = "active_tab",
             position = "static-top",
+            collapsible = TRUE,
+            windowTitle = title,
             header = .gallery_header(info)
         ),
-        list(.gallery_about_tab(info)),
-        module_tabs,
+        list(.gallery_overview_tab(showcase, info)),
+        menus,
         list(tabPanel("Figure Builder", value = "figure_builder", figureBuilderUI("figure_builder")))
-    ))
+    )))
 
     server <- function(input, output, session) {
-        lapply(names(showcase), function(id) {
+        start_module <- function(id) {
             mod <- showcase[[id]]
             entry <- datasets[[mod$dataset]]
 
@@ -90,9 +107,22 @@ moduleGalleryApp <- function(title = "VizModules Gallery", return_components = F
 
             # The same defaults the inputs were built with, so Reset returns to them.
             mod$server_fn(id, data = server_data, defaults = mod$defaults)
-        })
+        }
 
-        figureBuilderServer("figure_builder")
+        # Each module starts the first time its tab is opened.
+        started <- character(0)
+        observeEvent(input$active_tab, {
+            id <- input$active_tab
+            if (id %in% started) {
+                return()
+            }
+            started <<- c(started, id)
+            if (id %in% names(showcase)) {
+                start_module(id)
+            } else if (identical(id, "figure_builder")) {
+                figureBuilderServer("figure_builder")
+            }
+        })
     }
 
     if (isTRUE(return_components)) {
@@ -103,17 +133,21 @@ moduleGalleryApp <- function(title = "VizModules Gallery", return_components = F
 }
 
 
+# The gallery's navbar menus and Overview headings, in order.
+.gallery_groups <- c("Distributions", "Comparisons", "Relationships", "Composition")
+
 #' One module's gallery tab: its controls beside the plot and data table
 #'
 #' @param id The module id, used as the module's namespace.
 #' @param mod The module's [.module_showcase()] entry.
+#' @param info The list from [.gallery_package_info()].
 #'
 #' @return A [shiny::tabPanel()].
 #'
 #' @author Jared Andrews
 #' @rdname INTERNAL_gallery_module_tab
 #' @keywords internal
-.gallery_module_tab <- function(id, mod) {
+.gallery_module_tab <- function(id, mod, info) {
     tabPanel(
         mod$tab_label,
         value = id,
@@ -124,12 +158,17 @@ moduleGalleryApp <- function(title = "VizModules Gallery", return_components = F
             ),
             mainPanel(
                 width = 8,
+                tags$div(
+                    class = "vizmodules-gallery-tab-header",
+                    tags$span(mod$description),
+                    .gallery_docs_link(mod, info)
+                ),
+                # Not a uiOutput(): the heatmap widget's scripts only work on
+                # elements that are in the page when it loads.
                 mod$output_ui(id),
                 hr(),
                 h4("Data Table"),
-                p("Filtering the data table will update the plot.",
-                    style = "color: grey; font-size: 12px;"
-                ),
+                p(class = "vizmodules-gallery-note", "Filtering the data table will update the plot."),
                 dataFilterUI(paste0(id, "_filter"))
             )
         )
@@ -137,10 +176,30 @@ moduleGalleryApp <- function(title = "VizModules Gallery", return_components = F
 }
 
 
-#' Package details shown on the gallery's About tab and navbar
+#' A link to a module's reference page, which lists its controls
 #'
-#' @return A list with `title`, `description`, `authors`, `version`,
-#'   `repo_url`, `docs_url` and `cran_url`.
+#' @inheritParams .gallery_module_tab
+#'
+#' @return An `<a>` tag.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_gallery_docs_link
+#' @keywords internal
+.gallery_docs_link <- function(mod, info) {
+    tags$a(
+        class = "vizmodules-gallery-docs",
+        href = paste0(info$docs_url, "reference/", mod$module, "InputsUI.html"),
+        target = "_blank", rel = "noopener noreferrer",
+        `aria-label` = paste(mod$label, "documentation"),
+        "Docs"
+    )
+}
+
+
+#' Package details shown on the gallery's Overview tab and navbar
+#'
+#' @return A list with `authors`, `version`, `repo_url`, `docs_url` (ending in
+#'   `/`), and `cran_url`.
 #'
 #' @author Jared Andrews
 #' @rdname INTERNAL_gallery_package_info
@@ -173,133 +232,137 @@ moduleGalleryApp <- function(title = "VizModules Gallery", return_components = F
     repo_url <- urls[grepl("github\\.com", urls)][1]
 
     list(
-        title = field("Title"),
-        description = field("Description"),
         authors = gsub("[[:space:]]+", " ", trimws(authors)),
         version = .pkg_version("VizModules"),
-        docs_url = if (is.na(docs_url)) "https://j-andrews7.github.io/VizModules/" else docs_url,
+        docs_url = if (is.na(docs_url)) "https://j-andrews7.github.io/VizModules/" else sub("/*$", "/", docs_url),
         repo_url = if (is.na(repo_url)) "https://github.com/j-andrews7/VizModules" else repo_url,
         cran_url = "https://cran.r-project.org/package=VizModules"
     )
 }
 
 
-#' The gallery's About tab
+#' The gallery's Overview tab
 #'
+#' Every module as a card under its menu's heading, then the Figure Builder.
+#' Each card shows a mini-plot from `inst/src/moduleGalleryGlyphs.svg`, whose
+#' symbols are named after the [.module_showcase()] ids, and opens its tab.
+#'
+#' @param showcase The [.module_showcase()] registry.
 #' @param info The list from [.gallery_package_info()].
 #'
 #' @return A [shiny::tabPanel()].
 #'
 #' @author Jared Andrews
-#' @rdname INTERNAL_gallery_about_tab
+#' @rdname INTERNAL_gallery_overview_tab
 #' @keywords internal
-.gallery_about_tab <- function(info) {
-    link <- function(url) tags$a(href = url, target = "_blank", rel = "noopener noreferrer", url)
+.gallery_overview_tab <- function(showcase, info) {
+    link <- function(url, label) tags$a(href = url, target = "_blank", rel = "noopener noreferrer", label)
+
+    card <- function(id, label, description, docs = NULL) {
+        tags$div(
+            class = "vizmodules-gallery-card",
+            HTML(sprintf(
+                '<svg class="vizmodules-gallery-glyph" aria-hidden="true"><use href="#vizmodules-glyph-%s"/></svg>', id
+            )),
+            tags$h3(tags$button(
+                type = "button", class = "vizmodules-gallery-open", `data-gallery-tab` = id, label
+            )),
+            tags$p(description),
+            docs
+        )
+    }
+
+    groups <- lapply(.gallery_groups, function(group) {
+        entries <- Filter(function(mod) mod$group == group, showcase)
+        tagList(
+            tags$h2(group),
+            tags$div(
+                class = "vizmodules-gallery-cards",
+                unname(Map(function(id, mod) {
+                    card(id, mod$label, mod$description, .gallery_docs_link(mod, info))
+                }, names(entries), entries))
+            )
+        )
+    })
+
+    glyphs <- system.file("src", "moduleGalleryGlyphs.svg", package = "VizModules")
 
     tabPanel(
-        "About",
-        value = "about",
-        fluidPage(
-            fluidRow(
-                column(
-                    width = 9,
-                    h2("About VizModules"),
-                    p(info$title),
-                    p(info$description),
-                    tags$p(tags$strong("Authors: "), info$authors),
-                    p(
-                        "This gallery showcases VizModules' interactive Shiny modules on",
-                        "bundled example datasets. Each tab opens with the module's main",
-                        "features switched on, and every control can be changed from its",
-                        "sidebar. The", tags$strong("Figure Builder"), "tab lets you compose",
-                        "multiple modules into a free-form, multi-panel figure and export it",
-                        "as a single editable SVG."
-                    ),
-                    tags$p(tags$strong("Repository: "), link(info$repo_url)),
-                    tags$p(tags$strong("Documentation: "), link(info$docs_url)),
-                    tags$p(tags$strong("CRAN package page: "), link(info$cran_url))
+        "Overview",
+        value = "overview",
+        HTML(readLines(glyphs, encoding = "UTF-8")),
+        tags$div(
+            class = "vizmodules-gallery-overview",
+            tags$h1("VizModules"),
+            tags$p(
+                class = "vizmodules-gallery-lede",
+                "Interactive plot modules for Shiny apps. Each one opens here on example data with its",
+                "main features switched on, and every control can be changed from its sidebar."
+            ),
+            tags$div(
+                class = "vizmodules-gallery-links",
+                link(info$docs_url, "Documentation"),
+                link(info$repo_url, "GitHub"),
+                link(info$cran_url, "CRAN")
+            ),
+            groups,
+            if (is.null(showcase$heatmap)) {
+                tags$p(
+                    class = "vizmodules-gallery-note", style = "margin-top: 16px;",
+                    "To add the Heatmap module, install ComplexHeatmap, InteractiveComplexHeatmap, and",
+                    "circlize with", tags$code("BiocManager::install()"), "and restart the gallery."
                 )
+            },
+            tags$h2("Multi-panel figures"),
+            tags$div(
+                class = "vizmodules-gallery-cards",
+                card(
+                    "figure_builder", "Figure Builder",
+                    "Arrange several modules on one page and export it as an editable SVG."
+                )
+            ),
+            tags$p(
+                class = "vizmodules-gallery-note vizmodules-gallery-footer",
+                paste0("VizModules ", info$version, " by ", info$authors)
             )
         )
     )
 }
 
 
-#' The gallery's navbar header: styling, and the repo/docs/version links
+#' The gallery's header: its stylesheet and script, and the navbar's links
 #'
 #' @param info The list from [.gallery_package_info()].
 #'
 #' @return A [shiny::tagList()].
 #'
+#' @importFrom htmltools htmlDependency
+#'
 #' @author Jared Andrews
 #' @rdname INTERNAL_gallery_header
 #' @keywords internal
 .gallery_header <- function(info) {
-    external <- function(url, ...) {
-        tags$a(class = "repo-link", href = url, target = "_blank", rel = "noopener noreferrer", ...)
-    }
+    external <- function(url, ...) tags$a(href = url, target = "_blank", rel = "noopener noreferrer", ...)
 
     tagList(
         shinyjs::useShinyjs(),
-        tags$head(
-            tags$style(HTML(paste(
-                ".navbar { margin-bottom: 0; }",
-                # Keep all tabs on a single row by tightening link padding.
-                ".navbar-nav > li > a {",
-                "  padding-left: 9px;",
-                "  padding-right: 9px;",
-                "  font-size: 13px;",
-                "}",
-                ".navbar .navbar-collapse { flex-wrap: nowrap; }",
-                ".navbar-nav { white-space: nowrap; }",
-                ".navbar .navbar-right .navbar-version-label {",
-                "  color: #9d9d9d;",
-                "  display: block;",
-                "  padding: 15px 9px;",
-                "}",
-                ".navbar .navbar-right a.repo-link {",
-                "  display: flex;",
-                "  align-items: center;",
-                "  gap: 5px;",
-                "  padding-left: 9px;",
-                "  padding-right: 9px;",
-                "}",
-                sep = "\n"
-            ))),
-            # navbarPage() has no slot for right-aligned items, so they are
-            # rendered hidden below and moved into the navbar once it exists.
-            tags$script(HTML(paste(
-                "(function() {",
-                "  function addNavbarItems() {",
-                "    var navContainer = document.querySelector('.navbar .navbar-collapse') ||",
-                "      document.querySelector('.navbar .container-fluid') ||",
-                "      document.querySelector('.navbar .container');",
-                "    var extras = document.getElementById('navbar-right-items');",
-                "    if (!navContainer || !extras || navContainer.querySelector('.navbar-right')) {",
-                "      return;",
-                "    }",
-                "    var extraNav = extras.querySelector('ul.navbar-right');",
-                "    if (extraNav) {",
-                "      navContainer.appendChild(extraNav.cloneNode(true));",
-                "    }",
-                "  }",
-                "  if (document.readyState === 'loading') {",
-                "    document.addEventListener('DOMContentLoaded', addNavbarItems);",
-                "  } else {",
-                "    addNavbarItems();",
-                "  }",
-                "})();",
-                sep = "\n"
-            )))
+        htmlDependency(
+            name = "vizmodules-gallery",
+            version = .pkg_version("VizModules"),
+            src = "src",
+            package = "VizModules",
+            script = "moduleGallery.js",
+            stylesheet = "moduleGallery.css",
+            all_files = FALSE
         ),
+        # Moved into the navbar by moduleGallery.js.
         tags$div(
-            id = "navbar-right-items",
-            style = "display: none;",
+            class = "vizmodules-gallery-extras",
             tags$ul(
                 class = "nav navbar-nav navbar-right",
                 tags$li(external(info$repo_url, icon("github"), "Repo")),
                 tags$li(external(info$docs_url, "Docs")),
-                tags$li(tags$span(class = "navbar-version-label", paste0("v", info$version)))
+                tags$li(tags$span(class = "vizmodules-gallery-version", paste0("v", info$version)))
             )
         )
     )

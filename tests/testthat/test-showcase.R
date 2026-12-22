@@ -63,8 +63,8 @@ test_that("the Figure Builder registry is the showcase registry", {
     for (id in names(registry)) {
         expect_identical(registry[[id]]$defaults, showcase[[id]]$defaults, info = id)
         expect_identical(registry[[id]]$dataset, showcase[[id]]$dataset, info = id)
-        expect_null(registry[[id]]$tab_label)
-        expect_null(registry[[id]]$static_output_ui)
+        gallery_only <- c("tab_label", "module", "group", "description", "static_output_ui")
+        expect_false(any(gallery_only %in% names(registry[[id]])), info = id)
     }
 })
 
@@ -108,9 +108,51 @@ test_that("moduleGalleryApp builds one tab per module plus the Figure Builder", 
 
     html <- as.character(parts$ui)
     expect_true(grepl("figure_builder-pb_canvas", html))
-    for (id in c(names(.module_showcase()), "about", "figure_builder")) {
+    for (id in c(names(.module_showcase()), "overview", "figure_builder")) {
         expect_true(grepl(sprintf('data-value="%s"', id), html, fixed = TRUE), info = id)
     }
+})
+
+test_that("the Overview has a card, a mini-plot, and a reference page for every module", {
+    showcase <- .module_showcase()
+    html <- as.character(moduleGalleryApp(return_components = TRUE)$ui)
+
+    for (id in c(names(showcase), "figure_builder")) {
+        expect_true(grepl(sprintf('data-gallery-tab="%s"', id), html, fixed = TRUE), info = id)
+        expect_true(grepl(sprintf('<symbol id="vizmodules-glyph-%s"', id), html, fixed = TRUE), info = id)
+    }
+    for (id in names(showcase)) {
+        entry <- showcase[[id]]
+        expect_true(entry$group %in% .gallery_groups, info = id)
+        expect_true(nzchar(entry$description), info = id)
+        # The Docs links are built from this name.
+        expect_identical(getExportedValue("VizModules", paste0(entry$module, "InputsUI")), entry$inputs_ui, info = id)
+    }
+})
+
+test_that("a gallery module starts once, the first time its tab is opened", {
+    launched <- character(0)
+    stub <- function(id) {
+        entry <- .module_showcase()[[id]]
+        entry$server_fn <- function(id, ...) launched <<- c(launched, id)
+        entry
+    }
+    stubs <- list(bar = stub("bar"), pie = stub("pie"))
+    local_mocked_bindings(
+        .module_showcase = function() stubs,
+        figureBuilderServer = function(id, ...) launched <<- c(launched, id)
+    )
+
+    shiny::testServer(moduleGalleryApp(return_components = TRUE)$server, {
+        session$setInputs(active_tab = "overview")
+        expect_identical(launched, character(0))
+        session$setInputs(active_tab = "pie")
+        session$setInputs(active_tab = "overview")
+        session$setInputs(active_tab = "pie")
+        expect_identical(launched, "pie")
+        session$setInputs(active_tab = "figure_builder")
+        expect_identical(launched, c("pie", "figure_builder"))
+    })
 })
 
 # --- The data behind the showcased features -----------------------------------

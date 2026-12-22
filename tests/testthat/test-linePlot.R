@@ -660,6 +660,14 @@ test_that("the linePlot module draws the error bar type and CI method chosen (#3
     )
 })
 
+test_that("the linePlot module's output renders with numeric columns", {
+    shiny::testServer(linePlotServer, args = list(id = "lp", data = shiny::reactive(example_sales)), {
+        do.call(session$setInputs, .line_inputs())
+        # The output checks the column types before it draws, separately from generate_linePlot().
+        expect_no_error(suppressWarnings(output$linePlot))
+    })
+})
+
 test_that("linePlot Group By leaves out categoricals with too many levels", {
     df <- .wide_id_df()
     group <- .select_choices(as.character(linePlotInputsUI("line", df)), "line-group.by")

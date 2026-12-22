@@ -14,6 +14,11 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * Legend entries sit closer together, so a long legend fits beside the plot with less or no scrolling. plotly put a 10 pixel gap between each entry of a ggplotly legend for no real reason that I can tell. In a legend with sections, such as a scatter plot's colour and shape sections, the gap removed is the one between sections.
 * The Axes tab sets the tick label size and color of each axis separately (**X Tick Label Size**, **Y Tick Label Size**, **X Tick Label Color**, **Y Tick Label Color**). 
 
+### Module gallery and Figure Builder
+
+* The gallery opens on an **Overview** in place of the About tab, with a card for each module that shows a small drawing of the plot, says what it is for, and opens its tab. Module tabs are grouped into menus under the same headings, and each links to its reference page.
+* The gallery opens faster, as each module now starts the first time its tab is opened.
+
 ### `DotPlot` and `scatterPlot`
 
 * The size legend now keeps its spacing at any plot size. Its title, markers, and labels sit a fixed number of pixels apart, with the labels in one column, where before the gaps between entries grew and shrank with the plot's height which annoyed the hell outta me. Dragging any part of it moves the whole legend with the pointer. It now lines up with the color legend (**Size Legend X Position** 1.02), and the right margin will auto-adjust to hold it.
@@ -63,6 +68,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ### Module gallery and Figure Builder
 
+* The Figure Builder's canvas is a white page with light gridlines, as intended, where it used to be plain grey.
 * The Figure Builder accepts uploaded files with blank or repeated column headers, naming them as `read.csv()` would (#409).
 * A `module_registry` entry can use wrapper-module functions that take no `defaults` or `resizable` argument, or name their data argument differently, and can leave out `dataset`. The signatures are now documented (#412).
 * Panel labels depend only on where the cards are, not on the order they were added (#416).

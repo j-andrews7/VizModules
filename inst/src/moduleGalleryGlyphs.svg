@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <!-- One mini-plot per .module_showcase() entry, plus the Figure Builder, drawn on a 120 x 64 canvas.
+       Inlined once on the gallery's Overview and referenced by each card with <use>. -->
+  <symbol id="vizmodules-glyph-box" viewBox="0 0 120 64">
+    <path d="M24 34V58M60 20V50M96 6V38" stroke="#5B6770" stroke-width="1.5"/>
+    <rect x="13" y="40" width="22" height="12" fill="#9CCBE8"/>
+    <rect x="49" y="27" width="22" height="15" fill="#0072B2"/>
+    <rect x="85" y="13" width="22" height="16" fill="#D55E00"/>
+    <path d="M13 46H35M49 34H71M85 20H107" stroke="#fff" stroke-width="2"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-yplot" viewBox="0 0 120 64">
+    <path d="M36 6C38 18 54 24 54 36S40 52 36 60C32 52 18 48 18 36S34 18 36 6Z" fill="#9CCBE8"/>
+    <path d="M84 4C86 12 100 14 100 25S90 44 84 54C78 44 68 36 68 25S82 12 84 4Z" fill="#F0B48A"/>
+    <g fill="#0072B2"><circle cx="35" cy="20" r="2"/><circle cx="29" cy="31" r="2"/><circle cx="42" cy="33" r="2"/><circle cx="35" cy="38" r="2"/><circle cx="26" cy="41" r="2"/><circle cx="44" cy="43" r="2"/><circle cx="36" cy="49" r="2"/></g>
+    <g fill="#D55E00"><circle cx="85" cy="13" r="2"/><circle cx="77" cy="22" r="2"/><circle cx="91" cy="23" r="2"/><circle cx="84" cy="28" r="2"/><circle cx="76" cy="31" r="2"/><circle cx="90" cy="34" r="2"/><circle cx="84" cy="42" r="2"/></g>
+  </symbol>
+  <symbol id="vizmodules-glyph-density" viewBox="0 0 120 64">
+    <path d="M4 58C26 58 28 12 46 12S66 58 92 58Z" fill="#0072B2" fill-opacity=".7"/>
+    <path d="M34 58C58 58 62 24 80 24S98 58 116 58Z" fill="#D55E00" fill-opacity=".65"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-histogram" viewBox="0 0 120 64">
+    <path d="M10 50h13v8H10zM24 38h13v20H24zM38 22h13v36H38zM52 12h13v46H52zM66 20h13v38H66zM80 36h13v22H80zM94 48h13v10H94z" fill="#9CCBE8"/>
+    <path d="M6 54C32 48 40 9 58 9S86 46 112 54" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-bar" viewBox="0 0 120 64">
+    <path d="M12 36h18v22H12zM38 24h18v34H38zM64 40h18v18H64zM90 18h18v40H90z" fill="#0072B2"/>
+    <path d="M12 24h18v11H12zM38 12h18v11H38zM64 30h18v9H64zM90 6h18v11H90z" fill="#9CCBE8"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-splitbar" viewBox="0 0 120 64">
+    <path d="M61 8h42v9H61zM61 20h28v9H61zM61 32h14v9H61z" fill="#0072B2"/>
+    <path d="M42 32h17v9H42zM28 44h31v9H28zM50 20h9v9H50z" fill="#D55E00"/>
+    <path d="M60 4V58" stroke="#5B6770" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-dumbbell" viewBox="0 0 120 64">
+    <path d="M24 12H72M44 25H100M34 38H62M56 51H108" stroke="#B8C2CC" stroke-width="3"/>
+    <g fill="#9CCBE8"><circle cx="24" cy="12" r="5"/><circle cx="44" cy="25" r="5"/><circle cx="34" cy="38" r="5"/><circle cx="56" cy="51" r="5"/></g>
+    <g fill="#0072B2"><circle cx="72" cy="12" r="5"/><circle cx="100" cy="25" r="5"/><circle cx="62" cy="38" r="5"/><circle cx="108" cy="51" r="5"/></g>
+  </symbol>
+  <symbol id="vizmodules-glyph-dotplot" viewBox="0 0 120 64">
+    <g fill="#0072B2"><circle cx="20" cy="12" r="7"/><circle cx="46" cy="25" r="7"/><circle cx="73" cy="39" r="6.5"/><circle cx="100" cy="52" r="7"/></g>
+    <g fill="#9CCBE8"><circle cx="46" cy="12" r="4"/><circle cx="73" cy="12" r="2"/><circle cx="100" cy="12" r="2.5"/><circle cx="20" cy="25" r="3"/><circle cx="73" cy="25" r="4.5"/><circle cx="100" cy="25" r="2"/><circle cx="20" cy="39" r="2"/><circle cx="46" cy="39" r="3"/><circle cx="100" cy="39" r="4"/><circle cx="20" cy="52" r="2.5"/><circle cx="46" cy="52" r="2"/><circle cx="73" cy="52" r="4"/></g>
+  </symbol>
+  <symbol id="vizmodules-glyph-radar" viewBox="0 0 120 64">
+    <path d="M60 3L85 17.5V46.5L60 61L35 46.5V17.5ZM60 17L73 24.5V39.5L60 47L47 39.5V24.5ZM60 3V61M35 17.5L85 46.5M85 17.5L35 46.5" fill="none" stroke="#B8C2CC"/>
+    <path d="M60 9L79 21L70 38L60 54L42 42.5L50 26Z" fill="#0072B2" fill-opacity=".55" stroke="#0072B2" stroke-width="2"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-scatter" viewBox="0 0 120 64">
+    <path d="M8 54L112 10" stroke="#5B6770" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <g fill="#0072B2"><circle cx="16" cy="46" r="3"/><circle cx="26" cy="51" r="3"/><circle cx="34" cy="38" r="3"/><circle cx="44" cy="43" r="3"/><circle cx="52" cy="30" r="3"/><circle cx="62" cy="35" r="3"/><circle cx="72" cy="22" r="3"/><circle cx="82" cy="28" r="3"/><circle cx="92" cy="14" r="3"/><circle cx="104" cy="17" r="3"/></g>
+    <circle cx="38" cy="13" r="4" fill="#D55E00"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-line" viewBox="0 0 120 64">
+    <path d="M8 44L34 34L60 36L86 18L112 6V20L86 32L60 48L34 46L8 56Z" fill="#9CCBE8" fill-opacity=".6"/>
+    <path d="M8 50L34 40L60 42L86 25L112 13" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+    <path d="M8 14L34 20L60 18L86 40L112 46" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-parallel" viewBox="0 0 120 64">
+    <g fill="none" stroke-width="2"><path d="M12 14L44 40L76 18L108 10M12 24L44 48L76 26L108 20" stroke="#0072B2"/><path d="M12 34L44 14L76 36L108 34M12 42L44 24L76 30L108 42" stroke="#9CCBE8"/><path d="M12 54L44 18L76 52L108 54" stroke="#D55E00"/></g>
+    <path d="M12 5V59M44 5V59M76 5V59M108 5V59" stroke="#5B6770" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-heatmap" viewBox="0 0 120 64">
+    <path d="M15 6h14v12H15zM30 6h14v12H30zM45 19h14v12H45zM15 19h14v12H15zM75 32h14v12H75zM90 32h14v12H90zM75 45h14v12H75zM90 45h14v12H90z" fill="#D55E00"/>
+    <path d="M45 6h14v12H45zM30 19h14v12H30zM60 32h14v12H60zM60 45h14v12H60z" fill="#F0B48A"/>
+    <path d="M60 6h14v12H60zM90 19h14v12H90zM30 32h14v12H30zM15 45h14v12H15zM75 6h14v12H75z" fill="#9CCBE8"/>
+    <path d="M90 6h14v12H90zM60 19h14v12H60zM75 19h14v12H75zM15 32h14v12H15zM45 32h14v12H45zM30 45h14v12H30zM45 45h14v12H45z" fill="#0072B2"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-area" viewBox="0 0 120 64">
+    <path d="M6 58V18C30 10 50 20 70 12S104 8 114 6V58Z" fill="#D55E00"/>
+    <path d="M6 58V30C30 24 50 34 70 26S104 24 114 18V58Z" fill="#9CCBE8"/>
+    <path d="M6 58V48C30 44 50 50 70 42S104 44 114 34V58Z" fill="#0072B2"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-pie" viewBox="0 0 120 64">
+    <g fill="none" stroke-width="13" transform="rotate(-90 60 32)"><circle cx="60" cy="32" r="21" pathLength="100" stroke="#0072B2" stroke-dasharray="44 56"/><circle cx="60" cy="32" r="21" pathLength="100" stroke="#9CCBE8" stroke-dasharray="29 71" stroke-dashoffset="-45"/><circle cx="60" cy="32" r="21" pathLength="100" stroke="#D55E00" stroke-dasharray="24 76" stroke-dashoffset="-75"/></g>
+  </symbol>
+  <symbol id="vizmodules-glyph-freq" viewBox="0 0 120 64">
+    <path d="M8 5H56V59H8ZM64 5H112V59H64Z" fill="none" stroke="#B8C2CC"/>
+    <g fill="#0072B2"><circle cx="19" cy="17" r="2.5"/><circle cx="25" cy="22" r="2.5"/><circle cx="20" cy="28" r="2.5"/><circle cx="75" cy="41" r="2.5"/><circle cx="81" cy="46" r="2.5"/><circle cx="76" cy="51" r="2.5"/></g>
+    <g fill="#D55E00"><circle cx="40" cy="38" r="2.5"/><circle cx="46" cy="43" r="2.5"/><circle cx="41" cy="50" r="2.5"/><circle cx="96" cy="14" r="2.5"/><circle cx="102" cy="20" r="2.5"/><circle cx="97" cy="27" r="2.5"/></g>
+    <path d="M14 22H30M35 43H51M70 46H86M91 20H107" stroke="#5B6770" stroke-width="1.5"/>
+  </symbol>
+  <symbol id="vizmodules-glyph-figure_builder" viewBox="0 0 120 64">
+    <path d="M10 4H60V32H10ZM66 4H110V60H66ZM10 38H60V60H10Z" fill="#fff" stroke="#B8C2CC"/>
+    <path d="M18 20h7v8h-7zM28 12h7v16h-7zM38 16h7v12h-7zM48 9h7v19h-7z" fill="#0072B2"/>
+    <path d="M15 55L28 46L41 50L55 42" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+    <g fill="#9CCBE8"><circle cx="75" cy="50" r="3"/><circle cx="83" cy="40" r="3"/><circle cx="88" cy="45" r="3"/><circle cx="93" cy="28" r="3"/><circle cx="100" cy="20" r="3"/><circle cx="102" cy="31" r="3"/></g>
+  </symbol>
+</svg>

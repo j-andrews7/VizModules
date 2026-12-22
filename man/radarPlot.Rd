@@ -132,30 +132,17 @@ the category labels drawn outside the circle. The room the title and those
 labels need beyond the plot area is recorded for \code{\link[=apply_render_margins]{apply_render_margins()}}.
 }
 \examples{
-# Single trace radar chart
-# Note: Polygon is automatically closed by the function
-skills <- data.frame(
-    category = c("Speed", "Strength", "Defense", "Stamina"),
-    value = c(8, 6, 7, 9)
-)
-
+# A single trace. The polygon is closed automatically.
 radarPlot(
-    df = skills,
+    df = subset(example_skills, player == "Player A"),
     theta = "category",
     r = "value",
     title.text = "Player Stats"
 )
 
-# Multiple trace radar chart
-# Note: Polygon is automatically closed for each trace
-team_stats <- data.frame(
-    category = rep(c("Speed", "Strength", "Defense", "Stamina"), 2),
-    value = c(8, 6, 7, 9, 5, 9, 8, 6),
-    player = rep(c("Player A", "Player B"), each = 4)
-)
-
+# One trace per player.
 radarPlot(
-    df = team_stats,
+    df = example_skills,
     theta = "category",
     r = "value",
     group = "player",

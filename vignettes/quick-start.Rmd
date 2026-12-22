@@ -20,9 +20,9 @@ knitr::opts_chunk$set(
 Start with the hosted gallery to explore what each module can do:
 <https://j-andrews7-VizModules.share.connect.posit.cloud/>
 
-You can also run the same gallery locally from this package. Each tab opens a module
-on an example dataset with its main features switched on, and the **Figure Builder** tab
-combines several modules into one multi-panel figure:
+You can also run the same gallery locally from this package. The **Overview** lists every
+module, each opening on an example dataset with its main features switched on, and the
+**Figure Builder** tab combines several modules into one multi-panel figure:
 
 ```{r run-gallery}
 library(VizModules)

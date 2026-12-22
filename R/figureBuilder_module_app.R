@@ -105,8 +105,7 @@ figureBuilderApp <- function(data_list = NULL,
         if (!is.null(entry$static_output_ui)) {
             entry$output_ui <- entry$static_output_ui
         }
-        entry$static_output_ui <- NULL
-        entry$tab_label <- NULL
+        entry[c("static_output_ui", "tab_label", "module", "group", "description")] <- NULL
         entry
     })
 }
@@ -123,10 +122,11 @@ figureBuilderApp <- function(data_list = NULL,
 .pb-canvas {
     position: relative;
     margin: 0 auto;
+    /* A color is only valid in the last layer; anywhere else drops the whole rule. */
     background:
-        #fff
         linear-gradient(90deg, #f3f3f3 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(0deg, #f3f3f3 1px, transparent 1px) 0 0 / 24px 24px;
+        linear-gradient(0deg, #f3f3f3 1px, transparent 1px) 0 0 / 24px 24px,
+        #fff;
     box-shadow: 0 1px 8px rgba(0,0,0,0.2);
     overflow: hidden;
 }

@@ -1,0 +1,189 @@
+/* The module gallery (moduleGalleryApp()). Every rule is anchored on
+ * .vizmodules-gallery, the class wrapping the whole page, so nothing here
+ * reaches an app that embeds a module.
+ */
+.vizmodules-gallery {
+  --viz-gallery-ink: #1f2a33;
+  --viz-gallery-muted: #5b6770;
+  --viz-gallery-line: #dde3e8;
+  --viz-gallery-accent: #0072b2;
+}
+
+/* Navbar */
+.vizmodules-gallery .navbar {
+  margin-bottom: 20px;
+  background: #fff;
+  border-color: var(--viz-gallery-line);
+}
+
+.vizmodules-gallery .navbar .navbar-brand {
+  color: var(--viz-gallery-ink);
+  font-weight: 600;
+}
+
+.vizmodules-gallery .navbar .navbar-nav > li > a {
+  color: var(--viz-gallery-muted);
+}
+
+.vizmodules-gallery .navbar .navbar-nav > li > a:hover,
+.vizmodules-gallery .navbar .navbar-nav > li > a:focus {
+  color: var(--viz-gallery-accent);
+}
+
+.vizmodules-gallery .navbar .navbar-nav > li.active > a,
+.vizmodules-gallery .navbar .navbar-nav > li.open > a {
+  color: var(--viz-gallery-accent);
+  background: transparent;
+  box-shadow: inset 0 -3px 0 var(--viz-gallery-accent);
+}
+
+.vizmodules-gallery .navbar .dropdown-menu > li.active > a {
+  background: var(--viz-gallery-accent);
+}
+
+/* Rendered in the page header, then moved into the navbar by moduleGallery.js. */
+.vizmodules-gallery .vizmodules-gallery-extras {
+  display: none;
+}
+
+.vizmodules-gallery .vizmodules-gallery-version {
+  display: block;
+  padding: 15px;
+  color: var(--viz-gallery-muted);
+}
+
+/* Overview */
+.vizmodules-gallery .vizmodules-gallery-overview {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 12px 0 40px;
+  color: var(--viz-gallery-ink);
+}
+
+.vizmodules-gallery .vizmodules-gallery-overview h1 {
+  margin: 0 0 8px;
+  font-size: 34px;
+  font-weight: 600;
+}
+
+.vizmodules-gallery .vizmodules-gallery-lede {
+  max-width: 68ch;
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.vizmodules-gallery .vizmodules-gallery-links a {
+  margin-right: 20px;
+}
+
+.vizmodules-gallery .vizmodules-gallery-overview h2 {
+  margin: 32px 0 12px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.vizmodules-gallery .vizmodules-gallery-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 16px;
+}
+
+.vizmodules-gallery .vizmodules-gallery-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--viz-gallery-line);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.vizmodules-gallery .vizmodules-gallery-card:hover,
+.vizmodules-gallery .vizmodules-gallery-card:focus-within {
+  border-color: var(--viz-gallery-accent);
+}
+
+.vizmodules-gallery .vizmodules-gallery-glyph {
+  box-sizing: content-box;
+  width: 100%;
+  height: 64px;
+  margin: -16px -16px 14px;
+  padding: 16px;
+  border-radius: 5px 5px 0 0;
+  background: #f4f7f9;
+}
+
+.vizmodules-gallery .vizmodules-gallery-card h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vizmodules-gallery .vizmodules-gallery-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+/* The button's hit area is the whole card, so the card opens on a click
+ * anywhere while staying a single, properly labelled keyboard stop.
+ */
+.vizmodules-gallery .vizmodules-gallery-open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+}
+
+.vizmodules-gallery .vizmodules-gallery-open:focus {
+  outline: none;
+}
+
+.vizmodules-gallery .vizmodules-gallery-open:focus-visible::after {
+  outline: 2px solid var(--viz-gallery-accent);
+  outline-offset: 2px;
+}
+
+.vizmodules-gallery .vizmodules-gallery-card p {
+  flex: 1;
+  margin: 0 0 10px;
+  color: var(--viz-gallery-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Above the card's hit area, so the link keeps its own click. */
+.vizmodules-gallery .vizmodules-gallery-card .vizmodules-gallery-docs {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+
+.vizmodules-gallery .vizmodules-gallery-docs {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.vizmodules-gallery .vizmodules-gallery-note {
+  color: var(--viz-gallery-muted);
+  font-size: 13px;
+}
+
+.vizmodules-gallery .vizmodules-gallery-footer {
+  margin-top: 36px;
+}
+
+/* Module tabs */
+.vizmodules-gallery .vizmodules-gallery-tab-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--viz-gallery-muted);
+}

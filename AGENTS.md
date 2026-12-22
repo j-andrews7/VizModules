@@ -67,7 +67,7 @@ R CMD check --no-build-vignettes VizModules_*.tar.gz     # Quick check
 ### Module Structure Pattern
 Each module has 3 files: `*_module_ui.R` (InputsUI/OutputUI functions), `*_module_server.R` (Server function), `*_module_app.R` (create*App example).
 
-Each module also has one entry in `.module_showcase()` (`R/module_showcase.R`), the single registry behind the gallery (`moduleGalleryApp()`), the Figure Builder, and the example every `*App()` opens on. Its `defaults` switch on the module's main features, and the bundled data (`data-raw/generate_example_data.R`) is built so they have something to show; `tests/testthat/test-showcase.R` checks both.
+Each module also has one entry in `.module_showcase()` (`R/module_showcase.R`), the single registry behind the gallery (`moduleGalleryApp()`), the Figure Builder, and the example every `*App()` opens on. Its `defaults` switch on the module's main features, and the bundled data (`data-raw/generate_example_data.R`) is built so they have something to show; `tests/testthat/test-showcase.R` checks both. The entry's `group` and `description`, plus a `vizmodules-glyph-<id>` symbol in `inst/src/moduleGalleryGlyphs.svg`, make its card on the gallery's Overview.
 
 ### Critical Namespace Pattern for Wrapper Modules
 ```r

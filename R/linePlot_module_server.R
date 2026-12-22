@@ -471,6 +471,7 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
         # Render the plot output
         output$linePlot <- renderPlotly({
             req(input$x.value, input$y.value)
+            isolate_fn <- setup_auto_update_logic(input, params)
 
             d <- data_reactive()
             x_input <- input$x.value
