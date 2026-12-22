@@ -79,32 +79,59 @@
 
     
     
-<p>Two closely related arguments — <code>defaults</code> and
-<code>hide.inputs</code>/<code>hide.tabs</code> — let you control what
-users see and what the module starts with. This vignette covers both in
-depth.</p>
+<p>Three arguments control what a module starts with and what its users
+can change:</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Argument</th>
+<th>Pass it to</th>
+<th>Effect</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>defaults</code></td>
+<td>
+<code>*InputsUI()</code> and <code>*Server()</code>
+</td>
+<td>Sets the starting value of each control</td>
+</tr>
+<tr class="even">
+<td><code>hide.inputs</code></td>
+<td><code>*Server()</code></td>
+<td>Hides single controls</td>
+</tr>
+<tr class="odd">
+<td><code>hide.tabs</code></td>
+<td><code>*Server()</code></td>
+<td>Hides whole tabs of controls</td>
+</tr>
+</tbody>
+</table>
+<p><code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the <code>*App()</code> functions
+take all three and pass them on.</p>
 <div class="section level2">
-<h2 id="defaults-pre-filling-inputs">
-<code>defaults</code>: pre-filling inputs<a class="anchor" aria-label="anchor" href="#defaults-pre-filling-inputs"></a>
+<h2 id="setting-defaults">Setting defaults<a class="anchor" aria-label="anchor" href="#setting-defaults"></a>
 </h2>
-<p>Pass a named list to the <code>defaults</code> argument of any
-<code>*InputsUI()</code> call. Each name is an input ID (matching the
-underlying plot function argument), and its value is what the control
-initialises to. Pass the same list to the module’s
-<code>*Server()</code> too, so its <strong>Reset</strong> button returns
-the controls to these values rather than to the built-in ones.</p>
+<p><code>defaults</code> is a named list. Each name is an input ID, and
+each value is what that control starts at.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">scatter_defaults</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    x.by        <span class="op">=</span> <span class="st">"wt"</span>,</span>
-<span>    y.by        <span class="op">=</span> <span class="st">"mpg"</span>,</span>
-<span>    color.by    <span class="op">=</span> <span class="st">"cyl"</span>,</span>
-<span>    size        <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>    best.fit    <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    x.by     <span class="op">=</span> <span class="st">"wt"</span>,</span>
+<span>    y.by     <span class="op">=</span> <span class="st">"mpg"</span>,</span>
+<span>    color.by <span class="op">=</span> <span class="st">"cyl"</span>,</span>
+<span>    size     <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>    best.fit <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarLayout</a></span><span class="op">(</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span></span>
 <span>            <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="st">"p"</span>, <span class="va">mtcars</span>, defaults <span class="op">=</span> <span class="va">scatter_defaults</span><span class="op">)</span></span>
@@ -118,54 +145,77 @@ the controls to these values rather than to the built-in ones.</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
+<p>Pass the same list to both functions. The UI function uses it for the
+starting values, and the server function uses it when the user clicks
+<strong>Reset</strong>. A fixed value given only to the server does not
+appear until then.</p>
 <div class="section level3">
-<h3 id="finding-valid-keys">Finding valid keys<a class="anchor" aria-label="anchor" href="#finding-valid-keys"></a>
+<h3 id="finding-input-ids">Finding input IDs<a class="anchor" aria-label="anchor" href="#finding-input-ids"></a>
 </h3>
-<p>Defaults keys map directly to the argument names of the underlying
-plot function. The quickest way to find them is the module’s
-<code>*InputsUI()</code> help page,
-e.g. <code><a href="../reference/dittoViz_scatterPlotInputsUI.html">?dittoViz_scatterPlotInputsUI</a></code>. The <strong>Plot
-parameters and defaults</strong> section lists every wired argument, its
-UI label, and its built-in default.</p>
-<p>For inputs that come from the uniform tab helpers (Axes, Legend,
-Lines, Plotly), see <code><a href="../reference/uniform_axes_inputs_ui.html">?uniform_axes_inputs_ui</a></code>,
+<p>The <strong>Plot parameters and defaults</strong> section of each
+<code>*InputsUI()</code> help page, such as
+<code><a href="../reference/dittoViz_scatterPlotInputsUI.html">?dittoViz_scatterPlotInputsUI</a></code>, lists every input with its
+label and default. The controls on the Axes, Legend, Lines, and Plotly
+tabs are the same in most modules, and are described in
+<code><a href="../reference/uniform_axes_inputs_ui.html">?uniform_axes_inputs_ui</a></code>,
 <code><a href="../reference/uniform_legend_inputs_ui.html">?uniform_legend_inputs_ui</a></code>,
 <code><a href="../reference/uniform_lines_inputs_ui.html">?uniform_lines_inputs_ui</a></code>, and
-<code><a href="../reference/uniform_plotly_inputs_ui.html">?uniform_plotly_inputs_ui</a></code> respectively.</p>
-</div>
-<div class="section level3">
-<h3 id="validation">Validation<a class="anchor" aria-label="anchor" href="#validation"></a>
-</h3>
-<p><code><a href="../reference/get_default.html">get_default()</a></code> (used internally by every module) accepts
-an optional <code>validator</code> predicate. If the value you supply
-fails validation — e.g. passing a string where a logical is expected —
-the module silently falls back to its built-in default rather than
-erroring. This means a typo in a key is silent; double-check key names
-against the help page if a default appears to have no effect.</p>
+<code><a href="../reference/uniform_plotly_inputs_ui.html">?uniform_plotly_inputs_ui</a></code>.</p>
+<p>A misspelled ID, or a value of the wrong type, is ignored without a
+message and the module uses its own default. If a default has no effect,
+check the ID first.</p>
 </div>
 <div class="section level3">
 <h3 id="category-order">Category order<a class="anchor" aria-label="anchor" href="#category-order"></a>
 </h3>
-<p>The <code>BarPlot</code>, <code>BoxPlot</code>, <code>freqPlot</code>
-and <code>yPlot</code> modules take an <code>x.order</code> default, a
-character vector of the x-axis categories in the order to draw them,
-e.g. <code>list(x.data = "department", x.order = c("Sales", "HR"))</code>.
-Categories it leaves out follow in their default order. Users can change
-the order by dragging in the <strong>X Order</strong> (or <strong>Group
-Order</strong>) control, which <strong>Reset</strong> restores to
-<code>x.order</code>. ### Reactive defaults: driving inputs from app
-state</p>
-<p>Sometimes a parameter needs to <em>follow</em> your app rather than
-be fixed once. A common case is a colour mapping that should track a
-column the user has selected elsewhere in the app. For this, any
-individual entry in <code>defaults</code> may be a
-<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> or a <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code> instead of a
-plain value:</p>
+<p><code>BarPlot</code>, <code>BoxPlot</code>, <code>freqPlot</code>,
+and <code>yPlot</code> take an <code>x.order</code> default, which lists
+the x-axis categories in the order to draw them:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp</a></span><span class="op">(</span></span>
+<span>    data_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"demographics"</span> <span class="op">=</span> <span class="va">example_demographics</span><span class="op">)</span>,</span>
+<span>    defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x.data <span class="op">=</span> <span class="st">"department"</span>, y.data <span class="op">=</span> <span class="st">"salary"</span>, x.order <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Sales"</span>, <span class="st">"HR"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Categories you leave out follow in their usual order. Users can drag
+them into a different order in the <strong>X Order</strong> (or
+<strong>Group Order</strong>) control, and <strong>Reset</strong>
+restores yours.</p>
+</div>
+<div class="section level3">
+<h3 id="defaults-in-the-example-apps">Defaults in the example apps<a class="anchor" aria-label="anchor" href="#defaults-in-the-example-apps"></a>
+</h3>
+<p>With no <code>data_list</code>, an <code>*App()</code> opens on the
+example shown in the gallery, and your <code>defaults</code> are added
+to the example’s own. This opens the gallery’s box plot without its
+significance brackets:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp</a></span><span class="op">(</span>defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>stats.enabled <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>With a <code>data_list</code>, only your <code>defaults</code> are
+used:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp</a></span><span class="op">(</span></span>
+<span>    data_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"iris"</span> <span class="op">=</span> <span class="va">example_iris</span><span class="op">)</span>,</span>
+<span>    defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>        x.data     <span class="op">=</span> <span class="st">"Species"</span>,</span>
+<span>        y.data     <span class="op">=</span> <span class="st">"Sepal.Length"</span>,</span>
+<span>        add.points <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>        pt.size    <span class="op">=</span> <span class="fl">2</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="reactive-defaults">Reactive defaults<a class="anchor" aria-label="anchor" href="#reactive-defaults"></a>
+</h2>
+<p>To make a control follow another part of your app, give its default
+as a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> or <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>. Here the
+plot’s color column follows a selector outside the module:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput</a></span><span class="op">(</span><span class="st">"colour_col"</span>, <span class="st">"Colour by"</span>, choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cyl"</span>, <span class="st">"gear"</span>, <span class="st">"carb"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput</a></span><span class="op">(</span><span class="st">"colour_col"</span>, <span class="st">"Color by"</span>, choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cyl"</span>, <span class="st">"gear"</span>, <span class="st">"carb"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarLayout</a></span><span class="op">(</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/htmlOutput.html" class="external-link">uiOutput</a></span><span class="op">(</span><span class="st">"controls"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">mainPanel</a></span><span class="op">(</span><span class="fu"><a href="../reference/dittoViz_scatterPlotOutputUI.html">dittoViz_scatterPlotOutputUI</a></span><span class="op">(</span><span class="st">"p"</span><span class="op">)</span><span class="op">)</span></span>
@@ -187,228 +237,66 @@ plain value:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
-<p>Pass the same list to both <code>*InputsUI()</code> and
-<code>*Server()</code>, as you would for static defaults. Because the UI
-needs access to the reactive, build it inside <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>
-(the UI seed is taken with <code><a href="https://rdrr.io/pkg/shiny/man/isolate.html" class="external-link">isolate()</a></code>, so this does not
-cause the controls to re-render whenever the reactive changes).</p>
-<p>You get three guarantees:</p>
+<p>The controls are built in <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code> because the
+reactive exists only inside the server. They are not rebuilt when it
+changes.</p>
+<p>How it behaves:</p>
 <ul>
+<li>The plot is drawn once for each change.</li>
+<li>The user can still change the control. The next change to your
+reactive replaces their choice.</li>
 <li>
-<strong>The parameter tracks the reactive.</strong> Every change
-flows through to the plot.</li>
-<li>
-<strong>The control stays correct and editable.</strong> The Color
-By selector shows the current column, and the user can still change
-it.</li>
-<li>
-<strong>The plot renders once per change.</strong> The value is
-resolved server-side, in the same reactive flush as the data, so there
-is no flicker.</li>
+<strong>Reset</strong> restores the reactive’s current value.</li>
+<li>A plain function is treated as a value and is not called. Use
+<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> or <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>.</li>
+<li>The scatter plot’s <code>custom.models</code> input does not support
+reactive defaults.</li>
 </ul>
-<p>Semantics worth knowing:</p>
-<ul>
-<li>
-<strong>An external change always wins.</strong> If the user has
-picked a different colour column in the module and then changes the
-app-level selector, the selector’s value replaces their choice.</li>
-<li>
-<strong>Reset restores the reactive’s <em>current</em>
-value</strong>, not the value it held at startup.</li>
-<li>
-<strong>Only <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> and <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>
-are recognised.</strong> A plain function is treated as a literal
-default value, not as something to call.</li>
-<li>
-<strong>Composite widgets sync cosmetically only.</strong> The plot
-always uses the current value, but a compound control that does not
-accept a generic value message — <code>custom.models</code> in the
-scatter module is the one to watch — will not re-display it. Reactive
-defaults are not supported for that input.</li>
-</ul>
-<div class="section level4">
-<h4 id="why-not-updateinput-from-the-parent">Why not <code>update*Input()</code> from the parent?<a class="anchor" aria-label="anchor" href="#why-not-updateinput-from-the-parent"></a>
-</h4>
-<p>The obvious alternative is an <code><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent()</a></code> in the
-parent calling
-<code>updateSelectInput(session, "p-color.by", ...)</code>. That works,
-but <code>update*Input()</code> is an asynchronous round-trip to the
-browser, so each change renders the plot <strong>twice</strong>: once
-with the stale value, then again when the new value arrives back from
-the client. Reactive defaults exist to avoid that second render.
-<code>dev-notes/reactive-defaults-repro.R</code> in the package source
-runs both approaches side by side with render counters if you want to
-see the difference.</p>
-</div>
-</div>
-<div class="section level3">
-<h3 id="passing-defaults-through-createmoduleapp-and-app">Passing defaults through <code>createModuleApp()</code> and
-<code>*App()</code><a class="anchor" aria-label="anchor" href="#passing-defaults-through-createmoduleapp-and-app"></a>
-</h3>
-<p><code>defaults</code> is forwarded all the way through the app
-factory:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp</a></span><span class="op">(</span></span>
-<span>    data_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"iris"</span> <span class="op">=</span> <span class="va">example_iris</span><span class="op">)</span>,</span>
-<span>    defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>        x.data     <span class="op">=</span> <span class="st">"Species"</span>,</span>
-<span>        y.data     <span class="op">=</span> <span class="st">"Sepal.Length"</span>,</span>
-<span>        add.points <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>        pt.size    <span class="op">=</span> <span class="fl">2</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Run on its bundled example data instead (no <code>data_list</code>),
-a <code>*App()</code> opens with the settings the module gallery
-(<code><a href="../reference/moduleGalleryApp.html">moduleGalleryApp()</a></code>) shows it with, and any
-<code>defaults</code> you pass are layered over those:
-<code>plotthis_BoxPlotApp(defaults = list(stats.enabled = FALSE))</code>
-is the gallery’s box plot without its significance brackets.</p>
-<p>The same <code>defaults</code> list is accepted by
-<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> directly:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createModuleApp.html">createModuleApp</a></span><span class="op">(</span></span>
-<span>    inputs_ui_fn <span class="op">=</span> <span class="va">plotthis_BoxPlotInputsUI</span>,</span>
-<span>    output_ui_fn <span class="op">=</span> <span class="va">plotthis_BoxPlotOutputUI</span>,</span>
-<span>    server_fn    <span class="op">=</span> <span class="va">plotthis_BoxPlotServer</span>,</span>
-<span>    data_list    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"iris"</span> <span class="op">=</span> <span class="va">iris</span><span class="op">)</span>,</span>
-<span>    defaults     <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x.data <span class="op">=</span> <span class="st">"Species"</span>, y.data <span class="op">=</span> <span class="st">"Sepal.Length"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">runApp</a></span><span class="op">(</span><span class="va">app</span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
+<p>Avoid calling
+<code>updateSelectInput(session, "p-color.by", ...)</code> from your app
+instead. The new value has to travel to the browser and back, so the
+plot is drawn twice: first with the old value, then with the new
+one.</p>
 </div>
 <div class="section level2">
-<h2 id="hide-inputs-hiding-individual-controls">
-<code>hide.inputs</code>: hiding individual controls<a class="anchor" aria-label="anchor" href="#hide-inputs-hiding-individual-controls"></a>
+<h2 id="hiding-controls">Hiding controls<a class="anchor" aria-label="anchor" href="#hiding-controls"></a>
 </h2>
-<p>Pass a character vector of input IDs to <code>hide.inputs</code> on
-the <strong>server</strong> function. Those controls are hidden from the
-UI while their values are still initialised (from <code>defaults</code>
-if supplied, otherwise the built-in default) and passed to the plot on
-every render.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
-<span>        <span class="st">"p"</span>,</span>
-<span>        data        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>,</span>
-<span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shape.by"</span>, <span class="st">"plot.order"</span>, <span class="st">"opacity"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>Hidden inputs reflow: the surrounding controls close the gap rather
-than leaving an empty space. This is handled automatically by the
-flexbox grid that <code><a href="../reference/organize_inputs.html">organize_inputs()</a></code> creates.</p>
-<div class="section level3">
-<h3 id="use-case-app-level-fixed-parameters">Use case: app-level fixed parameters<a class="anchor" aria-label="anchor" href="#use-case-app-level-fixed-parameters"></a>
-</h3>
-<p>A common pattern is to fix a column mapping or aesthetic so that app
-users cannot change it, while still applying it to every plot:</p>
+<p>List the input IDs to hide in <code>hide.inputs</code>, and the tab
+names in <code>hide.tabs</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
 <span>        <span class="st">"p"</span>,</span>
 <span>        data        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>,</span>
-<span>        defaults    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>color.by <span class="op">=</span> <span class="st">"cyl"</span><span class="op">)</span>,</span>
-<span>        hide.inputs <span class="op">=</span> <span class="st">"color.by"</span></span>
+<span>        defaults    <span class="op">=</span> <span class="va">scatter_defaults</span>,</span>
+<span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shape.by"</span>, <span class="st">"plot.order"</span>, <span class="st">"opacity"</span><span class="op">)</span>,</span>
+<span>        hide.tabs   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Plotly"</span>, <span class="st">"Trajectory"</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>The colour mapping is always <code>cyl</code>, and the control for it
-never appears.</p>
-<p>This composes with reactive defaults: a hidden control whose default
-is a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> still drives the plot, because the value is
-resolved server-side rather than read back from the (now invisible)
-input. That is the cleanest way to lock a parameter to app state
-entirely.</p>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="hide-tabs-hiding-entire-tab-panels">
-<code>hide.tabs</code>: hiding entire tab panels<a class="anchor" aria-label="anchor" href="#hide-tabs-hiding-entire-tab-panels"></a>
-</h2>
-<p>Modules organise their inputs into named tabs
-(e.g. <code>"Data"</code>, <code>"Points"</code>, <code>"Lines"</code>,
-<code>"Axes"</code>, <code>"Legend"</code>, <code>"Plotly"</code>). Pass
-a character vector of tab names to <code>hide.tabs</code> to remove
-whole groups at once.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
-<span>        <span class="st">"p"</span>,</span>
-<span>        data      <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>,</span>
-<span>        hide.tabs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Plotly"</span>, <span class="st">"Lines"</span>, <span class="st">"Trajectory"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>All inputs in a hidden tab are still initialised and active — they
-just aren’t shown. This is useful when you want to keep the defaults for
-an entire feature group (e.g. plotly export settings) without exposing
-the controls to users.</p>
+<p>Hidden controls keep their values and still affect the plot. The
+remaining controls move up to fill the gap.</p>
+<p><strong>Your UI must include
+<code><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">shinyjs::useShinyjs()</a></code></strong>, as in the examples above.
+Without it nothing is hidden, and there is no error.
+<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the <code>*App()</code> functions
+include it for you.</p>
 <div class="section level3">
-<h3 id="available-tab-names">Available tab names<a class="anchor" aria-label="anchor" href="#available-tab-names"></a>
+<h3 id="fixing-a-value">Fixing a value<a class="anchor" aria-label="anchor" href="#fixing-a-value"></a>
 </h3>
-<p>Tab names are module-specific. Inspect the <code>inputs</code> list
-inside the relevant <code>*InputsUI()</code> source, or open
-<code>?&lt;module&gt;InputsUI</code> and look for the tab headings
-described there. Common tabs across most modules include:</p>
-<table class="table">
-<colgroup>
-<col width="33%">
-<col width="66%">
-</colgroup>
-<thead><tr class="header">
-<th>Tab</th>
-<th>Contents</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>"Data"</code></td>
-<td>Column selectors (x, y, color, split, etc.)</td>
-</tr>
-<tr class="even">
-<td><code>"Axes"</code></td>
-<td>Title font, gridlines, tick styling</td>
-</tr>
-<tr class="odd">
-<td><code>"Legend"</code></td>
-<td>Legend visibility, font family and colour, title and text sizes</td>
-</tr>
-<tr class="even">
-<td><code>"Lines"</code></td>
-<td>Reference lines (h/v/ablines)</td>
-</tr>
-<tr class="odd">
-<td><code>"Plotly"</code></td>
-<td>Download format, margins, drawn shape styling</td>
-</tr>
-<tr class="even">
-<td><code>"Facet"</code></td>
-<td>Facet rows/columns, scales, subplot spacing</td>
-</tr>
-</tbody>
-</table>
-<hr>
-</div>
-</div>
-<div class="section level2">
-<h2 id="combining-defaults-hide-inputs-and-hide-tabs">Combining <code>defaults</code>, <code>hide.inputs</code>, and
-<code>hide.tabs</code><a class="anchor" aria-label="anchor" href="#combining-defaults-hide-inputs-and-hide-tabs"></a>
-</h2>
-<p>These three arguments compose freely. A typical production pattern is
-to set defaults for everything the user shouldn’t touch, hide the
-individual controls that need fine-grained locking, and hide any whole
-tabs that are irrelevant for your use case:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<p>To fix a setting so that users cannot change it, give it a default
+and hide its control. In this app the boxes are always split by
+condition:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">box_defaults</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    x.data   <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
+<span>    y.data   <span class="op">=</span> <span class="st">"log2_cpm"</span>,</span>
+<span>    group.by <span class="op">=</span> <span class="st">"condition"</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarLayout</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span></span>
-<span>            <span class="fu"><a href="../reference/plotthis_BoxPlotInputsUI.html">plotthis_BoxPlotInputsUI</a></span><span class="op">(</span></span>
-<span>                <span class="st">"b"</span>, <span class="va">example_rnaseq</span>,</span>
-<span>                defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>                    x.data   <span class="op">=</span> <span class="st">"cell_type"</span>,</span>
-<span>                    y.data   <span class="op">=</span> <span class="st">"log2_cpm"</span>,</span>
-<span>                    group.by <span class="op">=</span> <span class="st">"condition"</span></span>
-<span>                <span class="op">)</span></span>
-<span>            <span class="op">)</span></span>
-<span>        <span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span><span class="fu"><a href="../reference/plotthis_BoxPlotInputsUI.html">plotthis_BoxPlotInputsUI</a></span><span class="op">(</span><span class="st">"b"</span>, <span class="va">example_rnaseq</span>, defaults <span class="op">=</span> <span class="va">box_defaults</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">mainPanel</a></span><span class="op">(</span><span class="fu"><a href="../reference/plotthis_BoxPlotOutputUI.html">plotthis_BoxPlotOutputUI</a></span><span class="op">(</span><span class="st">"b"</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
@@ -417,83 +305,83 @@ tabs that are irrelevant for your use case:</p>
 <span>    <span class="fu"><a href="../reference/plotthis_BoxPlotServer.html">plotthis_BoxPlotServer</a></span><span class="op">(</span></span>
 <span>        <span class="st">"b"</span>,</span>
 <span>        data        <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_rnaseq</span><span class="op">)</span>,</span>
-<span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group.by"</span><span class="op">)</span>,</span>
+<span>        defaults    <span class="op">=</span> <span class="va">box_defaults</span>,</span>
+<span>        hide.inputs <span class="op">=</span> <span class="st">"group.by"</span>,</span>
 <span>        hide.tabs   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Plotly"</span>, <span class="st">"Lines"</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
-<p>Here each cell type’s boxes are always split by
-<code>"condition"</code>: <code>group.by</code> is set and then hidden,
-so users can change what is plotted but not the comparison. The entire
-<code>"Plotly"</code> and <code>"Lines"</code> tabs are removed because
-they aren’t relevant to this app.</p>
-<hr>
+<p>This also works with a reactive default, which ties the setting to
+your app with no control for the user to change.</p>
+</div>
+<div class="section level3">
+<h3 id="tab-names">Tab names<a class="anchor" aria-label="anchor" href="#tab-names"></a>
+</h3>
+<p>Use the names shown on the module’s tabs. These appear in most
+modules:</p>
+<table class="table">
+<thead><tr class="header">
+<th>Tab</th>
+<th>Contents</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"Data"</code></td>
+<td>Columns to plot, color by, and group by</td>
+</tr>
+<tr class="even">
+<td><code>"Facet"</code></td>
+<td>Facet column, rows and columns, scales, and spacing</td>
+</tr>
+<tr class="odd">
+<td><code>"Legend"</code></td>
+<td>Legend visibility, fonts, and text sizes</td>
+</tr>
+<tr class="even">
+<td><code>"Axes"</code></td>
+<td>Titles, fonts, gridlines, and ticks</td>
+</tr>
+<tr class="odd">
+<td><code>"Lines"</code></td>
+<td>Horizontal, vertical, and diagonal reference lines</td>
+</tr>
+<tr class="even">
+<td><code>"Plotly"</code></td>
+<td>Image download format, margins, and drawn shapes</td>
+</tr>
+</tbody>
+</table>
+</div>
 </div>
 <div class="section level2">
-<h2 id="using-hide-inputs-in-createmoduleapp-and-app">Using <code>hide.inputs</code> in <code>createModuleApp()</code> and
-<code>*App()</code><a class="anchor" aria-label="anchor" href="#using-hide-inputs-in-createmoduleapp-and-app"></a>
+<h2 id="hiding-controls-while-the-app-runs">Hiding controls while the app runs<a class="anchor" aria-label="anchor" href="#hiding-controls-while-the-app-runs"></a>
 </h2>
-<p>Both accept <code>hide.inputs</code> and <code>hide.tabs</code>,
-forwarding them to the server if it supports those arguments:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp</a></span><span class="op">(</span></span>
-<span>    data_list   <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"iris"</span> <span class="op">=</span> <span class="va">example_iris</span><span class="op">)</span>,</span>
-<span>    defaults    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x.data <span class="op">=</span> <span class="st">"Species"</span>, y.data <span class="op">=</span> <span class="st">"Sepal.Length"</span><span class="op">)</span>,</span>
-<span>    hide.inputs <span class="op">=</span> <span class="st">"group.by"</span>,</span>
-<span>    hide.tabs   <span class="op">=</span> <span class="st">"Plotly"</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<hr>
-</div>
-<div class="section level2">
-<h2 id="hiding-inputs-dynamically-in-a-custom-module">Hiding inputs dynamically in a custom module<a class="anchor" aria-label="anchor" href="#hiding-inputs-dynamically-in-a-custom-module"></a>
-</h2>
-<p>When building a wrapper module (see
-<code><a href="../articles/custom-modules.html">vignette("custom-modules", package = "VizModules")</a></code>), you
-can hide and show inputs at runtime in response to other inputs using
-<code>shinyjs</code>:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://deanattali.com/shinyjs/" class="external-link">shinyjs</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">myModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
+<p>In a module that wraps another one (see
+<code><a href="../articles/custom-modules.html">vignette("custom-modules", package = "VizModules")</a></code>), use
+<code><a href="../reference/hide_input.html">hide_input()</a></code> and <code><a href="../reference/show_input.html">show_input()</a></code> to change what
+is visible as other inputs change. This shows the facet row and column
+inputs only while a facet column is chosen:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">myModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span>, <span class="va">hide.inputs</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="co"># Hide the 'size' input whenever a size.by column is chosen. isTRUE()</span></span>
-<span>        <span class="co"># because input$size.by is NULL until the control first reports in.</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observe.html" class="external-link">observe</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">size.by</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>                <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html" class="external-link">hide</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span></span>
+<span>            <span class="va">facet_inputs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"split.nrow"</span>, <span class="st">"split.ncol"</span><span class="op">)</span></span>
+<span>            <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="../reference/nz_value.html">nz_value</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">split.by</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>                <span class="co"># Leave hidden anything the app asked to hide.</span></span>
+<span>                <span class="fu"><a href="../reference/show_input.html">show_input</a></span><span class="op">(</span><span class="va">session</span>, <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">setdiff</a></span><span class="op">(</span><span class="va">facet_inputs</span>, <span class="va">hide.inputs</span><span class="op">)</span><span class="op">)</span></span>
 <span>            <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>                <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html" class="external-link">show</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"size"</span><span class="op">)</span></span>
+<span>                <span class="fu"><a href="../reference/hide_input.html">hide_input</a></span><span class="op">(</span><span class="va">session</span>, <span class="va">facet_inputs</span><span class="op">)</span></span>
 <span>            <span class="op">}</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span>, hide.inputs <span class="op">=</span> <span class="va">hide.inputs</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Note that <code><a href="https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html" class="external-link">shinyjs::hide()</a></code> / <code><a href="https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html" class="external-link">shinyjs::show()</a></code>
-act on the input element itself. For the reflow behaviour (no empty
-gap), use the <code><a href="../reference/hide_input.html">hide_input()</a></code> / <code><a href="../reference/show_input.html">show_input()</a></code>
-helpers instead, which target the wrapping cell in the flexbox grid:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">myModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observe.html" class="external-link">observe</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">size.by</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>                <span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/hide_input.html">hide_input</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"size"</span><span class="op">)</span></span>
-<span>            <span class="op">}</span> <span class="kw">else</span> <span class="op">{</span></span>
-<span>                <span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/show_input.html">show_input</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"size"</span><span class="op">)</span></span>
-<span>            <span class="op">}</span></span>
-<span>        <span class="op">}</span><span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>If your server also takes <code>hide.inputs</code>, show only the ids
-the app did not list there
-(<code>show_input(session, setdiff("size", hide.inputs))</code>).
-Otherwise the next toggle un-hides an input the app meant to keep
-hidden. The built-in modules that toggle their own controls, such as
-<code>linePlot</code> with its error bar inputs, do this.</p>
+<p><code><a href="../reference/nz_value.html">nz_value()</a></code> returns <code>TRUE</code> for a non-empty
+string, and is safe to use on an input that has no value yet.
+<code><a href="https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html" class="external-link">shinyjs::hide()</a></code> also hides an input, but leaves an empty
+space in the layout.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

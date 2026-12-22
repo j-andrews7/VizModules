@@ -79,82 +79,66 @@
 
     
     
-<p>The <code>dittoViz_scatterPlot</code> module lets users overlay
-fitted model lines on their data. Out of the box it supports
-<code>lm</code>, <code>glm</code>, and <code>loess</code>. This vignette
-explains how the system works, how to set defaults, and how to add
-support for any modelling package (e.g. <code>drc</code>,
-<code>mgcv</code>, <code>brms</code>).</p>
+<p>The <code>dittoViz_scatterPlot</code> module can fit models to the
+plotted data and draw them as lines. It supports <code>lm</code>,
+<code>glm</code>, and <code>loess</code>, and you can add other
+modelling packages, such as <a href="https://cran.r-project.org/package=drc" class="external-link">drc</a> for dose-response
+curves.</p>
 <div class="section level2">
-<h2 id="how-it-works">How It Works<a class="anchor" aria-label="anchor" href="#how-it-works"></a>
+<h2 id="adding-a-line-in-the-app">Adding a line in the app<a class="anchor" aria-label="anchor" href="#adding-a-line-in-the-app"></a>
 </h2>
-<p>The custom model line system has three layers:</p>
 <ol style="list-style-type: decimal">
-<li>
-<strong>Model backend registry</strong> — a named storage of “recipe
-cards” that tell the pipeline how to fit and predict for each model
-type.</li>
-<li>
-<strong>UI</strong> — a <code>multiDynamicInput</code> widget where
-users add rows (model type, formula, line color and width, plus any
-backend-specific fields).</li>
-<li>
-<strong>Server pipeline</strong> — validates the formula, fits via
-the backend, predicts over an x-grid, and draws the line on the
-plot.</li>
+<li>Open a scatter plot, for example with
+<code><a href="../reference/dittoViz_scatterPlotApp.html">dittoViz_scatterPlotApp()</a></code>.</li>
+<li>On the <strong>Lines</strong> tab, switch on <strong>Custom Model
+Lines</strong>.</li>
+<li>Click <strong>+ Add</strong>, choose a model type, and enter a
+formula such as <code>revenue ~ poly(units, 2)</code>.</li>
+<li>Choose a color and width.</li>
 </ol>
+<p>Each row draws one line, and you can add as many as you like.</p>
 <div class="section level3">
-<h3 id="the-pipeline">The Pipeline<a class="anchor" aria-label="anchor" href="#the-pipeline"></a>
+<h3 id="formula-rules">Formula rules<a class="anchor" aria-label="anchor" href="#formula-rules"></a>
 </h3>
-<pre><code>User fills a row → input$custom.models → .safe_build_model() → backend$fit()
-    → .compute_custom_model_fit() → backend$predict() → plotly::add_lines()</code></pre>
-<p>A formula validation (AST whitelist) runs before any model is fitted,
-blocking arbitrary code execution regardless of backend.</p>
+<ul>
+<li>The left side must be the plotted Y column and nothing else.
+<code>log(revenue) ~ units</code> is rejected with a message.</li>
+<li>The right side must include the plotted X column, or be
+<code>1</code> for a flat line at the mean.</li>
+<li>Any other column on the right is held at its median, or at its first
+level if it is not numeric.</li>
+<li>Only these operators and functions are allowed: <code>+</code>,
+<code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>,
+<code>:</code>, <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
+<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10()</a></code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>,
+<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, and <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>. Formulas are checked before
+they are evaluated, so that users of a public app cannot run other
+code.</li>
+</ul>
 </div>
+<div class="section level3">
+<h3 id="adjusted-axes">Adjusted axes<a class="anchor" aria-label="anchor" href="#adjusted-axes"></a>
+</h3>
+<p>Models are fitted to the values as plotted. If the
+<strong>Adjustments</strong> tab applies <code>log10</code> to both
+axes, <code>revenue ~ units</code> fits log10 revenue against log10
+units. To model a transformed Y, set the adjustment there and leave the
+formula alone. No line is drawn when an axis is converted to a
+factor.</p>
 </div>
-<div class="section level2">
-<h2 id="using-custom-models-in-the-app">Using Custom Models in the App<a class="anchor" aria-label="anchor" href="#using-custom-models-in-the-app"></a>
-</h2>
-<ol style="list-style-type: decimal">
-<li>Open a scatter plot app
-(e.g. <code><a href="../reference/dittoViz_scatterPlotApp.html">dittoViz_scatterPlotApp()</a></code>).</li>
-<li>In the <strong>Lines</strong> tab, toggle <strong>Custom Model
-Lines</strong> on.</li>
-<li>Click <strong>+ Add</strong> to create a model row.</li>
-<li>Select a model type, enter a formula using your data’s column names
-(e.g. <code>revenue ~ poly(units, 2)</code>), pick line colour and
-width. The line is the formula’s prediction across the X axis’s range,
-drawn against the Y axis, so the left side must be the plotted Y column
-by itself and the right side must use the plotted X column
-(<code>revenue ~ 1</code>, a flat line at the mean, is also accepted). A
-formula such as <code>log(revenue) ~ units</code> is rejected with a
-note. Any other column on the right is held at its median (or first
-level).</li>
-<li>The fitted line appears on the plot.</li>
-</ol>
-<p>The model is fit to the values as plotted. With an X or Y adjustment
-on the <strong>Adjustments</strong> tab (a z-score, <code>log10</code>,
-…), <code>revenue ~ units</code> models the adjusted revenue against the
-adjusted units, so the line runs through the points you see. To model a
-transformed Y, set the adjustment rather than transforming it in the
-formula. No model lines are drawn while <code>as.factor</code> makes an
-axis categorical. The same goes for the <strong>Linear model
-line</strong> and <strong>Line of best fit</strong> toggles.</p>
-<p>You can add multiple rows — each draws its own line with independent
-settings.</p>
+<div class="section level3">
+<h3 id="legend">Legend<a class="anchor" aria-label="anchor" href="#legend"></a>
+</h3>
 <p>Model lines are left out of the legend unless <strong>Model Lines in
 Legend</strong> is on (<code>model.legend.show = TRUE</code> in
-<code>defaults</code>), which lists each custom model, and the linear
-model and best fit lines, by name. While it is off, a linear model or
-best fit line drawn for a <strong>Color By</strong> group hides and
-shows with that group’s legend entry.</p>
+<code>defaults</code>).</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="setting-defaults">Setting Defaults<a class="anchor" aria-label="anchor" href="#setting-defaults"></a>
+<h2 id="setting-lines-in-advance">Setting lines in advance<a class="anchor" aria-label="anchor" href="#setting-lines-in-advance"></a>
 </h2>
-<p>To pre-fill model rows on startup, pass them via the
-<code>defaults</code> argument to the app or module:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<p>Pass the rows as the <code>custom.models</code> default:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/dittoViz_scatterPlotApp.html">dittoViz_scatterPlotApp</a></span><span class="op">(</span></span>
@@ -179,70 +163,51 @@ shows with that group’s legend entry.</p>
 <span>        <span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>These rows appear pre-filled when the app loads.</p>
-<p>Unlike most <code>defaults</code> entries, <code>custom.models</code>
-cannot be supplied as a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code>. It is backed by a
-compound <code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> widget that the generic
-control-sync used by reactive defaults cannot drive; pass a plain
-list.</p>
+<p><code>custom.models</code> must be a plain list. Other defaults can
+be a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code>, but not this one.</p>
 </div>
 <div class="section level2">
-<h2 id="adding-a-custom-model-backend">Adding a Custom Model Backend<a class="anchor" aria-label="anchor" href="#adding-a-custom-model-backend"></a>
+<h2 id="adding-a-model-type">Adding a model type<a class="anchor" aria-label="anchor" href="#adding-a-model-type"></a>
 </h2>
-<p>The built-in types (<code>lm</code>, <code>glm</code>,
-<code>loess</code>) are registered automatically. To add support for
-another modelling package, call <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code>
-before the app runs.</p>
-<div class="section level3">
-<h3 id="backend-spec">Backend Spec<a class="anchor" aria-label="anchor" href="#backend-spec"></a>
-</h3>
-<p>A backend is a named list with:</p>
+<p>Call <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code> with a name and a list
+of:</p>
 <table class="table">
 <colgroup>
-<col width="32%">
-<col width="21%">
-<col width="46%">
+<col width="40%">
+<col width="59%">
 </colgroup>
 <thead><tr class="header">
 <th>Element</th>
-<th>Type</th>
 <th>Description</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td><code>fit</code></td>
-<td>function</td>
 <td>
-<code>function(formula, data, ...)</code> — fits the model. Extra UI
-fields arrive via <code>...</code>.</td>
+<code>function(formula, data, ...)</code> that returns a fitted
+model</td>
 </tr>
 <tr class="even">
 <td><code>predict</code></td>
-<td>function</td>
 <td>
-<code>function(model, newdata)</code> — returns numeric y-values for
-an x-grid.</td>
+<code>function(model, newdata)</code> that returns one numeric Y
+value per row of <code>newdata</code>
+</td>
 </tr>
 <tr class="odd">
 <td><code>validate_classes</code></td>
-<td>character</td>
-<td>Class(es) the fitted object must inherit (sanity check).</td>
+<td>The class or classes the fitted model must have</td>
 </tr>
 <tr class="even">
 <td><code>fields</code></td>
-<td>list (optional)</td>
-<td>Extra UI fields specific to this backend (appear when
-selected).</td>
+<td>Optional. Extra inputs to show when this model type is selected</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level3">
-<h3 id="example-drc-dose-response-curves">Example: drc (Dose-Response Curves)<a class="anchor" aria-label="anchor" href="#example-drc-dose-response-curves"></a>
-</h3>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<p>This adds dose-response curves, with an input to choose the curve
+family:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://www.r-project.org" class="external-link">drc</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/register_model_backend.html">register_model_backend</a></span><span class="op">(</span><span class="st">"drm"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">formula</span>, <span class="va">data</span>, <span class="va">drc_fct</span> <span class="op">=</span> <span class="st">"LL.4"</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
@@ -267,133 +232,51 @@ selected).</td>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Launch — "drm" now appears in the dropdown with a "Drc fct" selector</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">ryegrass</span>, package <span class="op">=</span> <span class="st">"drc"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/dittoViz_scatterPlotApp.html">dittoViz_scatterPlotApp</a></span><span class="op">(</span>data_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"ryegrass"</span> <span class="op">=</span> <span class="va">ryegrass</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>When the user selects <strong>drm</strong> from the Model Type
-dropdown, the <strong>Drc fct</strong> field appears. The selected value
-(e.g. <code>"LL.3"</code>) is forwarded to your <code>fit</code>
-function as the <code>drc_fct</code> argument.</p>
-</div>
+<p><strong>drm</strong> is now in the Model Type list, and choosing it
+shows a <strong>Drc fct</strong> input. Its value is passed to
+<code>fit()</code> as the argument with the same name,
+<code>drc_fct</code>. Each entry in <code>fields</code> works this way,
+and is defined like a <code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> field (see
+<code><a href="../articles/custom-shiny-inputs.html">vignette("custom-shiny-inputs", package = "VizModules")</a></code>).</p>
+<p>The formula rules apply to every model type, so smooth terms such as
+<code>s()</code> from mgcv are rejected.</p>
 <div class="section level3">
-<h3 id="example-mgcv-gams">Example: mgcv (GAMs)<a class="anchor" aria-label="anchor" href="#example-mgcv-gams"></a>
+<h3 id="where-to-register-it">Where to register it<a class="anchor" aria-label="anchor" href="#where-to-register-it"></a>
 </h3>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/register_model_backend.html">register_model_backend</a></span><span class="op">(</span><span class="st">"gam"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">formula</span>, <span class="va">data</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="fu">mgcv</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">gam</a></span><span class="op">(</span><span class="va">formula</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span></span>
-<span>    <span class="op">}</span>,</span>
-<span>    predict <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">model</span>, <span class="va">newdata</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">model</span>, newdata <span class="op">=</span> <span class="va">newdata</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">}</span>,</span>
-<span>    validate_classes <span class="op">=</span> <span class="st">"gam"</span></span>
-<span>    <span class="co"># No extra fields needed — formula handles everything (e.g. y ~ s(x))</span></span>
-<span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>No <code>fields</code> needed here because GAM complexity is
-expressed in the formula itself (<code>s()</code>, <code>te()</code>,
-etc.). Note, though, that typed formulas are checked against a fixed
-allowlist of operators and transforms (<code>~</code>, <code>+</code>,
-<code>-</code>, <code>*</code>, <code>/</code>, <code>^</code>,
-<code>:</code>, <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
-<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10()</a></code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>,
-<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>), and smooth terms such as
-<code>s()</code> and <code>te()</code> are not on it. Formulas using
-them are rejected, so this backend can currently only fit the parametric
-formulas the allowlist accepts (e.g. <code>y ~ poly(x, 2)</code>).</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="where-to-register-backends">Where to Register Backends<a class="anchor" aria-label="anchor" href="#where-to-register-backends"></a>
-</h2>
 <table class="table">
 <colgroup>
 <col width="19%">
 <col width="80%">
 </colgroup>
 <thead><tr class="header">
-<th>Scenario</th>
-<th>Where to call <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code>
+<th>Your code is</th>
+<th>Call <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code>
 </th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td>Built into VizModules</td>
-<td>Add to <code>.register_builtin_backends()</code> in
+<td>A Shiny app</td>
+<td>Before <code><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp()</a></code>, or in <code>global.R</code>
+</td>
+</tr>
+<tr class="even">
+<td>A package</td>
+<td>In <code><a href="../reference/dot-onLoad.html">.onLoad()</a></code>
+</td>
+</tr>
+<tr class="odd">
+<td>A change to VizModules</td>
+<td>In <code>.register_builtin_backends()</code>, in
 <code>R/plot_fit_lines.R</code>
 </td>
 </tr>
-<tr class="even">
-<td>Extension package</td>
-<td>Your package’s <code><a href="../reference/dot-onLoad.html">.onLoad()</a></code> in <code>R/zzz.R</code>
-</td>
-</tr>
-<tr class="odd">
-<td>Standalone Shiny app</td>
-<td>Before <code><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp()</a></code> or in <code>global.R</code>
-</td>
-</tr>
 </tbody>
 </table>
+<p><code><a href="../reference/list_model_backends.html">list_model_backends()</a></code> returns the registered names, and
+<code>get_model_backend(name)</code> returns one definition.</p>
 </div>
-<div class="section level2">
-<h2 id="how-extra-fields-flow-through">How Extra Fields Flow Through<a class="anchor" aria-label="anchor" href="#how-extra-fields-flow-through"></a>
-</h2>
-<p>Any field in the <code>multiDynamicInput</code> row that isn’t one of
-the four standard keys (<code>model_type</code>, <code>formula</code>,
-<code>line_colour</code>, <code>line_width</code>) is collected by the
-server and forwarded as <code>...</code> to the backend’s
-<code>fit</code> function:</p>
-<pre><code>Row value: list(model_type="drm", formula="y~x", drc_fct="LL.3", line_colour="#000", line_width=2)
-                                                  ↓
-Server extracts: extra_args = list(drc_fct = "LL.3")
-                                                  ↓
-Calls: .safe_build_model("y~x", data, "drm", drc_fct = "LL.3")
-                                                  ↓
-Backend receives: fit(formula, data, drc_fct = "LL.3")</code></pre>
-</div>
-<div class="section level2">
-<h2 id="api-reference">API Reference<a class="anchor" aria-label="anchor" href="#api-reference"></a>
-</h2>
-<table class="table">
-<colgroup>
-<col width="52%">
-<col width="47%">
-</colgroup>
-<thead><tr class="header">
-<th>Function</th>
-<th>Purpose</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code>register_model_backend(name, backend)</code></td>
-<td>Add a backend to the registry</td>
-</tr>
-<tr class="even">
-<td><code>get_model_backend(name)</code></td>
-<td>Retrieve a backend spec</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/list_model_backends.html">list_model_backends()</a></code></td>
-<td>List all registered backend names</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/build_model_row_spec.html">build_model_row_spec()</a></code></td>
-<td>Build a merged row_spec from all backends (used internally by the
-scatter UI)</td>
-</tr>
-</tbody>
-</table>
-</div>
-<div class="section level2">
-<h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a>
-</h2>
-<p>The formula AST whitelist is enforced for <strong>all</strong>
-backends equally. Only column names, literals, and a fixed set of
-math/transform functions (<code>log</code>, <code>sqrt</code>,
-<code>poly</code>, <code>exp</code>, etc.) are permitted in formulas.
-The backend’s <code>fit</code> function only ever receives a validated
-<code>formula</code> object — never raw text that could execute
-arbitrary code.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

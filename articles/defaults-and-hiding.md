@@ -1,30 +1,36 @@
 # Defaults and Hiding Controls
 
-Two closely related arguments — `defaults` and `hide.inputs`/`hide.tabs`
-— let you control what users see and what the module starts with. This
-vignette covers both in depth.
+Three arguments control what a module starts with and what its users can
+change:
 
-## `defaults`: pre-filling inputs
+| Argument | Pass it to | Effect |
+|----|----|----|
+| `defaults` | `*InputsUI()` and `*Server()` | Sets the starting value of each control |
+| `hide.inputs` | `*Server()` | Hides single controls |
+| `hide.tabs` | `*Server()` | Hides whole tabs of controls |
 
-Pass a named list to the `defaults` argument of any `*InputsUI()` call.
-Each name is an input ID (matching the underlying plot function
-argument), and its value is what the control initialises to. Pass the
-same list to the module’s `*Server()` too, so its **Reset** button
-returns the controls to these values rather than to the built-in ones.
+[`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md)
+and the `*App()` functions take all three and pass them on.
+
+## Setting defaults
+
+`defaults` is a named list. Each name is an input ID, and each value is
+what that control starts at.
 
 ``` r
 
 library(VizModules)
 
 scatter_defaults <- list(
-    x.by        = "wt",
-    y.by        = "mpg",
-    color.by    = "cyl",
-    size        = 3,
-    best.fit    = TRUE
+    x.by     = "wt",
+    y.by     = "mpg",
+    color.by = "cyl",
+    size     = 3,
+    best.fit = TRUE
 )
 
 ui <- fluidPage(
+    shinyjs::useShinyjs(),
     sidebarLayout(
         sidebarPanel(
             dittoViz_scatterPlotInputsUI("p", mtcars, defaults = scatter_defaults)
@@ -40,59 +46,86 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-### Finding valid keys
+Pass the same list to both functions. The UI function uses it for the
+starting values, and the server function uses it when the user clicks
+**Reset**. A fixed value given only to the server does not appear until
+then.
 
-Defaults keys map directly to the argument names of the underlying plot
-function. The quickest way to find them is the module’s `*InputsUI()`
-help page,
-e.g. [`?dittoViz_scatterPlotInputsUI`](https://j-andrews7.github.io/VizModules/reference/dittoViz_scatterPlotInputsUI.md).
-The **Plot parameters and defaults** section lists every wired argument,
-its UI label, and its built-in default.
+### Finding input IDs
 
-For inputs that come from the uniform tab helpers (Axes, Legend, Lines,
-Plotly), see
+The **Plot parameters and defaults** section of each `*InputsUI()` help
+page, such as
+[`?dittoViz_scatterPlotInputsUI`](https://j-andrews7.github.io/VizModules/reference/dittoViz_scatterPlotInputsUI.md),
+lists every input with its label and default. The controls on the Axes,
+Legend, Lines, and Plotly tabs are the same in most modules, and are
+described in
 [`?uniform_axes_inputs_ui`](https://j-andrews7.github.io/VizModules/reference/uniform_axes_inputs_ui.md),
 [`?uniform_legend_inputs_ui`](https://j-andrews7.github.io/VizModules/reference/uniform_legend_inputs_ui.md),
 [`?uniform_lines_inputs_ui`](https://j-andrews7.github.io/VizModules/reference/uniform_lines_inputs_ui.md),
 and
-[`?uniform_plotly_inputs_ui`](https://j-andrews7.github.io/VizModules/reference/uniform_plotly_inputs_ui.md)
-respectively.
+[`?uniform_plotly_inputs_ui`](https://j-andrews7.github.io/VizModules/reference/uniform_plotly_inputs_ui.md).
 
-### Validation
-
-[`get_default()`](https://j-andrews7.github.io/VizModules/reference/get_default.md)
-(used internally by every module) accepts an optional `validator`
-predicate. If the value you supply fails validation — e.g. passing a
-string where a logical is expected — the module silently falls back to
-its built-in default rather than erroring. This means a typo in a key is
-silent; double-check key names against the help page if a default
-appears to have no effect.
+A misspelled ID, or a value of the wrong type, is ignored without a
+message and the module uses its own default. If a default has no effect,
+check the ID first.
 
 ### Category order
 
-The `BarPlot`, `BoxPlot`, `freqPlot` and `yPlot` modules take an
-`x.order` default, a character vector of the x-axis categories in the
-order to draw them,
-e.g. `list(x.data = "department", x.order = c("Sales", "HR"))`.
-Categories it leaves out follow in their default order. Users can change
-the order by dragging in the **X Order** (or **Group Order**) control,
-which **Reset** restores to `x.order`. \### Reactive defaults: driving
-inputs from app state
+`BarPlot`, `BoxPlot`, `freqPlot`, and `yPlot` take an `x.order` default,
+which lists the x-axis categories in the order to draw them:
 
-Sometimes a parameter needs to *follow* your app rather than be fixed
-once. A common case is a colour mapping that should track a column the
-user has selected elsewhere in the app. For this, any individual entry
-in `defaults` may be a
-[`reactive()`](https://rdrr.io/pkg/shiny/man/reactive.html) or a
-[`reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html)
-instead of a plain value:
+``` r
+
+plotthis_BoxPlotApp(
+    data_list = list("demographics" = example_demographics),
+    defaults = list(x.data = "department", y.data = "salary", x.order = c("Sales", "HR"))
+)
+```
+
+Categories you leave out follow in their usual order. Users can drag
+them into a different order in the **X Order** (or **Group Order**)
+control, and **Reset** restores yours.
+
+### Defaults in the example apps
+
+With no `data_list`, an `*App()` opens on the example shown in the
+gallery, and your `defaults` are added to the example’s own. This opens
+the gallery’s box plot without its significance brackets:
+
+``` r
+
+plotthis_BoxPlotApp(defaults = list(stats.enabled = FALSE))
+```
+
+With a `data_list`, only your `defaults` are used:
+
+``` r
+
+plotthis_BoxPlotApp(
+    data_list = list("iris" = example_iris),
+    defaults = list(
+        x.data     = "Species",
+        y.data     = "Sepal.Length",
+        add.points = TRUE,
+        pt.size    = 2
+    )
+)
+```
+
+## Reactive defaults
+
+To make a control follow another part of your app, give its default as a
+[`reactive()`](https://rdrr.io/pkg/shiny/man/reactive.html) or
+[`reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html). Here
+the plot’s color column follows a selector outside the module:
 
 ``` r
 
 library(VizModules)
 
 ui <- fluidPage(
-    selectInput("colour_col", "Colour by", choices = c("cyl", "gear", "carb")),
+    shinyjs::useShinyjs(),
+    selectInput("colour_col", "Color by", choices = c("cyl", "gear", "carb")),
     sidebarLayout(
         sidebarPanel(uiOutput("controls")),
         mainPanel(dittoViz_scatterPlotOutputUI("p"))
@@ -116,209 +149,72 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-Pass the same list to both `*InputsUI()` and `*Server()`, as you would
-for static defaults. Because the UI needs access to the reactive, build
-it inside [`renderUI()`](https://rdrr.io/pkg/shiny/man/renderUI.html)
-(the UI seed is taken with
-[`isolate()`](https://rdrr.io/pkg/shiny/man/isolate.html), so this does
-not cause the controls to re-render whenever the reactive changes).
+The controls are built in
+[`renderUI()`](https://rdrr.io/pkg/shiny/man/renderUI.html) because the
+reactive exists only inside the server. They are not rebuilt when it
+changes.
 
-You get three guarantees:
+How it behaves:
 
-- **The parameter tracks the reactive.** Every change flows through to
-  the plot.
-- **The control stays correct and editable.** The Color By selector
-  shows the current column, and the user can still change it.
-- **The plot renders once per change.** The value is resolved
-  server-side, in the same reactive flush as the data, so there is no
-  flicker.
+- The plot is drawn once for each change.
+- The user can still change the control. The next change to your
+  reactive replaces their choice.
+- **Reset** restores the reactive’s current value.
+- A plain function is treated as a value and is not called. Use
+  [`reactive()`](https://rdrr.io/pkg/shiny/man/reactive.html) or
+  [`reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html).
+- The scatter plot’s `custom.models` input does not support reactive
+  defaults.
 
-Semantics worth knowing:
+Avoid calling `updateSelectInput(session, "p-color.by", ...)` from your
+app instead. The new value has to travel to the browser and back, so the
+plot is drawn twice: first with the old value, then with the new one.
 
-- **An external change always wins.** If the user has picked a different
-  colour column in the module and then changes the app-level selector,
-  the selector’s value replaces their choice.
-- **Reset restores the reactive’s *current* value**, not the value it
-  held at startup.
-- **Only [`reactive()`](https://rdrr.io/pkg/shiny/man/reactive.html) and
-  [`reactiveVal()`](https://rdrr.io/pkg/shiny/man/reactiveVal.html) are
-  recognised.** A plain function is treated as a literal default value,
-  not as something to call.
-- **Composite widgets sync cosmetically only.** The plot always uses the
-  current value, but a compound control that does not accept a generic
-  value message — `custom.models` in the scatter module is the one to
-  watch — will not re-display it. Reactive defaults are not supported
-  for that input.
+## Hiding controls
 
-#### Why not `update*Input()` from the parent?
-
-The obvious alternative is an
-[`observeEvent()`](https://rdrr.io/pkg/shiny/man/observeEvent.html) in
-the parent calling `updateSelectInput(session, "p-color.by", ...)`. That
-works, but `update*Input()` is an asynchronous round-trip to the
-browser, so each change renders the plot **twice**: once with the stale
-value, then again when the new value arrives back from the client.
-Reactive defaults exist to avoid that second render.
-`dev-notes/reactive-defaults-repro.R` in the package source runs both
-approaches side by side with render counters if you want to see the
-difference.
-
-### Passing defaults through `createModuleApp()` and `*App()`
-
-`defaults` is forwarded all the way through the app factory:
+List the input IDs to hide in `hide.inputs`, and the tab names in
+`hide.tabs`:
 
 ``` r
 
-plotthis_BoxPlotApp(
-    data_list = list("iris" = example_iris),
-    defaults = list(
-        x.data     = "Species",
-        y.data     = "Sepal.Length",
-        add.points = TRUE,
-        pt.size    = 2
+server <- function(input, output, session) {
+    dittoViz_scatterPlotServer(
+        "p",
+        data        = reactive(mtcars),
+        defaults    = scatter_defaults,
+        hide.inputs = c("shape.by", "plot.order", "opacity"),
+        hide.tabs   = c("Plotly", "Trajectory")
     )
-)
+}
 ```
 
-Run on its bundled example data instead (no `data_list`), a `*App()`
-opens with the settings the module gallery
-([`moduleGalleryApp()`](https://j-andrews7.github.io/VizModules/reference/moduleGalleryApp.md))
-shows it with, and any `defaults` you pass are layered over those:
-`plotthis_BoxPlotApp(defaults = list(stats.enabled = FALSE))` is the
-gallery’s box plot without its significance brackets.
+Hidden controls keep their values and still affect the plot. The
+remaining controls move up to fill the gap.
 
-The same `defaults` list is accepted by
+**Your UI must include
+[`shinyjs::useShinyjs()`](https://rdrr.io/pkg/shinyjs/man/useShinyjs.html)**,
+as in the examples above. Without it nothing is hidden, and there is no
+error.
 [`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md)
-directly:
+and the `*App()` functions include it for you.
+
+### Fixing a value
+
+To fix a setting so that users cannot change it, give it a default and
+hide its control. In this app the boxes are always split by condition:
 
 ``` r
 
-app <- createModuleApp(
-    inputs_ui_fn = plotthis_BoxPlotInputsUI,
-    output_ui_fn = plotthis_BoxPlotOutputUI,
-    server_fn    = plotthis_BoxPlotServer,
-    data_list    = list("iris" = iris),
-    defaults     = list(x.data = "Species", y.data = "Sepal.Length")
+box_defaults <- list(
+    x.data   = "cell_type",
+    y.data   = "log2_cpm",
+    group.by = "condition"
 )
-if (interactive()) runApp(app)
-```
-
-------------------------------------------------------------------------
-
-## `hide.inputs`: hiding individual controls
-
-Pass a character vector of input IDs to `hide.inputs` on the **server**
-function. Those controls are hidden from the UI while their values are
-still initialised (from `defaults` if supplied, otherwise the built-in
-default) and passed to the plot on every render.
-
-``` r
-
-server <- function(input, output, session) {
-    dittoViz_scatterPlotServer(
-        "p",
-        data        = reactive(mtcars),
-        hide.inputs = c("shape.by", "plot.order", "opacity")
-    )
-}
-```
-
-Hidden inputs reflow: the surrounding controls close the gap rather than
-leaving an empty space. This is handled automatically by the flexbox
-grid that
-[`organize_inputs()`](https://j-andrews7.github.io/VizModules/reference/organize_inputs.md)
-creates.
-
-### Use case: app-level fixed parameters
-
-A common pattern is to fix a column mapping or aesthetic so that app
-users cannot change it, while still applying it to every plot:
-
-``` r
-
-server <- function(input, output, session) {
-    dittoViz_scatterPlotServer(
-        "p",
-        data        = reactive(mtcars),
-        defaults    = list(color.by = "cyl"),
-        hide.inputs = "color.by"
-    )
-}
-```
-
-The colour mapping is always `cyl`, and the control for it never
-appears.
-
-This composes with reactive defaults: a hidden control whose default is
-a [`reactive()`](https://rdrr.io/pkg/shiny/man/reactive.html) still
-drives the plot, because the value is resolved server-side rather than
-read back from the (now invisible) input. That is the cleanest way to
-lock a parameter to app state entirely.
-
-------------------------------------------------------------------------
-
-## `hide.tabs`: hiding entire tab panels
-
-Modules organise their inputs into named tabs (e.g. `"Data"`,
-`"Points"`, `"Lines"`, `"Axes"`, `"Legend"`, `"Plotly"`). Pass a
-character vector of tab names to `hide.tabs` to remove whole groups at
-once.
-
-``` r
-
-server <- function(input, output, session) {
-    dittoViz_scatterPlotServer(
-        "p",
-        data      = reactive(mtcars),
-        hide.tabs = c("Plotly", "Lines", "Trajectory")
-    )
-}
-```
-
-All inputs in a hidden tab are still initialised and active — they just
-aren’t shown. This is useful when you want to keep the defaults for an
-entire feature group (e.g. plotly export settings) without exposing the
-controls to users.
-
-### Available tab names
-
-Tab names are module-specific. Inspect the `inputs` list inside the
-relevant `*InputsUI()` source, or open `?<module>InputsUI` and look for
-the tab headings described there. Common tabs across most modules
-include:
-
-| Tab | Contents |
-|----|----|
-| `"Data"` | Column selectors (x, y, color, split, etc.) |
-| `"Axes"` | Title font, gridlines, tick styling |
-| `"Legend"` | Legend visibility, font family and colour, title and text sizes |
-| `"Lines"` | Reference lines (h/v/ablines) |
-| `"Plotly"` | Download format, margins, drawn shape styling |
-| `"Facet"` | Facet rows/columns, scales, subplot spacing |
-
-------------------------------------------------------------------------
-
-## Combining `defaults`, `hide.inputs`, and `hide.tabs`
-
-These three arguments compose freely. A typical production pattern is to
-set defaults for everything the user shouldn’t touch, hide the
-individual controls that need fine-grained locking, and hide any whole
-tabs that are irrelevant for your use case:
-
-``` r
 
 ui <- fluidPage(
+    shinyjs::useShinyjs(),
     sidebarLayout(
-        sidebarPanel(
-            plotthis_BoxPlotInputsUI(
-                "b", example_rnaseq,
-                defaults = list(
-                    x.data   = "cell_type",
-                    y.data   = "log2_cpm",
-                    group.by = "condition"
-                )
-            )
-        ),
+        sidebarPanel(plotthis_BoxPlotInputsUI("b", example_rnaseq, defaults = box_defaults)),
         mainPanel(plotthis_BoxPlotOutputUI("b"))
     )
 )
@@ -327,7 +223,8 @@ server <- function(input, output, session) {
     plotthis_BoxPlotServer(
         "b",
         data        = reactive(example_rnaseq),
-        hide.inputs = c("group.by"),
+        defaults    = box_defaults,
+        hide.inputs = "group.by",
         hide.tabs   = c("Plotly", "Lines")
     )
 }
@@ -335,88 +232,54 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-Here each cell type’s boxes are always split by `"condition"`:
-`group.by` is set and then hidden, so users can change what is plotted
-but not the comparison. The entire `"Plotly"` and `"Lines"` tabs are
-removed because they aren’t relevant to this app.
+This also works with a reactive default, which ties the setting to your
+app with no control for the user to change.
 
-------------------------------------------------------------------------
+### Tab names
 
-## Using `hide.inputs` in `createModuleApp()` and `*App()`
+Use the names shown on the module’s tabs. These appear in most modules:
 
-Both accept `hide.inputs` and `hide.tabs`, forwarding them to the server
-if it supports those arguments:
+| Tab        | Contents                                            |
+|------------|-----------------------------------------------------|
+| `"Data"`   | Columns to plot, color by, and group by             |
+| `"Facet"`  | Facet column, rows and columns, scales, and spacing |
+| `"Legend"` | Legend visibility, fonts, and text sizes            |
+| `"Axes"`   | Titles, fonts, gridlines, and ticks                 |
+| `"Lines"`  | Horizontal, vertical, and diagonal reference lines  |
+| `"Plotly"` | Image download format, margins, and drawn shapes    |
 
-``` r
+## Hiding controls while the app runs
 
-plotthis_BoxPlotApp(
-    data_list   = list("iris" = example_iris),
-    defaults    = list(x.data = "Species", y.data = "Sepal.Length"),
-    hide.inputs = "group.by",
-    hide.tabs   = "Plotly"
-)
-```
-
-------------------------------------------------------------------------
-
-## Hiding inputs dynamically in a custom module
-
-When building a wrapper module (see
+In a module that wraps another one (see
 [`vignette("custom-modules", package = "VizModules")`](https://j-andrews7.github.io/VizModules/articles/custom-modules.md)),
-you can hide and show inputs at runtime in response to other inputs
-using `shinyjs`:
-
-``` r
-
-library(shinyjs)
-
-myModuleServer <- function(id, data_reactive) {
-    moduleServer(id, function(input, output, session) {
-        # Hide the 'size' input whenever a size.by column is chosen. isTRUE()
-        # because input$size.by is NULL until the control first reports in.
-        observe({
-            if (isTRUE(nzchar(input$size.by))) {
-                shinyjs::hide(id = "size")
-            } else {
-                shinyjs::show(id = "size")
-            }
-        })
-    })
-
-    dittoViz_scatterPlotServer(id, data_reactive)
-}
-```
-
-Note that
-[`shinyjs::hide()`](https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html)
-/
-[`shinyjs::show()`](https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html)
-act on the input element itself. For the reflow behaviour (no empty
-gap), use the
+use
 [`hide_input()`](https://j-andrews7.github.io/VizModules/reference/hide_input.md)
-/
+and
 [`show_input()`](https://j-andrews7.github.io/VizModules/reference/show_input.md)
-helpers instead, which target the wrapping cell in the flexbox grid:
+to change what is visible as other inputs change. This shows the facet
+row and column inputs only while a facet column is chosen:
 
 ``` r
 
-myModuleServer <- function(id, data_reactive) {
+myModuleServer <- function(id, data_reactive, hide.inputs = NULL) {
     moduleServer(id, function(input, output, session) {
         observe({
-            if (isTRUE(nzchar(input$size.by))) {
-                VizModules::hide_input(session, "size")
+            facet_inputs <- c("split.nrow", "split.ncol")
+            if (nz_value(input$split.by)) {
+                # Leave hidden anything the app asked to hide.
+                show_input(session, setdiff(facet_inputs, hide.inputs))
             } else {
-                VizModules::show_input(session, "size")
+                hide_input(session, facet_inputs)
             }
         })
     })
 
-    dittoViz_scatterPlotServer(id, data_reactive)
+    dittoViz_scatterPlotServer(id, data_reactive, hide.inputs = hide.inputs)
 }
 ```
 
-If your server also takes `hide.inputs`, show only the ids the app did
-not list there (`show_input(session, setdiff("size", hide.inputs))`).
-Otherwise the next toggle un-hides an input the app meant to keep
-hidden. The built-in modules that toggle their own controls, such as
-`linePlot` with its error bar inputs, do this.
+[`nz_value()`](https://j-andrews7.github.io/VizModules/reference/nz_value.md)
+returns `TRUE` for a non-empty string, and is safe to use on an input
+that has no value yet.
+[`shinyjs::hide()`](https://rdrr.io/pkg/shinyjs/man/visibilityFuncs.html)
+also hides an input, but leaves an empty space in the layout.

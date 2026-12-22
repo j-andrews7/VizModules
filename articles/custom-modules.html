@@ -79,61 +79,22 @@
 
     
     
-<div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
-</h2>
-<p>The modules in <strong>VizModules</strong> are designed to be
-composed and extended. You can build higher-level modules that add
-custom logic such as data filtering, transformations, or additional UI
-controls while reusing the full functionality of the base modules.</p>
-<p>This vignette demonstrates how to create a custom module by building
-on top of the <code>scatterPlot</code> module.</p>
-<p>A typical module runs the steps on the left of the figure below, each
-built from exported helpers. A wrapper changes a base module at the
-points on the right: it turns its own data structure into a data frame,
-adds its own controls, presets or hides the base module’s, and (for the
-scatter module) draws extra layers. A module written from scratch
-supplies only its plot function and reuses the other steps. The sections
-below take these in turn.</p>
+<p>A custom module, or wrapper, adds your own controls and data
+processing to an existing VizModules module and keeps everything the
+original does. This vignette builds one on top of the scatter plot, then
+covers the other ways to extend a module.</p>
+<p>In the figure below, the left side shows the steps every module runs,
+and the right side shows where a wrapper can change them.</p>
 <p><img src="../reference/figures/vizmodules-module-anatomy.svg" class="r-plt" alt="The steps inside a VizModules module, the exported helper behind each, and the points where a module can be extended." width="100%"></p>
-<p>If you are working with an AI coding agent, the package ships an <a href="https://agentskills.io" class="external-link">Agent Skill</a> covering exactly this
-material (<strong><code>vizmodules-custom-module</code></strong>), along
-with the namespace contract, reactive <code>defaults</code>, avoiding
-double renders, manual-edit persistence, and model-line backends.
-Install it (and its two siblings) into your project with
-<code>VizModules::use_vizmodules_skills(".")</code>, or pass
-<code>client = "copilot"</code> / <code>client = "claude"</code> to
-write to <code>.github/skills/</code> or <code>.claude/skills/</code>
-instead of the default <code>.agents/skills/</code>. See the README for
-details.</p>
-</div>
+<p>If you use a coding agent, the <code>vizmodules-custom-module</code>
+skill covers the same material. Install it with
+<code><a href="../reference/use_vizmodules_skills.html">VizModules::use_vizmodules_skills()</a></code>; see
+<code><a href="../articles/quick-start.html">vignette("quick-start", package = "VizModules")</a></code>.</p>
 <div class="section level2">
-<h2 id="the-pattern">The Pattern<a class="anchor" aria-label="anchor" href="#the-pattern"></a>
+<h2 id="a-minimal-wrapper">A minimal wrapper<a class="anchor" aria-label="anchor" href="#a-minimal-wrapper"></a>
 </h2>
-<p>When building a custom module, you need to handle Shiny’s namespacing
-correctly. Some key tips include:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Your module’s custom inputs</strong> need to be namespaced
-with <code>NS(id)</code>.</li>
-<li>
-<strong>The base module’s UI and server functions</strong> should
-receive the bare <code>id</code>, not a namespaced version.</li>
-<li>
-<strong>Data processing</strong> that requires access to your
-module’s inputs must happen inside a <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code>
-block.</li>
-<li>
-<strong>The base module’s server</strong> should be called
-<em>outside</em> that <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> block to avoid
-double-namespacing issues.</li>
-</ol>
-</div>
-<div class="section level2">
-<h2 id="a-minimal-example">A Minimal Example<a class="anchor" aria-label="anchor" href="#a-minimal-example"></a>
-</h2>
-<p>Let’s build a custom module that adds a simple filtering checkbox to
-the <code>scatterPlot</code> module.</p>
+<p>This module adds a checkbox that filters the data before it reaches
+the scatter plot.</p>
 <div class="section level3">
 <h3 id="the-ui">The UI<a class="anchor" aria-label="anchor" href="#the-ui"></a>
 </h3>
@@ -143,162 +104,161 @@ the <code>scatterPlot</code> module.</p>
 <span><span class="va">minimalModuleUI</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/NS.html" class="external-link">NS</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/tagList.html" class="external-link">tagList</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">h4</a></span><span class="op">(</span><span class="st">"Minimal Module Controls"</span><span class="op">)</span>,</span>
-<span>        <span class="co"># Custom input - uses the module's namespace</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/checkboxInput.html" class="external-link">checkboxInput</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"filter_setosa"</span><span class="op">)</span>, <span class="st">"Start with Setosa Only"</span>, value <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/checkboxInput.html" class="external-link">checkboxInput</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"filter_setosa"</span><span class="op">)</span>, <span class="st">"Setosa only"</span>, value <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>, <span class="co"># your input: ns()</span></span>
 <span>        <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">hr</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>        <span class="co"># Base module UI - pass the bare 'id', not ns(id)</span></span>
-<span>        <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">iris</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">iris</span><span class="op">)</span> <span class="co"># base module: plain id</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">minimalModuleOutput</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># Simply delegate to the base module's output UI</span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotOutputUI.html">dittoViz_scatterPlotOutputUI</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Notice that <code><a href="https://rdrr.io/pkg/shiny/man/checkboxInput.html" class="external-link">checkboxInput()</a></code> uses
-<code>ns("filter_setosa")</code> to namespace the custom input, while
-<code><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI()</a></code> receives the bare
-<code>id</code>. This ensures the base module creates its inputs in the
-correct namespace.</p>
 </div>
 <div class="section level3">
-<h3 id="the-server">The Server<a class="anchor" aria-label="anchor" href="#the-server"></a>
+<h3 id="the-server">The server<a class="anchor" aria-label="anchor" href="#the-server"></a>
 </h3>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">minimalModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># Step 1: Process data inside a moduleServer block</span></span>
-<span>    <span class="co"># This gives us access to inputs namespaced to 'id' (our module's inputs)</span></span>
+<span>    <span class="co"># Inside moduleServer(), where your own inputs are available.</span></span>
 <span>    <span class="va">filtered_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="fu">data_reactive</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span>            <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu">data_reactive</span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span>            <span class="co"># Input specific to this custom module</span></span>
+<span>            <span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="fu">data_reactive</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span>            <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">filter_setosa</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>                <span class="kw">if</span> <span class="op">(</span><span class="st">"Species"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>                    <span class="va">df</span> <span class="op">&lt;-</span> <span class="va">df</span><span class="op">[</span><span class="va">df</span><span class="op">$</span><span class="va">Species</span> <span class="op">==</span> <span class="st">"setosa"</span>, <span class="op">]</span></span>
-<span>                <span class="op">}</span></span>
+<span>                <span class="va">df</span> <span class="op">&lt;-</span> <span class="va">df</span><span class="op">[</span><span class="va">df</span><span class="op">$</span><span class="va">Species</span> <span class="op">==</span> <span class="st">"setosa"</span>, <span class="op">]</span></span>
 <span>            <span class="op">}</span></span>
 <span>            <span class="va">df</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="co"># Step 2: Call the base module server OUTSIDE the moduleServer block</span></span>
-<span>    <span class="co"># This is critical! If we called this inside the moduleServer above,</span></span>
-<span>    <span class="co"># dittoViz_scatterPlotServer would look for inputs at id-id-inputName instead of id-inputName</span></span>
+<span>    <span class="co"># Outside moduleServer().</span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">filtered_data</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><strong>Why this pattern?</strong></p>
-<ul>
-<li>
-<code>moduleServer(id, ...)</code> gives us access to
-<code>input$filter_setosa</code>, which is namespaced to our wrapper’s
-<code>id</code>.</li>
-<li>By calling
-<code>dittoViz_scatterPlotServer(id, filtered_data)</code>
-<em>outside</em> the <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> closure, the base
-module attaches to the same namespace as our UI, not a nested one.</li>
-<li>If we called <code><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer()</a></code> inside the
-<code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> block, it would create nested namespaces
-like <code>id-id-x_axis</code>, which wouldn’t match the actual input
-IDs in the UI.</li>
-</ul>
 </div>
 <div class="section level3">
-<h3 id="putting-it-together">Putting It Together<a class="anchor" aria-label="anchor" href="#putting-it-together"></a>
+<h3 id="the-app">The app<a class="anchor" aria-label="anchor" href="#the-app"></a>
 </h3>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/titlePanel.html" class="external-link">titlePanel</a></span><span class="op">(</span><span class="st">"Minimal Module Example"</span><span class="op">)</span>,</span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarLayout</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span></span>
-<span>            <span class="fu">minimalModuleUI</span><span class="op">(</span><span class="st">"demo"</span><span class="op">)</span></span>
-<span>        <span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">mainPanel</a></span><span class="op">(</span></span>
-<span>            <span class="fu">minimalModuleOutput</span><span class="op">(</span><span class="st">"demo"</span><span class="op">)</span></span>
-<span>        <span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span><span class="fu">minimalModuleUI</span><span class="op">(</span><span class="st">"demo"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">mainPanel</a></span><span class="op">(</span><span class="fu">minimalModuleOutput</span><span class="op">(</span><span class="st">"demo"</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># Pass a reactive data source to the module</span></span>
-<span>    <span class="fu">minimalModuleServer</span><span class="op">(</span><span class="st">"demo"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>        <span class="va">iris</span></span>
-<span>    <span class="op">}</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu">minimalModuleServer</span><span class="op">(</span><span class="st">"demo"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">iris</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
 </div>
+<div class="section level3">
+<h3 id="namespacing">Namespacing<a class="anchor" aria-label="anchor" href="#namespacing"></a>
+</h3>
+<p>Your wrapper and the base module use the same <code>id</code>, so
+each piece has to be namespaced once:</p>
+<table class="table">
+<thead><tr class="header">
+<th>Piece</th>
+<th>Where it goes</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Your inputs, in the UI</td>
+<td><code>ns("name")</code></td>
+</tr>
+<tr class="even">
+<td>The base module’s <code>*InputsUI()</code> and
+<code>*OutputUI()</code>
+</td>
+<td>plain <code>id</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Your server code</td>
+<td>inside <code>moduleServer(id, ...)</code>
+</td>
+</tr>
+<tr class="even">
+<td>The base module’s <code>*Server()</code>
+</td>
+<td>outside <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code>, plain <code>id</code>
+</td>
+</tr>
+</tbody>
+</table>
+<p>If the base server is called inside <code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code>, it
+looks for inputs named <code>demo-demo-x.by</code> when the UI made
+<code>demo-x.by</code>. There is no error, and the controls do nothing.
+If your controls have no effect, check this first.</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="hiding-base-module-inputs">Hiding Base Module Inputs<a class="anchor" aria-label="anchor" href="#hiding-base-module-inputs"></a>
+<h2 id="presetting-and-hiding-base-controls">Presetting and hiding base controls<a class="anchor" aria-label="anchor" href="#presetting-and-hiding-base-controls"></a>
 </h2>
-<p>If your module pre-sets certain parameters, you can hide those inputs
-from the user to keep them from being changed:</p>
+<p>Take <code>defaults</code>, <code>hide.inputs</code>, and
+<code>hide.tabs</code> as arguments of your wrapper and pass them on, so
+that apps using it can still set them. Use <code><a href="https://rdrr.io/r/base/sets.html" class="external-link">union()</a></code> to add
+to what the app hides:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">focusedModuleUI</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="va">focusedModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>                                <span class="va">hide.inputs</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.tabs</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
+<span>        <span class="va">id</span>, <span class="va">data_reactive</span>,</span>
+<span>        defaults    <span class="op">=</span> <span class="va">defaults</span>,</span>
+<span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sets.html" class="external-link">union</a></span><span class="op">(</span><span class="va">hide.inputs</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shape.by"</span>, <span class="st">"color.by"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        hide.tabs   <span class="op">=</span> <span class="va">hide.tabs</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><code>hide.inputs</code> and <code>hide.tabs</code> belong to the
+server function. The UI function does not accept them.</p>
+</div>
+<div class="section level2">
+<h2 id="setting-base-controls-from-your-wrapper">Setting base controls from your wrapper<a class="anchor" aria-label="anchor" href="#setting-base-controls-from-your-wrapper"></a>
+</h2>
+<p>To have a base control follow your wrapper’s state, pass a
+<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> in <code>defaults</code>:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">colouredModuleUI</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/NS.html" class="external-link">NS</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/tagList.html" class="external-link">tagList</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">h4</a></span><span class="op">(</span><span class="st">"Simplified Scatter Plot"</span><span class="op">)</span>,</span>
-<span>        <span class="co"># The UI takes no hide.* arguments -- see the server below.</span></span>
-<span>        <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">iris</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/checkboxInput.html" class="external-link">checkboxInput</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"by_species"</span><span class="op">)</span>, <span class="st">"Color by species"</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
+<span>        <span class="co"># The value the reactive starts with.</span></span>
+<span>        <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">iris</span>, defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>color.by <span class="op">=</span> <span class="st">"Species"</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">focusedModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># hide.inputs and hide.tabs are arguments of the *Server*, not the *InputsUI.</span></span>
-<span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span>,</span>
-<span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"shape.by"</span>, <span class="st">"color.by"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="driving-base-module-inputs-from-your-wrapper">Driving Base Module Inputs From Your Wrapper<a class="anchor" aria-label="anchor" href="#driving-base-module-inputs-from-your-wrapper"></a>
-</h2>
-<p>Hiding an input fixes it to one value. When a base module parameter
-instead needs to <em>follow</em> something your wrapper computes, pass a
-<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> as that entry of <code>defaults</code> rather
-than reaching for <code>update*Input()</code>. The key must name an
-input the module actually reads – <code><a href="../reference/get_default.html">get_default()</a></code> falls back
-silently, so a <code>defaults</code> entry for an unexposed key does
-nothing at all. (<code>main</code> is the one to watch: no module reads
-it, so <code>defaults = list(main = ...)</code> has no effect. The pie,
-radar, and parallel coordinates modules take a title default as
-<code>title.text</code>.)</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">colouredModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="va">colouredModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">colour_col</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">filter_setosa</span><span class="op">)</span><span class="op">)</span> <span class="st">""</span> <span class="kw">else</span> <span class="st">"Species"</span><span class="op">)</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">by_species</span><span class="op">)</span><span class="op">)</span> <span class="st">"Species"</span> <span class="kw">else</span> <span class="st">""</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="co"># The colour mapping tracks the checkbox, but the user can still change it.</span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
 <span>        <span class="va">id</span>, <span class="va">data_reactive</span>,</span>
 <span>        defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>color.by <span class="op">=</span> <span class="va">colour_col</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>This is the recommended parent-to-child channel for parameter values.
-It resolves server-side, so the plot renders once per change instead of
-twice, and the control stays user-editable. See
-<code><a href="../articles/defaults-and-hiding.html">vignette("defaults-and-hiding", package = "VizModules")</a></code> for
-the full semantics.</p>
+<p>The UI cannot use the reactive, which exists only in the server, so
+give it the same starting value. Otherwise the first draw fails and is
+repeated.</p>
+<p>The plot is drawn once per change, and the user can still change the
+control. Calling <code>update*Input()</code> on the base module’s inputs
+draws the plot twice.</p>
+<p>The name must be one of the module’s input IDs, or it is ignored
+without a message. No module has an input called <code>main</code>, for
+example. The pie, radar, and parallel coordinates modules take a title
+as <code>title.text</code>, and in the others the user types a title
+onto the plot.
+<code><a href="../articles/defaults-and-hiding.html">vignette("defaults-and-hiding", package = "VizModules")</a></code> has
+the details.</p>
 </div>
 <div class="section level2">
-<h2 id="adding-layers-to-the-scatter-figure-fig-fn">Adding Layers to the Scatter Figure (<code>fig.fn</code>)<a class="anchor" aria-label="anchor" href="#adding-layers-to-the-scatter-figure-fig-fn"></a>
+<h2 id="adding-layers-to-the-scatter-plot">Adding layers to the scatter plot<a class="anchor" aria-label="anchor" href="#adding-layers-to-the-scatter-plot"></a>
 </h2>
-<p><code>defaults</code> sets what the base module draws; to draw
-something <em>more</em>, such as loading arrows on a PCA biplot, a
-threshold label, or axis titles your wrapper works out, pass
-<code><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer()</a></code> a <code>fig.fn</code>. It is a
-<code>function(fig, input, isolate_fn)</code> that receives the built
-plotly figure and returns it. It runs in the figure’s styling step (see
-<code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code>), after the legend is styled and
-before the axis titles become draggable annotations, so what it adds
-reaches the rendered plot, manual-edit persistence and the source
-download alike. The plot underneath is cached, but this step is not, so
-<code>fig.fn</code> can read any of your wrapper’s reactives as well as
-its inputs.</p>
+<p>To draw something extra, such as a threshold label or the loading
+arrows of a PCA, pass <code><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer()</a></code> a
+<code>fig.fn</code>. This function receives the plotly figure and
+returns it with your changes:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cutoffScatterInputsUI</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/NS.html" class="external-link">NS</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
@@ -313,13 +273,12 @@ its inputs.</p>
 <span>        <span class="va">id</span>, <span class="va">data_reactive</span>,</span>
 <span>        defaults <span class="op">=</span> <span class="va">defaults</span>,</span>
 <span>        fig.fn <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">fig</span>, <span class="va">input</span>, <span class="va">isolate_fn</span><span class="op">)</span> <span class="op">{</span></span>
-<span>            <span class="co"># The wrapper's input shares the module's id, so it is on this `input` too.</span></span>
-<span>            <span class="co"># isolate_fn() respects the module's Auto Update setting.</span></span>
+<span>            <span class="co"># Your inputs are on `input` too, as the wrapper shares the module's id.</span></span>
+<span>            <span class="co"># isolate_fn() respects the module's Auto Update switch.</span></span>
 <span>            <span class="va">cutoff</span> <span class="op">&lt;-</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">cutoff</span><span class="op">)</span></span>
 <span>            <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">cutoff</span><span class="op">)</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">cutoff</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>                <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="va">fig</span><span class="op">)</span></span>
 <span>            <span class="op">}</span></span>
-<span>            <span class="co"># Append rather than replace: facet strips, brackets and line labels share this list.</span></span>
 <span>            <span class="va">fig</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">layout</span><span class="op">$</span><span class="va">annotations</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">fig</span><span class="op">$</span><span class="va">x</span><span class="op">$</span><span class="va">layout</span><span class="op">$</span><span class="va">annotations</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>                text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Cutoff:"</span>, <span class="va">cutoff</span><span class="op">)</span>, showarrow <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>                xref <span class="op">=</span> <span class="st">"paper"</span>, x <span class="op">=</span> <span class="fl">1</span>, xanchor <span class="op">=</span> <span class="st">"right"</span>,</span>
@@ -330,53 +289,53 @@ its inputs.</p>
 <span>        <span class="op">}</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Coordinates are those of the plot as drawn, so a cutoff on an
-adjusted (e.g. log10) Y axis is in adjusted units, and anything you
-derive from the data should come from the plotted values
-(<code><a href="../reference/as_plotted.html">as_plotted()</a></code>), not raw <code><a href="https://rdrr.io/r/utils/data.html" class="external-link">data()</a></code>. Edit
-<code>fig$x$layout</code> directly rather than queuing whole elements
-through <code>plotly::layout()</code>, which would overwrite the
-module’s own annotations and shapes at build time.</p>
+<ul>
+<li>Your additions appear in the plot and in the source download, and
+users can drag them.</li>
+<li>Add to <code>annotations</code> and <code>shapes</code> as above.
+Replacing them removes facet titles and line labels.</li>
+<li>Edit <code>fig$x$layout</code> directly.
+<code>plotly::layout()</code> can overwrite the module’s own
+settings.</li>
+<li>Use the coordinates of the plot as drawn. On a log10 axis, a cutoff
+is in log10 units. <code><a href="../reference/as_plotted.html">as_plotted()</a></code> converts data columns to
+the values drawn.</li>
+</ul>
 </div>
 <div class="section level2">
-<h2 id="automatically-preserving-manual-titlelegendannotation-edits">Automatically Preserving Manual Title/Legend/Annotation Edits<a class="anchor" aria-label="anchor" href="#automatically-preserving-manual-titlelegendannotation-edits"></a>
+<h2 id="drawing-your-own-plotly-figure">Drawing your own plotly figure<a class="anchor" aria-label="anchor" href="#drawing-your-own-plotly-figure"></a>
 </h2>
-<p>The base modules let users interactively drag and edit the plot
-title, legend, annotations, draggable axis titles, and continuous-colour
-legend (colorbar), and they re-apply those manual tweaks across
-re-renders. When you wrap a base module (as in the examples above), this
-persistence is inherited for free.</p>
-<p>If you build a brand-new <code>plotly</code> output from scratch
-inside a custom module (rather than delegating to a base module’s
-server), you can add the same behaviour simply with 3 basic steps:</p>
+<p>The rest of this vignette is for modules that draw their own plot
+instead of calling a base module’s server.</p>
+<div class="section level3">
+<h3 id="keeping-manual-edits">Keeping manual edits<a class="anchor" aria-label="anchor" href="#keeping-manual-edits"></a>
+</h3>
+<p>Users can drag titles, legends, and annotations, and the built-in
+modules keep those changes when the plot is redrawn. Two functions add
+this to your own plot:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">customPlotServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="co"># 1. A unique event source + the edit store, created once.</span></span>
 <span>        <span class="va">plot_source</span> <span class="op">&lt;-</span> <span class="va">session</span><span class="op">$</span><span class="fu">ns</span><span class="op">(</span><span class="st">"customplot"</span><span class="op">)</span></span>
 <span>        <span class="va">edit_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_manual_edits.html">setup_manual_edits</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">plot_source</span><span class="op">)</span></span>
 <span></span>
 <span>        <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="co"># 2. Create your plotly object with your plotting function</span></span>
 <span>            <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu">build_my_plotly_figure</span><span class="op">(</span><span class="fu">data_reactive</span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">)</span></span>
-<span>            <span class="co"># 3. Restore + capture edits on every render. Last: when only the</span></span>
-<span>            <span class="co">#    layout changed, it sends just that and ends the render.</span></span>
-<span>            <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span></span>
+<span>            <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span> <span class="co"># must be last</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>See the “Adding a New Module” vignette for the full description of
-these helpers, but this is pretty much all you need to do.</p>
+<p><code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> must be the last call. When only
+the layout has changed, it sends the new layout to the browser and stops
+the render there.</p>
 </div>
-<div class="section level2">
-<h2 id="drawing-a-custom-plot-once-styling-it-often">Drawing a Custom Plot Once, Styling It Often<a class="anchor" aria-label="anchor" href="#drawing-a-custom-plot-once-styling-it-often"></a>
-</h2>
-<p>Wrapping a base module gets you this for free. A plot you draw
-yourself is rebuilt whenever anything it reads changes, so if titles,
-fonts, and gridlines are read alongside the data, changing a font
-redraws the plot. Split it in two, as the base modules do:
-<code><a href="../reference/cached_structure.html">cached_structure()</a></code> draws the plot and caches it, and
-<code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code> styles the cached figure.</p>
+<div class="section level3">
+<h3 id="restyling-without-redrawing">Restyling without redrawing<a class="anchor" aria-label="anchor" href="#restyling-without-redrawing"></a>
+</h3>
+<p>Drawing a plot is slow compared with changing its fonts or gridlines.
+The built-in modules separate the two: <code><a href="../reference/cached_structure.html">cached_structure()</a></code>
+draws the plot and caches it, and <code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code>
+styles the cached copy.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">customPlotServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data_reactive</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
@@ -384,101 +343,88 @@ redraws the plot. Split it in two, as the base modules do:
 <span>        <span class="va">plot_source</span> <span class="op">&lt;-</span> <span class="va">session</span><span class="op">$</span><span class="fu">ns</span><span class="op">(</span><span class="st">"customplot"</span><span class="op">)</span></span>
 <span>        <span class="va">edit_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_manual_edits.html">setup_manual_edits</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">plot_source</span><span class="op">)</span></span>
 <span></span>
-<span>        <span class="co"># What is drawn: cached, keyed on the data and every input read here.</span></span>
+<span>        <span class="co"># Runs when the data, or an input it reads, changes.</span></span>
 <span>        <span class="va">draw_plot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">isolate_fn</span><span class="op">)</span> <span class="op">{</span></span>
 <span>            <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">my_plot_function</span><span class="op">(</span><span class="fu">data_reactive</span><span class="op">(</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.by</span><span class="op">)</span><span class="op">)</span></span>
 <span>            <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fig <span class="op">=</span> <span class="fu">plotly</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span></span>
 <span>        <span class="op">}</span></span>
 <span>        <span class="va">base_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cached_structure.html">cached_structure</a></span><span class="op">(</span><span class="va">draw_plot</span>, <span class="va">input</span>, <span class="va">session</span>, <span class="va">data_reactive</span>, params <span class="op">=</span> <span class="va">params</span><span class="op">)</span></span>
 <span></span>
-<span>        <span class="co"># How it looks: re-run for a styling change, without redrawing.</span></span>
+<span>        <span class="co"># Runs when a styling input changes.</span></span>
 <span>        <span class="va">generate_plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>            <span class="va">isolate_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_auto_update_logic.html">setup_auto_update_logic</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">params</span><span class="op">)</span></span>
 <span>            <span class="fu"><a href="../reference/apply_uniform_styling.html">apply_uniform_styling</a></span><span class="op">(</span><span class="fu">base_plot</span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">fig</span>, <span class="va">input</span>, <span class="va">isolate_fn</span><span class="op">)</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span></span>
 <span>        <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="fu"><a href="../reference/apply_render_margins.html">apply_render_margins</a></span><span class="op">(</span><span class="fu">generate_plot</span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">)</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span></span>
+<span>            <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apply_render_margins.html">apply_render_margins</a></span><span class="op">(</span><span class="fu">generate_plot</span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">)</span></span>
+<span>            <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>The traces then stay the same across a styling change, so
-<code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> sends the browser only the new
-layout. The cache is only as good as what it can see, so the draw
-function has three rules. Breaking one does not fail; it draws a stale
-plot:</p>
-<ul>
+<p>The drawing function must follow three rules. Breaking one gives an
+outdated plot and no error:</p>
+<ol style="list-style-type: decimal">
 <li>
 <strong>Read every input as
-<code>isolate_fn(input$key)</code>.</strong> A wrapped read such as
-<code>isolate_fn(as.numeric(input$size))</code>, or a bare
-<code>input$size</code>, never reaches the cache key. Convert outside
-the call.</li>
+<code>isolate_fn(input$key)</code>.</strong> This is how the cache knows
+which inputs matter. It does not recognize
+<code>isolate_fn(as.numeric(input$size))</code> or a plain
+<code>input$size</code>, so convert the value afterwards.</li>
 <li>
-<strong>Name every other reactive it reads in
-<code>extra</code></strong>: colour stores, a debounced text input, a
-reactive argument. A reactive that only derives from <code>data</code>
-is already covered.</li>
+<strong>List any other reactive it reads in the <code>extra</code>
+argument</strong>, such as a color store or debounced text. Reactives
+computed only from the data are already covered.</li>
 <li>
-<strong>No side effects.</strong> A cache hit skips the function, so
-it must not show notifications or write <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>s.
-Return anything else you need in the list.</li>
-</ul>
+<strong>Do not show notifications or set reactive values in
+it.</strong> They are skipped when the cached plot is used. Return what
+you need in the list instead.</li>
+</ol>
 </div>
-<div class="section level2">
-<h2 id="helpers-for-modules-in-extension-packages">Helpers for Modules in Extension Packages<a class="anchor" aria-label="anchor" href="#helpers-for-modules-in-extension-packages"></a>
-</h2>
-<p>A module built on VizModules’ exports (in your own package, say) can
-reuse the helpers the built-in modules share, rather than keeping
-copies:</p>
+<div class="section level3">
+<h3 id="shared-helpers">Shared helpers<a class="anchor" aria-label="anchor" href="#shared-helpers"></a>
+</h3>
+<p>The helpers used by the built-in modules are exported, so your
+package can call them too:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">extendedServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.inputs</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="co"># Waits for NULL data, and converts other types to a data frame.</span></span>
 <span>        <span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/require_data_frame.html">require_data_frame</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span>
 <span></span>
-<span>        <span class="co"># A faceted plot has no editable main title: swap in the facet title inputs.</span></span>
+<span>        <span class="co"># Shows the facet title controls in place of the main title's when faceted.</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observe.html" class="external-link">observe</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>            <span class="fu"><a href="../reference/toggle_facet_title_inputs.html">toggle_facet_title_inputs</a></span><span class="op">(</span><span class="va">session</span>, <span class="fu"><a href="../reference/nz_value.html">nz_value</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">facet.by</span><span class="op">)</span>, hidden <span class="op">=</span> <span class="va">hide.inputs</span><span class="op">)</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span></span>
 <span>        <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="co"># "" (nothing chosen), NA and NULL all become NULL.</span></span>
+<span>            <span class="co"># "", NA, and NULL all become NULL.</span></span>
 <span>            <span class="va">facet.by</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/blank_to_null.html">blank_to_null</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">facet.by</span><span class="op">)</span></span>
-<span>            <span class="co"># Jitter stays put across rebuilds instead of redrawing on every input change.</span></span>
+<span>            <span class="co"># Keeps jittered points in place between redraws.</span></span>
 <span>            <span class="fu"><a href="../reference/with_stable_seed.html">with_stable_seed</a></span><span class="op">(</span><span class="fu">build_my_plotly_figure</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, facet.by <span class="op">=</span> <span class="va">facet.by</span><span class="op">)</span><span class="op">)</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">reset</span>, <span class="op">{</span></span>
-<span>            <span class="co"># Restore the group colour picker to the mapping in `defaults`.</span></span>
 <span>            <span class="fu"><a href="../reference/reset_group_colors.html">reset_group_colors</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"palette.colours"</span>, <span class="va">defaults</span>, <span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_data.html" class="external-link">groups</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">default_palette_values</span><span class="op">)</span></span>
 <span>            <span class="fu"><a href="../reference/reset_plotly_inputs.html">reset_plotly_inputs</a></span><span class="op">(</span><span class="va">session</span>, <span class="va">defaults</span><span class="op">)</span></span>
 <span>        <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>On the UI side,
-<code>uniform_subplot_spacing_inputs_ui(ns, defaults)</code> adds the
-subplot spacing controls to a Facet tab
-(<code><a href="../reference/reset_plotly_inputs.html">reset_plotly_inputs()</a></code> already resets them, and
-<code><a href="../reference/apply_facet_subplot_spacing.html">apply_facet_subplot_spacing()</a></code> applies them), and
-<code>uniform_stats_inputs_ui(ns, defaults)</code> adds the Stats tab
-(<code><a href="../reference/reset_stats_inputs.html">reset_stats_inputs()</a></code> resets it). Seed a
-<code><a href="../reference/multiColorPicker.html">multiColorPicker()</a></code> built inside <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>
-from <code>default_group_colors(defaults, "palette.colours")</code>. See
-the “Adding a New Module” vignette for the full list.</p>
+<p><code><a href="../articles/adding-a-new-module.html">vignette("adding-a-new-module", package = "VizModules")</a></code>
+lists them all, including the ready-made Axes, Legend, Lines, Plotly,
+and Stats tabs.</p>
+</div>
 </div>
 <div class="section level2">
-<h2 id="best-practices">Best Practices<a class="anchor" aria-label="anchor" href="#best-practices"></a>
+<h2 id="updating-your-own-inputs">Updating your own inputs<a class="anchor" aria-label="anchor" href="#updating-your-own-inputs"></a>
 </h2>
-<p>When you add a free-text control of your own, debounce it.
-<code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> reports on every keystroke, so a base module
-reading it directly is rebuilt once per character — and if the text is
-an expression, most of those characters describe something that cannot
-parse yet:</p>
+<p><strong>Text inputs.</strong> <code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> reports every
+keystroke, so the plot is redrawn for each character. Wrap it in
+<code><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce()</a></code> to wait until the user stops typing:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myModuleServer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">data</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="co"># Once, in the moduleServer body (where the wrapper's own input lives),</span></span>
-<span>        <span class="co"># not inside the reactive below. 500-800ms is a good range.</span></span>
+<span>        <span class="co"># Create this once, outside any reactive.</span></span>
 <span>        <span class="va">query</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">query</span><span class="op">)</span>, <span class="fl">700</span><span class="op">)</span></span>
 <span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
@@ -489,40 +435,25 @@ parse yet:</p>
 <span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span><span class="va">id</span>, <span class="va">filtered</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Select, numeric, and checkbox inputs need no such treatment — they
-report discrete choices, not keystrokes. See the “Debouncing Free-Text
-Inputs” section of
-<code><a href="../articles/adding-a-new-module.html">vignette("adding-a-new-module", package = "VizModules")</a></code> for
-the full rationale.</p>
-<ol style="list-style-type: decimal">
-<li><p><strong>Keep wrapper logic focused</strong>: Each wrapper should
-add a cohesive set of related functionality.</p></li>
-<li><p><strong>Document the data requirements</strong>: If your wrapper
-expects certain columns, a specific class or data structure, etc,
-document this clearly.</p></li>
-<li><p><strong>Use reactive expressions</strong>: Use reactive data
-inputs.</p></li>
-<li><p><strong>Test the namespace</strong>: If inputs aren’t working,
-check that you’re handling namespaces correctly. A common symptom of
-namespace issues is that inputs seem to have no effect.</p></li>
-<li><p><strong>Consider composability</strong>: Design your wrappers so
-they could potentially be wrapped by even higher-level modules.</p></li>
-<li><p><strong>Prefer reactive <code>defaults</code> over
-<code>update*Input()</code></strong>: To drive a base module parameter
-from your wrapper’s state, pass a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> in
-<code>defaults</code>. Pushing values with <code>update*Input()</code>
-costs an extra render on every change. When you must update one of your
-<em>own</em> inputs from the server, call
-<code><a href="https://rdrr.io/pkg/shiny/man/freezeReactiveValue.html" class="external-link">freezeReactiveValue()</a></code> on it first so readers pause instead
-of rendering with the stale value. Freezing does not cover an input you
-rebuild with <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>, though. In those cases, resolve
-the value server-side and have the plot read that instead, as
-<code><a href="../reference/setup_group_colors.html">setup_group_colors()</a></code> does for a colour picker (see the
-“Updating Your Own Inputs From the Server” section in
-<code><a href="../articles/adding-a-new-module.html">vignette("adding-a-new-module", package = "VizModules")</a></code> for
-more info).</p></li>
-</ol>
-<p>See any of the existing modules for clear reference examples.</p>
+<p><code><a href="../reference/safe_eval_filter.html">safe_eval_filter()</a></code> evaluates a filter typed by the user,
+and allows only a fixed set of harmless operations. Never use
+<code>eval(parse())</code> on user input.</p>
+<p><strong>Inputs you update from the server.</strong> Call
+<code>freezeReactiveValue(input, "name")</code> just before
+<code>update*Input()</code>, so that the plot waits for the new value.
+This does not work for inputs built in <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>. For
+those, see “Updating inputs from the server” in
+<code><a href="../articles/adding-a-new-module.html">vignette("adding-a-new-module", package = "VizModules")</a></code>.</p>
+</div>
+<div class="section level2">
+<h2 id="before-you-share-a-wrapper">Before you share a wrapper<a class="anchor" aria-label="anchor" href="#before-you-share-a-wrapper"></a>
+</h2>
+<ul>
+<li>Document the columns or data structure it needs.</li>
+<li>Accept data as a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code>.</li>
+<li>Put two copies in one app with different <code>id</code>s, and check
+that they do not affect each other.</li>
+</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

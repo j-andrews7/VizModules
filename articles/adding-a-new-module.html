@@ -79,555 +79,362 @@
 
     
     
-<p>This checklist walks through how to add a new plotting module to
-<strong>VizModules</strong> so it matches the package’s organization,
-documentation, and testing standards.</p>
-<p><strong>VizModules</strong> modules are designed to be a joy to use,
-which requires some discipline to implement in a consistent way. This
-checklist may seem daunting at first glance, but most of the items
-already have helpers to implement them.</p>
-<p>And a fair few are to keep you from shooting yourself in the foot and
-avoiding most of the common module pitfalls.</p>
-<p>The figure below shows the steps a module runs and the helper behind
-each. A new module supplies its own controls and plot function (steps 1
-and 3) and calls the shared helpers for the rest.</p>
+<p>This vignette is for contributors adding a plot module to
+<strong>VizModules</strong> itself. To build on an existing module in
+your own app or package, see
+<code><a href="../articles/custom-modules.html">vignette("custom-modules", package = "VizModules")</a></code>.</p>
+<p>A module turns a plotting function into a set of controls, a plot,
+and the server code between them. The figure shows the steps it runs and
+the helper for each. You write the controls and the call to the plotting
+function (steps 1 and 3). Shared helpers do the rest.</p>
 <p><img src="../reference/figures/vizmodules-module-anatomy.svg" class="r-plt" alt="The steps inside a VizModules module, the exported helper behind each, and the points where a module can be extended." width="100%"></p>
-<p>If you are working with an AI coding agent, the package ships an <a href="https://agentskills.io" class="external-link">Agent Skill</a> covering exactly this
-checklist - <strong><code>vizmodules-new-module</code></strong> - along
-with the required roxygen sections, the uniform input helpers, the traps
-that have cost real time here, and file templates to copy. Install it
-(and its two siblings) into your project with
-<code>VizModules::use_vizmodules_skills(".")</code>, or pass
-<code>client = "copilot"</code> / <code>client = "claude"</code> to
-write to <code>.github/skills/</code> or <code>.claude/skills/</code>
-instead of the default <code>.agents/skills/</code>. The skills live in
-<code>inst/skills/</code> in this repository, so <strong>keep them in
-step with this vignette</strong> when you change a convention it
-documents.</p>
+<p><strong>Start from the templates</strong> in
+<code>inst/skills/vizmodules-new-module/templates/</code>. They are a
+working UI, server, app, and test file with placeholders to replace, and
+they follow everything described below. Coding agents can use them
+through the <code>vizmodules-new-module</code> skill, which
+<code><a href="../reference/use_vizmodules_skills.html">VizModules::use_vizmodules_skills()</a></code> installs. If you change
+a convention described here, update the skill as well.</p>
 <div class="section level2">
-<h2 id="quick-checklist">Quick Checklist<a class="anchor" aria-label="anchor" href="#quick-checklist"></a>
+<h2 id="name-the-module-and-create-its-files">1. Name the module and create its files<a class="anchor" aria-label="anchor" href="#name-the-module-and-create-its-files"></a>
 </h2>
-<ul class="task-list">
-<li>
-<label><input type="checkbox">Pick the plot function you are
-wrapping and name your module accordingly:</label>
-<ul>
-<li>For <strong>dittoViz</strong> functions: use
-<code>dittoViz_&lt;PlotName&gt;</code> (e.g.,
-<code>dittoViz_scatterPlot</code> for
-<code><a href="https://rdrr.io/pkg/dittoViz/man/scatterPlot.html" class="external-link">dittoViz::scatterPlot</a></code>)</li>
-<li>For <strong>plotthis</strong> functions: use
-<code>plotthis_&lt;PlotName&gt;</code> (e.g.,
-<code>plotthis_AreaPlot</code> for <code><a href="https://pwwang.github.io/plotthis/reference/AreaPlot.html" class="external-link">plotthis::AreaPlot</a></code>)</li>
-<li>For <strong>custom/standalone</strong> functions: use the plot name
-directly (e.g., <code>linePlot</code>, <code>piePlot</code>)</li>
-</ul>
-</li>
-<li><label><input type="checkbox">If adding a brand-new plotting
-function (e.g., <code>piePlot</code>), define and document that plot
-function first, then wrap it with the module.</label></li>
-<li><label><input type="checkbox">Create the three core files:
-<code>R/&lt;moduleName&gt;_module_ui.R</code>,
-<code>R/&lt;moduleName&gt;_module_server.R</code>, and
-<code>R/&lt;moduleName&gt;_module_app.R</code>.</label></li>
-<li><label><input type="checkbox">Document UI, server, and app
-functions with roxygen (<code>@export</code>, params,
-examples).</label></li>
-<li>
-<label><input type="checkbox">In the UI function docstring, add
-<strong>three required sections</strong>:</label>
-<ul>
-<li>
-<code>@section Plot parameters not implemented or with altered functionality:</code>
-- List inputs not exposed and why</li>
-<li>
-<code>@section Plot parameters and defaults:</code> - Document all
-exposed parameters with UI labels and defaults</li>
-<li>
-<code>@section Plot parameters implementing new functionality:</code>
-- Document any new or plotly-specific controls (axes, ticks, reference
-lines, etc)</li>
-</ul>
-</li>
-<li><label><input type="checkbox">Add an example app that uses the
-module twice to prove multi-instance behavior.</label></li>
-<li><label><input type="checkbox">Wire up reactive
-<code>defaults</code> support so parent apps can drive parameters from
-app state (see <a href="#supporting-reactive-defaults">Supporting
-Reactive Defaults</a>).</label></li>
-<li><label><input type="checkbox">Freeze any input you update from the
-server so the plot does not render twice (see <a href="#updating-your-own-inputs-from-the-server">Updating Your Own
-Inputs From the Server</a>).</label></li>
-<li><label><input type="checkbox">Debounce any free-text input the
-plot reads, so a <code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> does not rebuild the plot once
-per keystroke (see <a href="#debouncing-free-text-inputs">Debouncing
-Free-Text Inputs</a>).</label></li>
-<li><label><input type="checkbox">Wire up manual layout-edit
-persistence so user-dragged titles, legends, annotations, and colorbars
-survive re-renders (see <a href="#persisting-manual-layout-edits">Persisting Manual Layout
-Edits</a>).</label></li>
-<li><label><input type="checkbox">Cover the base plotting function
-with <code>testthat</code>; cover the module/app with
-<code>testServer</code> where feasible.</label></li>
-<li><label><input type="checkbox">Note any <code>ggplotly</code>
-conversion quirks that change or drop functionality.</label></li>
-<li><label><input type="checkbox"><strong>Never use
-<code>eval(str2expression())</code> on raw user input.</strong> Use
-<code><a href="../reference/safe_eval_filter.html">safe_eval_filter()</a></code>, <code><a href="../reference/validate_expression.html">validate_expression()</a></code>, or
-<code><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn()</a></code> instead (see <a href="#sanitizing-user-provided-expressions">Sanitizing User-Provided
-Expressions</a> below).</label></li>
-<li><label><input type="checkbox">If you write any CSS, anchor every
-selector on a class this package owns — a stylesheet goes into the host
-app’s document unscoped (see <a href="#styling-and-css-containment">Styling and CSS
-Containment</a>).</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="naming-organization">Naming &amp; Organization<a class="anchor" aria-label="anchor" href="#naming-organization"></a>
-</h2>
-<ul class="task-list">
-<li>
-<label><input type="checkbox">File names follow the module naming
-pattern:</label>
-<ul>
-<li>
-<strong>dittoViz wrappers</strong>:
-<code>dittoViz_&lt;PlotName&gt;_module_ui.R</code> (e.g.,
-<code>dittoViz_scatterPlot_module_ui.R</code>)</li>
-<li>
-<strong>plotthis wrappers</strong>:
-<code>plotthis_&lt;PlotName&gt;_module_ui.R</code> (e.g.,
-<code>plotthis_AreaPlot_module_ui.R</code>)</li>
-<li>
-<strong>Custom modules</strong>:
-<code>&lt;plotName&gt;_module_ui.R</code> (e.g.,
-<code>linePlot_module_ui.R</code>)</li>
-</ul>
-</li>
-<li>
-<label><input type="checkbox">Function names follow the pattern:
-<code>&lt;moduleName&gt;InputsUI()</code>,
-<code>&lt;moduleName&gt;OutputUI()</code>,
-<code>&lt;moduleName&gt;Server()</code>,
-<code>&lt;moduleName&gt;App()</code>.</label>
-<ul>
-<li>Examples: <code><a href="../reference/plotthis_AreaPlotInputsUI.html">plotthis_AreaPlotInputsUI()</a></code>,
-<code><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer()</a></code>,
-<code><a href="../reference/linePlotApp.html">linePlotApp()</a></code>
-</li>
-</ul>
-</li>
-<li><label><input type="checkbox">Internal helpers stay in existing
-helper files when broadly useful; otherwise keep them inside the module
-file.</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="documentation-standards">Documentation Standards<a class="anchor" aria-label="anchor" href="#documentation-standards"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">Roxygen headers include title,
-description, parameters, return value, authors, and
-<code>@export</code>.</label></li>
-<li><label><input type="checkbox">Examples show minimal, runnable
-usage with a small dataset.</label></li>
-<li><label><input type="checkbox"><strong>The UI function must include
-three documentation sections:</strong></label></li>
-</ul>
+<table class="table">
+<thead><tr class="header">
+<th>Plotting function</th>
+<th>Module name</th>
+<th>Example</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>From dittoViz</td>
+<td><code>dittoViz_&lt;plotName&gt;</code></td>
+<td><code>dittoViz_scatterPlot</code></td>
+</tr>
+<tr class="even">
+<td>From plotthis</td>
+<td><code>plotthis_&lt;PlotName&gt;</code></td>
+<td><code>plotthis_AreaPlot</code></td>
+</tr>
+<tr class="odd">
+<td>Written for this package</td>
+<td>the plot’s name</td>
+<td><code>linePlot</code></td>
+</tr>
+</tbody>
+</table>
+<p>Each module has three files and four exported functions, with the
+same arguments in every module:</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>File in <code>R/</code>
+</th>
+<th>Functions</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>&lt;module&gt;_module_ui.R</code></td>
+<td>
+<code>&lt;module&gt;InputsUI(id, data, defaults = NULL, title = NULL, columns = 2)</code><br><code>&lt;module&gt;OutputUI(id, resizable = TRUE)</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>&lt;module&gt;_module_server.R</code></td>
+<td><code>&lt;module&gt;Server(id, data, hide.inputs = NULL, hide.tabs = NULL, defaults = NULL)</code></td>
+</tr>
+<tr class="odd">
+<td><code>&lt;module&gt;_module_app.R</code></td>
+<td><code>&lt;module&gt;App(data_list = NULL, defaults = NULL, hide.inputs = NULL, hide.tabs = NULL)</code></td>
+</tr>
+</tbody>
+</table>
 <div class="section level3">
-<h3 id="section-plot-parameters-not-implemented-or-with-altered-functionality">1.
-<code>@section Plot parameters not implemented or with altered functionality:</code><a class="anchor" aria-label="anchor" href="#section-plot-parameters-not-implemented-or-with-altered-functionality"></a>
+<h3 id="if-the-plotting-function-is-new">If the plotting function is new<a class="anchor" aria-label="anchor" href="#if-the-plotting-function-is-new"></a>
 </h3>
-<p>List all parameters from the base plot function that are
-<strong>not</strong> exposed via UI inputs, with explanations:</p>
+<p>Write, document, and test the plotting function before building the
+module around it.</p>
+<ul>
+<li>Follow the existing functions: data first, <code>...</code> last,
+and the same palette arguments.</li>
+<li>Document the data it expects, such as a table that is already
+summarized.</li>
+<li>In <code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code> and <code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code>, a data column
+with the same name as one of your arguments is used in place of the
+argument. Copy what you need into local variables first, and test with
+columns named <code>x</code> and <code>y</code>.</li>
+<li>plotly sorts its copy of the data by the color column before
+splitting it into traces. A vector passed directly, such as
+<code>error_y = list(array = ...)</code>, is not sorted with it, so
+values end up on the wrong points. Sort the data by the color column
+first, as <code><a href="../reference/linePlot.html">linePlot()</a></code> does with
+<code>.group_rows_by_trace()</code>.</li>
+</ul>
+</div>
+</div>
+<div class="section level2">
+<h2 id="build-the-ui">2. Build the UI<a class="anchor" aria-label="anchor" href="#build-the-ui"></a>
+</h2>
+<div class="section level3">
+<h3 id="choose-what-to-expose">Choose what to expose<a class="anchor" aria-label="anchor" href="#choose-what-to-expose"></a>
+</h3>
+<p>For each argument of the plotting function, either give it a control
+or leave it out and document why. Common reasons to leave one out are
+that plotly already lets users edit it (titles, legend position) or that
+<code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code> does not support it.</p>
+</div>
+<div class="section level3">
+<h3 id="shared-tabs">Shared tabs<a class="anchor" aria-label="anchor" href="#shared-tabs"></a>
+</h3>
+<p>Use these helpers for the standard tabs. Each takes <code>ns</code>
+and <code>defaults</code>, and has a reset function to call when the
+user clicks <strong>Reset</strong>.</p>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Helper</th>
+<th>Controls</th>
+<th>Reset function</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code><a href="../reference/uniform_axes_inputs_ui.html">uniform_axes_inputs_ui()</a></code></td>
+<td>Fonts, borders, gridlines, ticks, and facet titles</td>
+<td><code><a href="../reference/reset_axes_inputs.html">reset_axes_inputs()</a></code></td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/uniform_legend_inputs_ui.html">uniform_legend_inputs_ui()</a></code></td>
+<td>Legend visibility, fonts, and text sizes</td>
+<td><code><a href="../reference/reset_legend_inputs.html">reset_legend_inputs()</a></code></td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/uniform_lines_inputs_ui.html">uniform_lines_inputs_ui()</a></code></td>
+<td>Reference lines</td>
+<td><code><a href="../reference/reset_lines_inputs.html">reset_lines_inputs()</a></code></td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/uniform_plotly_inputs_ui.html">uniform_plotly_inputs_ui()</a></code></td>
+<td>Download format, margins, and drawn shapes</td>
+<td><code><a href="../reference/reset_plotly_inputs.html">reset_plotly_inputs()</a></code></td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/uniform_subplot_spacing_inputs_ui.html">uniform_subplot_spacing_inputs_ui()</a></code></td>
+<td>Space between facet panels, for the Facet tab</td>
+<td><code><a href="../reference/reset_plotly_inputs.html">reset_plotly_inputs()</a></code></td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/uniform_stats_inputs_ui.html">uniform_stats_inputs_ui()</a></code></td>
+<td>Statistical tests and brackets</td>
+<td><code><a href="../reference/reset_stats_inputs.html">reset_stats_inputs()</a></code></td>
+</tr>
+<tr class="odd">
+<td><code><a href="../reference/uniform_annotation_inputs_ui.html">uniform_annotation_inputs_ui()</a></code></td>
+<td>Highlighting and labelling points</td>
+<td><code><a href="../reference/reset_annotation_inputs.html">reset_annotation_inputs()</a></code></td>
+</tr>
+<tr class="even">
+<td><code><a href="../reference/uniform_colorscale_inputs_ui.html">uniform_colorscale_inputs_ui()</a></code></td>
+<td>A continuous color scale</td>
+<td><code><a href="../reference/reset_colorscale_inputs.html">reset_colorscale_inputs()</a></code></td>
+</tr>
+</tbody>
+</table>
+<p>Some have <code>include.*</code> arguments for optional controls,
+such as <code>include.rotate = TRUE</code> for bar plots.</p>
+</div>
+<div class="section level3">
+<h3 id="your-own-inputs">Your own inputs<a class="anchor" aria-label="anchor" href="#your-own-inputs"></a>
+</h3>
+<ul>
+<li>Read every default with
+<code>get_default(defaults, key, fallback, validator)</code>.</li>
+<li>Use <code><a href="../reference/viz_select_input.html">viz_select_input()</a></code> and
+<code><a href="../reference/update_viz_select.html">update_viz_select()</a></code> in place of <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code>
+and <code><a href="https://rdrr.io/pkg/shiny/man/updateSelectInput.html" class="external-link">updateSelectInput()</a></code>. They stay fast with thousands of
+choices. An empty string means no selection, and is shown as
+<code>(none)</code>.</li>
+<li>Use <code>discrete_choices(data, keep = )</code> for color, shape,
+and group selectors, and <code>facet_check(data)</code> for facet
+selectors. Both leave out columns with 50 or more levels, such as IDs.
+Pass the input’s own default as <code>keep</code> so that it is always
+offered.</li>
+<li>Keep labels short and capitalized (<code>"Group By"</code>), and
+close to the argument name.</li>
+<li>Explain anything unclear in a tooltip:</li>
+</ul>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/shinyBS/man/tipify.html" class="external-link">tipify</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="../reference/viz_select_input.html">viz_select_input</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"group.by"</span><span class="op">)</span>, <span class="st">"Group By"</span>,</span>
+<span>        choices <span class="op">=</span> <span class="va">cat.choices</span>,</span>
+<span>        selected <span class="op">=</span> <span class="fu"><a href="../reference/get_default.html">get_default</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="st">"group.by"</span>, <span class="st">""</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">cat.choices</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    <span class="st">"Column used to split each category into side-by-side bars"</span>,</span>
+<span>    placement <span class="op">=</span> <span class="st">"top"</span>, options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>container <span class="op">=</span> <span class="st">"body"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>If you add CSS or a new kind of input, read “Writing your own input”
+in <code><a href="../articles/custom-shiny-inputs.html">vignette("custom-shiny-inputs", package = "VizModules")</a></code>
+first. A module’s CSS applies to the whole page of any app that uses
+it.</p>
+</div>
+<div class="section level3">
+<h3 id="document-the-inputs">Document the inputs<a class="anchor" aria-label="anchor" href="#document-the-inputs"></a>
+</h3>
+<p>The <code>*InputsUI()</code> help page needs three sections. Users
+rely on them to find input IDs.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co">#' @section Plot parameters not implemented or with altered functionality:</span></span>
 <span><span class="co">#' The following [plotthis::AreaPlot()] parameters are not available via UI inputs:</span></span>
-<span><span class="co">#' \itemize{</span></span>
-<span><span class="co">#'   \item \code{xlab} - X-axis label (plotly allows interactive editing)</span></span>
-<span><span class="co">#'   \item \code{ylab} - Y-axis label (plotly allows interactive editing)</span></span>
-<span><span class="co">#'   \item \code{title} - Plot title (plotly allows interactive editing)</span></span>
-<span><span class="co">#'   \item \code{subtitle} - Plot subtitle (not supported in plotly)</span></span>
-<span><span class="co">#'   \item \code{legend.position} - Legend positioning (plotly allows interactive repositioning)</span></span>
-<span><span class="co">#'   \item \code{split_by} - Split variable (returns a patchwork object, not supported in plotly)</span></span>
-<span><span class="co">#'   \item \code{palette} - Managed internally via the palette selection UI</span></span>
-<span><span class="co">#' }</span></span></code></pre></div>
+<span><span class="co">#'</span></span>
+<span><span class="co">#' - `title` - Plot title (plotly allows interactive editing)</span></span>
+<span><span class="co">#' - `split_by` - Split variable (returns a patchwork object, not supported in plotly)</span></span>
+<span><span class="co">#'</span></span>
+<span><span class="co">#' @section Plot parameters and defaults:</span></span>
+<span><span class="co">#' The following [plotthis::AreaPlot()] parameters can be accessed via UI inputs and/or the `defaults` argument:</span></span>
+<span><span class="co">#'</span></span>
+<span><span class="co">#' - `x` - X-axis variable (UI: "X Values", default: 2nd categorical variable)</span></span>
+<span><span class="co">#' - `alpha` - Area fill transparency (UI: "Alpha", default: 1)</span></span>
+<span><span class="co">#'</span></span>
+<span><span class="co">#' @section Parameters controlling additional functionality:</span></span>
+<span><span class="co">#' The following parameters implementing new functionality or controlling plotly-specific features are also available:</span></span>
+<span><span class="co">#'</span></span>
+<span><span class="co">#' - `axis.title.font.size` - Axis title font size (UI: "Axis Title Size", default: 18)</span></span>
+<span><span class="co">#' - `hline.intercepts` - Y-coordinates for horizontal reference lines (UI: "Y-intercepts", default: "")</span></span></code></pre></div>
+<p>Every argument of the plotting function belongs in one of the first
+two. Where the input ID differs from the argument name, give the ID.</p>
 </div>
-<div class="section level3">
-<h3 id="section-plot-parameters-and-defaults">2. <code>@section Plot parameters and defaults:</code><a class="anchor" aria-label="anchor" href="#section-plot-parameters-and-defaults"></a>
-</h3>
-<p>Document all parameters that <strong>are</strong> exposed, listing
-their UI label and default value:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">#' @section Plot parameters and defaults:</span></span>
-<span><span class="co">#' The following [plotthis::AreaPlot()] parameters can be accessed via UI inputs and/or the \code{defaults} argument:</span></span>
-<span><span class="co">#' \itemize{</span></span>
-<span><span class="co">#'   \item \code{x} - X-axis variable (UI: "X values", default: 2nd categorical variable)</span></span>
-<span><span class="co">#'   \item \code{y} - Y-axis variable (UI: "Y values", default: 2nd numeric variable)</span></span>
-<span><span class="co">#'   \item \code{group_by} - Grouping variable (UI: "Group by", default: 3rd categorical variable or "")</span></span>
-<span><span class="co">#'   \item \code{facet_by} - Faceting variable (UI: "Facet by", default: "")</span></span>
-<span><span class="co">#'   \item \code{theme} - ggplot2 theme (UI: "Theme", default: "theme_this")</span></span>
-<span><span class="co">#'   \item \code{alpha} - Area fill transparency (UI: "Alpha", default: 1)</span></span>
-<span><span class="co">#' }</span></span></code></pre></div>
 </div>
+<div class="section level2">
+<h2 id="build-the-server">3. Build the server<a class="anchor" aria-label="anchor" href="#build-the-server"></a>
+</h2>
 <div class="section level3">
-<h3 id="section-plot-parameters-implementing-new-functionality">3.
-<code>@section Plot parameters implementing new functionality:</code><a class="anchor" aria-label="anchor" href="#section-plot-parameters-implementing-new-functionality"></a>
+<h3 id="draw-and-style-in-separate-steps">Draw and style in separate steps<a class="anchor" aria-label="anchor" href="#draw-and-style-in-separate-steps"></a>
 </h3>
-<p>Document all module-specific parameters (plotly controls, reference
-lines, etc.):</p>
+<p>Drawing the plot is slow, and most controls only change its style.
+Keep the two apart, so that a new font size does not redraw the
+plot:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co">#' The following parameters implementing new functionality or controlling plotly-specific features are also available:</span></span>
-<span><span class="co">#' \itemize{</span></span>
-<span><span class="co">#'   \item \code{axis.font.size} - Axis title font size (UI: "Axis font size", default: 18)</span></span>
-<span><span class="co">#'   \item \code{axis.showline} - Show axis border lines (UI: "Show axis lines", default: TRUE)</span></span>
-<span><span class="co">#'   \item \code{axis.tickfont.size.x} - Size of x-axis tick labels (UI: "X Tick Label Size", default: 12)</span></span>
-<span><span class="co">#'   \item \code{hline.intercepts} - Y-coordinates for horizontal reference lines (UI: "Y-intercepts", default: "")</span></span>
-<span><span class="co">#'   \item \code{hline.colors} - Colors for horizontal lines, comma-separated (UI: "Colors", default: "#000000")</span></span>
-<span><span class="co">#'   \item \code{hline.linetypes} - Line types for horizontal lines, comma-separated (UI: "Line types", default: "dashed")</span></span>
-<span><span class="co">#'   \item \code{vline.intercepts} - X-coordinates for vertical reference lines (UI: "X-intercepts", default: "")</span></span>
-<span><span class="co">#'   \item \code{abline.slopes} - Slopes for diagonal reference lines (UI: "Slopes", default: "")</span></span>
-<span><span class="co">#' }</span></span></code></pre></div>
-<p><strong>Note:</strong> Reference line parameters
-(<code>hline.*</code>, <code>vline.*</code>, <code>abline.*</code>)
-accept comma-separated values to control each line individually.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="functionality-non-exposed-inputs">Functionality &amp; Non-Exposed Inputs<a class="anchor" aria-label="anchor" href="#functionality-non-exposed-inputs"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">For each plot function argument,
-decide: expose, set a fixed default, or drop.</label></li>
-<li><label><input type="checkbox">If dropped or fixed, document it
-inside the UI function (description + reason).</label></li>
-<li><label><input type="checkbox">If <code>ggplotly</code> alters or
-drops a feature (e.g., certain geoms, annotations), note that limitation
-in the UI docs so users know what to expect.</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="example-app-requirement">Example App Requirement<a class="anchor" aria-label="anchor" href="#example-app-requirement"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">Provide an app in
-<code>&lt;plot&gt;_module_app.R</code> as a thin wrapper around
-[createModuleApp()]:</label></li>
-</ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">myPlotApp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data_list</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.inputs</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.tabs</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># With no data, open on the module's showcase example (its entry in</span></span>
-<span>    <span class="co"># .module_showcase()), layering any caller defaults over its own.</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">data_list</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="va">example</span> <span class="op">&lt;-</span> <span class="fu">.module_example</span><span class="op">(</span><span class="st">"myplot"</span><span class="op">)</span></span>
-<span>        <span class="va">data_list</span> <span class="op">&lt;-</span> <span class="va">example</span><span class="op">$</span><span class="va">data_list</span></span>
-<span>        <span class="va">defaults</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/modifyList.html" class="external-link">modifyList</a></span><span class="op">(</span><span class="va">example</span><span class="op">$</span><span class="va">defaults</span>, <span class="va">defaults</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html" class="external-link">%||%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
-<span>    <span class="fu"><a href="../reference/createModuleApp.html">createModuleApp</a></span><span class="op">(</span></span>
-<span>        inputs_ui_fn <span class="op">=</span> <span class="va">myPlotInputsUI</span>,</span>
-<span>        output_ui_fn <span class="op">=</span> <span class="va">myPlotOutputUI</span>,</span>
-<span>        server_fn    <span class="op">=</span> <span class="va">myPlotServer</span>,</span>
-<span>        data_list    <span class="op">=</span> <span class="va">data_list</span>,</span>
-<span>        defaults     <span class="op">=</span> <span class="va">defaults</span>,</span>
-<span>        hide.inputs  <span class="op">=</span> <span class="va">hide.inputs</span>,</span>
-<span>        hide.tabs    <span class="op">=</span> <span class="va">hide.tabs</span>,</span>
-<span>        title        <span class="op">=</span> <span class="st">"Modular myPlots"</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<ul class="task-list">
-<li><label><input type="checkbox"><code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>
-already handles validation, data import, data filtering, and dataset
-switching — no need to duplicate that logic.</label></li>
-<li><label><input type="checkbox">Open the <code>*App()</code> on the
-module’s showcase example when no <code>data_list</code> is given, as
-the other <code>*App()</code> functions do:
-<code>example &lt;- .module_example("&lt;id&gt;")</code>, then use
-<code>example$data_list</code> and layer the caller’s
-<code>defaults</code> over <code>example$defaults</code> (see “Gallery
-App and Figure Builder” below).</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="testing-requirements">Testing Requirements<a class="anchor" aria-label="anchor" href="#testing-requirements"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox"><code>testthat</code>: cover the
-base plotting function’s core behavior and arguments (data handling,
-grouping, palette handling, etc.).</label></li>
-<li><label><input type="checkbox"><code>testServer</code>: cover the
-module/app where feasible.</label></li>
-<li><label><input type="checkbox">Place tests under
-<code>tests/testthat/</code> with clear file names
-(<code>test-&lt;plot&gt;.R</code>,
-<code>test-&lt;plot&gt;-app.R</code>).</label></li>
-<li><label><input type="checkbox">Ensure tests run headless and
-deterministically (seed randomness where needed).</label></li>
-<li><label><input type="checkbox">For new plotting functions, add
-dedicated <code>testthat</code> coverage of the plotting helper itself
-(input validation, defaults, edge cases) in addition to the module
-tests.</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="implementing-a-new-plotting-function-e-g--pieplot">Implementing a New Plotting Function (e.g.,
-<code>piePlot</code>)<a class="anchor" aria-label="anchor" href="#implementing-a-new-plotting-function-e-g--pieplot"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">Add the plotting function under
-<code>R/</code> with full roxygen docs, inputs/returns, and
-examples.</label></li>
-<li><label><input type="checkbox">Keep arguments consistent with
-existing plot functions (data first, <code>...</code> last,
-palette/palcolor patterns).</label></li>
-<li><label><input type="checkbox">Document any assumptions about input
-shape (e.g., pre-summarized table for pies).</label></li>
-<li><label><input type="checkbox">Add <code>testthat</code> coverage
-for the plotting function (happy paths + invalid inputs).</label></li>
-<li><label><input type="checkbox">Only after the plotting function is
-stable, build the module UI/server/app wrappers around it.</label></li>
-<li><label><input type="checkbox">If you pass an array to a trace by
-value (such as <code>error_y = list(array = ...)</code>) on a plot
-coloured by a discrete column, sort the data by that column first.
-plotly re-sorts its own copy by the colour column before splitting it
-into traces, but not your array, so otherwise each series is drawn with
-other series’ values. <code><a href="../reference/linePlot.html">linePlot()</a></code> does this with
-<code>.group_rows_by_trace()</code>; test it on the built figure, with
-colour columns stored as character, factor and ordered
-factor.</label></li>
-<li><label><input type="checkbox">Inside
-<code><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise()</a></code>/<code><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate()</a></code>, a data column named like
-one of your arguments (<code>y</code>, say) masks it. Resolve what the
-verb needs into local variables before calling it, and test with a data
-frame whose columns are literally named <code>x</code> and
-<code>y</code>.</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="drawing-the-plot-once-styling-it-often">Drawing the Plot Once, Styling It Often<a class="anchor" aria-label="anchor" href="#drawing-the-plot-once-styling-it-often"></a>
-</h2>
-<p>Most of a module’s inputs only style the figure: titles, fonts,
-ticks, gridlines, reference lines, the modebar and the legend. Drawing
-the plot itself (a ggplot, converted by <code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code>) is the
-expensive part, so the modules do the two in separate steps, and a
-styling change never redraws the plot.</p>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Put everything that changes what
-is drawn in a function of <code>isolate_fn</code>, and hand it to
-<code><a href="../reference/cached_structure.html">cached_structure()</a></code>. It caches what the function returns,
-keyed on the data, the reactive values named in <code>extra</code>, and
-every input the function reads, so going back to settings already drawn
-(toggling an option back, Reset) re-uses the plot:</label></p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draw_myPlot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">isolate_fn</span><span class="op">)</span> <span class="op">{</span></span>
+<code class="sourceCode R"><span><span class="co"># First statement in moduleServer(). Supports reactive() entries in `defaults`.</span></span>
+<span><span class="va">params</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="va">input</span>, <span class="va">session</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Draws the plot. The result is cached.</span></span>
+<span><span class="va">draw_myPlot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">isolate_fn</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">MyPlotFn</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, x <span class="op">=</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.data</span><span class="op">)</span>, group_by <span class="op">=</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">group.by</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fig <span class="op">=</span> <span class="va">fig</span>, facet.by <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fig <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span>, facet.by <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span><span class="va">base_myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/cached_structure.html">cached_structure</a></span><span class="op">(</span></span>
 <span>    <span class="va">draw_myPlot</span>, <span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>, params <span class="op">=</span> <span class="va">params</span>,</span>
 <span>    extra <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="fu">palette_store</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">Apply the uniform styling inputs
-to it in <code>generate_myPlot</code>, which the render and the source
-download read:</label></p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">generate_myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Styles the cached plot. The render and the source download both use this.</span></span>
+<span><span class="va">generate_myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>    <span class="va">isolate_fn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_auto_update_logic.html">setup_auto_update_logic</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">params</span><span class="op">)</span></span>
 <span>    <span class="va">base</span> <span class="op">&lt;-</span> <span class="fu">base_myPlot</span><span class="op">(</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="../reference/apply_uniform_styling.html">apply_uniform_styling</a></span><span class="op">(</span><span class="va">base</span><span class="op">$</span><span class="va">fig</span>, <span class="va">input</span>, <span class="va">isolate_fn</span>, facet.by <span class="op">=</span> <span class="va">base</span><span class="op">$</span><span class="va">facet.by</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-</li>
-</ul>
-<p>Three rules keep the cache honest:</p>
-<ul>
+<p>The drawing function has three rules. Breaking one gives an outdated
+plot and no error:</p>
+<ol style="list-style-type: decimal">
 <li>
 <strong>Read every input as
-<code>isolate_fn(input$key)</code>.</strong> That is how the cache
-learns which inputs the plot depends on. A wrapped read such as
-<code>isolate_fn(as.numeric(input$size))</code> cannot be recognised, so
-the input would be missing from the key and the plot would go stale.
-Convert outside the call.</li>
+<code>isolate_fn(input$key)</code>.</strong> The cache finds the inputs
+that matter by looking for this form, and reactive defaults depend on it
+too. It does not recognize
+<code>isolate_fn(as.numeric(input$size))</code>, so convert the value
+afterwards.</li>
 <li>
-<strong>Name every other reactive the function reads in
-<code>extra</code></strong>: axis-limit and colour stores, the
-selection, a debounced text input.</li>
+<strong>List every other reactive it reads in
+<code>extra</code></strong>: color and axis limit stores, the selected
+points, and debounced text.</li>
 <li>
-<strong>No side effects.</strong> A cache hit skips the function, so
-it must not show notifications or write <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>s.
-Return anything else the module needs (a stats table, notes to show) in
-the list; <code>.structure_note()</code> and
-<code>.structure_notifier()</code> show notes from the styling step, and
-the built-in Box and yPlot modules are worked examples.</li>
-</ul>
-<p>Anything drawn over the plot that depends on its panels (stat
-brackets, fit lines, marginal plots) belongs in the cached function.
-Reference lines and the other uniform styling are applied afterwards and
-skip marginal panels on their own.</p>
+<strong>Do not show notifications or set reactive values in
+it.</strong> They are skipped when the cached plot is used. Return them
+in the list instead. <code>.structure_note()</code> creates a message to
+return, and <code>.structure_notifier()</code> shows it.</li>
+</ol>
+<p>Brackets, fit lines, and marginal plots depend on the panels, so add
+them in the drawing function. <code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code> adds
+reference lines and all other shared styling.</p>
 </div>
-<div class="section level2">
-<h2 id="supporting-reactive-defaults">Supporting Reactive Defaults<a class="anchor" aria-label="anchor" href="#supporting-reactive-defaults"></a>
-</h2>
-<p>An entry in <code>defaults</code> may be a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code>
-rather than a fixed value, so a parent app can make an input follow its
-state without the double render that <code>update*Input()</code> causes
-(see
-<code><a href="../articles/defaults-and-hiding.html">vignette("defaults-and-hiding", package = "VizModules")</a></code>).
-Two lines wire this up, and they are required in every new module.</p>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Make the first statement of your
-<code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> body build the parameter store:</label></p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">params</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="va">input</span>, <span class="va">session</span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">Pass that store to
-<code><a href="../reference/cached_structure.html">cached_structure()</a></code> and to
-<code><a href="../reference/setup_auto_update_logic.html">setup_auto_update_logic()</a></code> in your generate reactive, as
-above. The <code>isolate_fn</code> each gives you then resolves
-store-backed reads:</label></p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">draw_myPlot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">isolate_fn</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">...</span></span>
-<span>    <span class="va">main</span> <span class="op">=</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">main</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-</li>
-</ul>
-<p>Easy. <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> returns
-<code>NULL</code> when no entry is reactive, in which case
-<code>isolate_fn</code> is the plain
-<code><a href="https://rdrr.io/r/base/identity.html" class="external-link">identity()</a></code>/<code><a href="https://rdrr.io/pkg/shiny/man/isolate.html" class="external-link">isolate()</a></code> it has always been. When
-a store is present, <code>isolate_fn</code> recognises direct
-<code>input$&lt;key&gt;</code> reads and resolves them from the store
-instead, so your existing read sites need no edits, as long as they stay
-in the <code>isolate_fn(input$&lt;key&gt;)</code> form. A wrapped read
-such as <code>isolate_fn(as.numeric(input$size))</code> cannot be
-recognised and will not support a reactive default; do the conversion
-outside the call instead.</p>
-<p>Your <code>*InputsUI()</code> and reset observer need no special
-handling: both go through <code><a href="../reference/get_default.html">get_default()</a></code>, which resolves
-reactive entries on its own. Reset therefore restores the reactive’s
-current value.</p>
+<div class="section level3">
+<h3 id="render-and-keep-manual-edits">Render, and keep manual edits<a class="anchor" aria-label="anchor" href="#render-and-keep-manual-edits"></a>
+</h3>
+<p>Users can drag titles, legends, and annotations. Two functions keep
+those changes when the plot is redrawn:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Near the top of the server. The source must be unique to this module instance.</span></span>
+<span><span class="va">plot_source</span> <span class="op">&lt;-</span> <span class="va">session</span><span class="op">$</span><span class="fu">ns</span><span class="op">(</span><span class="st">"myplot"</span><span class="op">)</span></span>
+<span><span class="va">edit_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_manual_edits.html">setup_manual_edits</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">plot_source</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">output</span><span class="op">$</span><span class="va">myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.data</span><span class="op">)</span></span>
+<span>    <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/apply_render_margins.html">apply_render_margins</a></span><span class="op">(</span><span class="fu">generate_myPlot</span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span> <span class="co"># must be last</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> must be last. When only the
+layout has changed, it sends the new layout to the browser and stops the
+render there.</p>
+<p>Do not wrap <code><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly()</a></code> in a general
+<code><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch()</a></code>. Shiny pauses a render by signalling a
+condition, and catching it leaves a blank plot. Use <code><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req()</a></code>
+and <code>if</code> instead.</p>
 </div>
-<div class="section level2">
-<h2 id="updating-your-own-inputs-from-the-server">Updating Your Own Inputs From the Server<a class="anchor" aria-label="anchor" href="#updating-your-own-inputs-from-the-server"></a>
-</h2>
-<p>Modules often derive a value on the server and push it back into one
-of their own controls, e.g. an auto-calculated y-axis range, a
-regenerated list of stat comparison pairs, a rebuilt colour picker.
-<code>update*Input()</code> is an asynchronous round-trip to the
-browser, so the plot renders <strong>twice</strong>: once immediately
-with the stale value, then again when the client echoes the new one.
-This is annoying as hell and can be avoided by freezing the input before
-you update it:</p>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Call
-<code><a href="https://rdrr.io/pkg/shiny/man/freezeReactiveValue.html" class="external-link">freezeReactiveValue()</a></code> on the input immediately before you
-update it:</label></p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stat.x</span>, <span class="op">{</span></span>
-<span>    <span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/generate_pair_strings.html">generate_pair_strings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">$</span><span class="va">stat.x</span><span class="op">)</span></span>
+<div class="section level3">
+<h3 id="updating-inputs-from-the-server">Updating inputs from the server<a class="anchor" aria-label="anchor" href="#updating-inputs-from-the-server"></a>
+</h3>
+<p>When the server changes one of the module’s own inputs, the new value
+goes to the browser and back. Unless you prevent it, the plot is drawn
+twice: with the old value, then with the new one. What to do depends on
+the input.</p>
+<p><strong>Ordinary inputs: freeze.</strong> Call
+<code><a href="https://rdrr.io/pkg/shiny/man/freezeReactiveValue.html" class="external-link">freezeReactiveValue()</a></code> just before the update, so that the
+plot waits for the new value:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/observeEvent.html" class="external-link">observeEvent</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.data</span>, <span class="op">{</span></span>
+<span>    <span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/generate_pair_strings.html">generate_pair_strings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">input</span><span class="op">$</span><span class="va">x.data</span><span class="op">)</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/freezeReactiveValue.html" class="external-link">freezeReactiveValue</a></span><span class="op">(</span><span class="va">input</span>, <span class="st">"stat.pairs"</span><span class="op">)</span></span>
 <span>        <span class="fu"><a href="../reference/update_viz_select.html">update_viz_select</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"stat.pairs"</span>,</span>
 <span>            choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">""</span>, <span class="va">pairs</span><span class="op">)</span>, selected <span class="op">=</span> <span class="fu"><a href="../reference/default_stat_pairs.html">default_stat_pairs</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="va">pairs</span><span class="op">)</span></span>
 <span>        <span class="op">)</span></span>
 <span>    <span class="op">}</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-</li>
-</ul>
-<p>Freezing pauses everything that reads that input until the real value
-arrives, so the intermediate render never happens. Three rules:</p>
-<ul>
-<li>
-<strong>Freeze only when you are definitely going to
-update.</strong> A frozen input that never receives a value leaves the
-plot suspended. Keep the freeze inside the same <code>if</code> branch
-as the <code>update*Input()</code> call.</li>
-<li>
-<strong>Do not add a catch-all <code><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch()</a></code> to your
-<code><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly()</a></code>.</strong> The pause is delivered as a silent
-condition; swallowing it turns a clean pause into a blank plot. Guard
-with <code><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req()</a></code> and explicit <code>if</code> branches
-instead.</li>
-</ul>
-<p>This does not apply to the reset observer, where a burst of updates
-is expected.</p>
-<div class="section level3">
-<h3 id="inputs-rebuilt-by-renderui">Inputs Rebuilt by <code>renderUI()</code><a class="anchor" aria-label="anchor" href="#inputs-rebuilt-by-renderui"></a>
-</h3>
-<p>Freezing does <strong>not</strong> cover an input your module
-rebuilds with <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>, such as a [multiColorPicker()]
-whose groups follow the data. A freeze pauses only the readers that run
-<em>after</em> it in that flush, and at startup the plot output runs
-first. The freeze lands too late to pause anything, and the value the
-freshly built input reports then rebuilds the plot for a mapping it was
-already drawing.</p>
-<p>In short, this results in the plot being re-rendered one or more
-times in a way that can be annoying, particularly for large data
-sets.</p>
-<p>Give the plot a server-side value to read instead, so the client’s
-echo is compared against what is already in use rather than against
-<code>NULL</code>. For a colour picker,
-<code><a href="../reference/setup_group_colors.html">setup_group_colors()</a></code> does this for you — it resolves the
-mapping as soon as the group set is known and holds it in a
-<code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>, which only invalidates on a real change:</p>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Create the store beside your
-group-levels reactive:</label></p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<span><span class="op">}</span>, priority <span class="op">=</span> <span class="fl">998</span><span class="op">)</span></span></code></pre></div>
+<p>Freeze only when an update will follow, which means inside the same
+<code>if</code>. A frozen input that is never updated leaves the plot
+waiting. The <code>priority</code> makes this run before the plot is
+drawn. The drawing function should read a frozen input before it starts
+drawing. The <strong>Reset</strong> observer does not need to
+freeze.</p>
+<p><strong>Color pickers: <code><a href="../reference/setup_group_colors.html">setup_group_colors()</a></code>.</strong>
+The picker is built in <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>, where freezing does not
+work. This function keeps the colors on the server for the plot to
+read:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">palette_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_group_colors.html">setup_group_colors</a></span><span class="op">(</span></span>
 <span>    <span class="va">input</span>, <span class="st">"palette.colours"</span>, <span class="va">palette_groups</span>,</span>
 <span>    <span class="va">default_palette_values</span>, <span class="va">defaults</span>, <span class="va">params</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">Seed it inside the picker’s
-<code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>, with the same colours the input itself is built
-from, so the mapping is right even when the render was deferred (a
-picker on a hidden tab is suspended until that tab is
-opened):</label></p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">initial_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/isolate.html" class="external-link">isolate</a></span><span class="op">(</span><span class="fu"><a href="../reference/resolve_palette.html">resolve_palette</a></span><span class="op">(</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># In the picker's renderUI(), store the colors the picker starts with:</span></span>
+<span><span class="va">initial_colors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/isolate.html" class="external-link">isolate</a></span><span class="op">(</span><span class="fu"><a href="../reference/resolve_palette.html">resolve_palette</a></span><span class="op">(</span></span>
 <span>    <span class="va">groups</span>, <span class="va">input</span><span class="op">$</span><span class="va">palette.colours</span>, <span class="va">default_palette_values</span>,</span>
 <span>    <span class="fu"><a href="../reference/default_group_colors.html">default_group_colors</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="st">"palette.colours"</span><span class="op">)</span></span>
 <span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu">palette_store</span><span class="op">(</span><span class="va">initial_colors</span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">Read the store in the plot
-reactive, in place of the raw input:</label></p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">palette_values</span> <span class="op">&lt;-</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="fu">palette_store</span><span class="op">(</span><span class="op">)</span><span class="op">)</span>   <span class="co"># not isolate_fn(input$palette.colours)</span></span></code></pre></div>
-</li>
-</ul>
-<p>The same shape works for any <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>-rebuilt input:
-resolve the value on the server, hold it in a
-<code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>, and have the plot read that.</p>
-</div>
-<div class="section level3">
-<h3 id="axis-limits">Axis Limits<a class="anchor" aria-label="anchor" href="#axis-limits"></a>
-</h3>
-<p>Limits behave the same way, and for the same reason: the module
-derives them on the server, pushes them into the
-<code>y.min</code>/<code>y.max</code> controls, and the echo of that
-push rebuilds the plot. <code><a href="../reference/setup_axis_range.html">setup_axis_range()</a></code> is the store for
-them, and the internal <code>.setup_fitted_range()</code> wraps it with
-the observer that keeps the limits fitted to the data.</p>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Create the store, telling it how
-to fit the limits (<code>fit</code>) and which columns they describe
-(<code>key</code>). It refits them when either the columns or the data
-change, keeps <code>y.min</code>/<code>y.max</code> defaults until the
-columns change, and keeps a limit the user typed when only the data
-change:</label></p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<span><span class="fu">palette_store</span><span class="op">(</span><span class="va">initial_colors</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># In the drawing function, read the store and not the input:</span></span>
+<span><span class="va">palette_values</span> <span class="op">&lt;-</span> <span class="fu">isolate_fn</span><span class="op">(</span><span class="fu">palette_store</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p><strong>Axis limits: <code>.setup_fitted_range()</code>.</strong> It
+fits the limits to the data, and refits them when the columns or the
+data change. Limits given in <code>defaults</code> or typed by the user
+are kept.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">y_limits</span> <span class="op">&lt;-</span> <span class="fu">.setup_fitted_range</span><span class="op">(</span></span>
 <span>    <span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>,</span>
 <span>    fit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
@@ -637,529 +444,107 @@ change:</label></p>
 <span>    key <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="va">input</span><span class="op">$</span><span class="va">y.data</span>,</span>
 <span>    defaults <span class="op">=</span> <span class="va">defaults</span>, params <span class="op">=</span> <span class="va">params</span></span>
 <span><span class="op">)</span></span>
-<span><span class="va">y_range_store</span> <span class="op">&lt;-</span> <span class="va">y_limits</span><span class="op">$</span><span class="va">store</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">In the Reset observer, hand it
-the range and key of the selection being reset to, which also puts the
-<code>y.min</code>/<code>y.max</code> defaults back in
-force:</label></p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_limits</span><span class="op">$</span><span class="fu">reset</span><span class="op">(</span><span class="va">default_range</span>, <span class="va">default.y</span><span class="op">)</span></span></code></pre></div>
-</li>
-<li><p><label><input type="checkbox">Read
-<code>isolate_fn(y_range_store())</code> in the plot reactive, in place
-of <code>isolate_fn(input$y.min)</code> and
-<code>isolate_fn(input$y.max)</code>.</label></p></li>
-</ul>
-<p>If your module draws significance brackets, pass
-<code>headroom</code> as well. The brackets are stacked above the data,
-so the limits have to clear them or they are drawn clipped;
-<code><a href="../reference/stat_bracket_y_max.html">stat_bracket_y_max()</a></code> works out how high they will reach,
-and the store raises the maximum to meet it and updates the control to
-match. It only ever raises, so a larger limit the user chose is left
-alone:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">y_limits</span> <span class="op">&lt;-</span> <span class="fu">.setup_fitted_range</span><span class="op">(</span></span>
-<span>    <span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>,</span>
-<span>    fit <span class="op">=</span> <span class="va">fit</span>, key <span class="op">=</span> <span class="va">key</span>, defaults <span class="op">=</span> <span class="va">defaults</span>, params <span class="op">=</span> <span class="va">params</span>,</span>
-<span>    headroom <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stats.enabled</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>            <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
-<span>        <span class="op">}</span></span>
-<span>        <span class="fu"><a href="../reference/stat_bracket_headroom.html">stat_bracket_headroom</a></span><span class="op">(</span></span>
-<span>            df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">input</span><span class="op">$</span><span class="va">x.data</span>, y <span class="op">=</span> <span class="va">input</span><span class="op">$</span><span class="va">y.data</span>,</span>
-<span>            group.by <span class="op">=</span> <span class="fu"><a href="../reference/blank_to_null.html">blank_to_null</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">group.by</span><span class="op">)</span>,</span>
-<span>            facet.by <span class="op">=</span> <span class="fu"><a href="../reference/blank_to_null.html">blank_to_null</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">facet.by</span><span class="op">)</span>,</span>
-<span>            per.facet <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stat.per.facet</span><span class="op">)</span>,</span>
-<span>            input <span class="op">=</span> <span class="va">input</span></span>
-<span>        <span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Pass the resolved limits on to <code><a href="../reference/apply_stat_annotations.html">apply_stat_annotations()</a></code>
-too, as <code>y.min</code> and <code>y.max</code>. It has the last word
-on the drawn range, and knowing what you asked for is what lets it leave
-a large maximum alone rather than shrinking the axis onto the
-brackets.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="debouncing-free-text-inputs">Debouncing Free-Text Inputs<a class="anchor" aria-label="anchor" href="#debouncing-free-text-inputs"></a>
-</h2>
-<p>The re-render problems above come from the <em>server</em> pushing
-values at the client. Free text has the opposite problem:
-<code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> and <code><a href="https://rdrr.io/pkg/shiny/man/textAreaInput.html" class="external-link">textAreaInput()</a></code> report to the
-server on <strong>every keystroke</strong>, so a plot that reads one
-directly is rebuilt once per character.</p>
-<p>That matters most when the input is an expression, because the
-intermediate states are not just wasted work, they are mostly
-<em>invalid</em> work. Typing <code>condition == "Disease"</code> walks
-through <code>c</code>, <code>co</code>, <code>con</code>, … and every
-one of those is a complete render cycle spent on an expression that
-cannot parse.</p>
-<p>Wrap the read in <code><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">shiny::debounce()</a></code> so a burst of typing
-collapses into one render once the user pauses:</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Once, in the module server body -- not inside a reactive.</span></span>
-<span><span class="va">filter_text</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">row_filter</span><span class="op">)</span>, <span class="fl">700</span><span class="op">)</span></span>
+<span><span class="va">y_range_store</span> <span class="op">&lt;-</span> <span class="va">y_limits</span><span class="op">$</span><span class="va">store</span></span>
 <span></span>
-<span><span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>    <span class="va">keep</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/safe_eval_filter.html">safe_eval_filter</a></span><span class="op">(</span><span class="fu">filter_text</span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">keep</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">[</span><span class="va">keep</span>, , drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p><code><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce()</a></code> emits its initial value immediately and then
-holds the previous value while typing, so startup is unaffected and
-there is no blank first render to design around.</p>
-<ul class="task-list">
-<li><label><input type="checkbox">Debounce any
-<code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code>/<code><a href="https://rdrr.io/pkg/shiny/man/textAreaInput.html" class="external-link">textAreaInput()</a></code> a plot reads,
-especially one holding an expression. 500-800ms is a good range; the
-more expensive the plot, the longer the delay earns its
-keep.</label></li>
-<li><label><input type="checkbox">Leave select, numeric, checkbox, and
-slider inputs alone. They report discrete choices rather than
-keystrokes, so there is nothing to collapse.</label></li>
-<li><label><input type="checkbox">Create the debounced reactive
-<strong>once</strong> in the server body. Creating it inside another
-reactive rebuilds the timer on every invalidation, which defeats
-it.</label></li>
-<li><label><input type="checkbox">Debouncing is not a substitute for
-the Auto Update tack. The tack lets the user opt out of live updates
-entirely; debouncing makes live updates bearable for the user who leaves
-it on.</label></li>
-</ul>
-<p><code><a href="../reference/ComplexHeatmap_HeatmapServer.html">ComplexHeatmap_HeatmapServer()</a></code>’s Row/Column Filter
-inputs are the worked example — a heatmap is drawn to a device and
-measured before it can be shown, so a per-keystroke rebuild is
-especially painful there.</p>
-</div>
-<div class="section level2">
-<h2 id="persisting-manual-layout-edits">Persisting Manual Layout Edits<a class="anchor" aria-label="anchor" href="#persisting-manual-layout-edits"></a>
-</h2>
-<p>Every VizModules plot is interactively editable: users can drag the
-legend, reposition or re-text annotations, drag the (draggable) axis
-titles to their heart’s content.</p>
-<p>Because each module rebuilds its figure from scratch on every input
-change, those hand-made tweaks would be lost on the next re-render
-unless they are captured and re-applied.</p>
-<p>Two exported helpers handle this for you. Use them in
-<strong>every</strong> new module so the behaviour is available from the
-start.</p>
-<div class="section level3">
-<h3 id="server">Server<a class="anchor" aria-label="anchor" href="#server"></a>
-</h3>
-<ul class="task-list">
-<li>
-<p><label><input type="checkbox">Near the top of your
-<code><a href="https://rdrr.io/pkg/shiny/man/moduleServer.html" class="external-link">moduleServer()</a></code> body, create a unique plotly event source
-for this module instance and the edit store:</label></p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Unique source so each module instance captures only its own events.</span></span>
-<span><span class="va">plot_source</span> <span class="op">&lt;-</span> <span class="va">session</span><span class="op">$</span><span class="fu">ns</span><span class="op">(</span><span class="st">"myplot"</span><span class="op">)</span></span>
-<span><span class="va">edit_store</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_manual_edits.html">setup_manual_edits</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">plot_source</span><span class="op">)</span></span></code></pre></div>
-</li>
-<li>
-<p><label><input type="checkbox">In your
-<code><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly()</a></code>, pass the freshly built figure through
-<code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> as the last step, returning what it
-returns:</label></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">output</span><span class="op">$</span><span class="va">myPlot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/req.html" class="external-link">req</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x</span>, <span class="va">input</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
-<span>    <span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu">generate_myPlot</span><span class="op">(</span><span class="op">)</span>  <span class="co"># your function that builds the plotly figure</span></span>
-<span>    <span class="fu"><a href="../reference/finalize_manual_edits.html">finalize_manual_edits</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">plot_source</span>, <span class="va">edit_store</span>, <span class="va">session</span><span class="op">)</span></span>
-<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-</li>
-</ul>
-<p>Pretty simple.</p>
-<p><code><a href="../reference/setup_manual_edits.html">setup_manual_edits()</a></code> registers the observers that
-capture <code>plotly_relayout</code> events (legend, annotation, and
-axis-title drags) plus the JavaScript-forwarded colorbar drag;
-<code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code> tags the figure with the event
-source, restores any captured edits, records the figure for stable
-annotation keying, and re-attaches the colorbar listener. When nothing
-but the layout changed since the figure last sent, it sends the browser
-only the new layout and ends the render there, so a styling change never
-re-sends the plot’s data; that is why it must come last.</p>
-<p>Edits are matched to annotations by a content-derived key, so they
-survive even when annotations are added, removed, or reordered between
-rebuilds (e.g. when statistical brackets or reference labels
-appear).</p>
+<span><span class="co"># In the drawing function: isolate_fn(y_range_store())</span></span>
+<span><span class="co"># In the Reset observer:   y_limits$reset(default_range, default.y)</span></span></code></pre></div>
+<p><strong>Category order: <code><a href="../reference/setup_level_order.html">setup_level_order()</a></code>.</strong> A
+module with a categorical x-axis should offer an <code>x.order</code>
+input. See “Category order” in
+<code><a href="../articles/custom-shiny-inputs.html">vignette("custom-shiny-inputs", package = "VizModules")</a></code>.</p>
+<p>For any other input built in <code><a href="https://rdrr.io/pkg/shiny/man/renderUI.html" class="external-link">renderUI()</a></code>, work out its
+value on the server, keep it in a <code><a href="https://rdrr.io/pkg/shiny/man/reactiveVal.html" class="external-link">reactiveVal()</a></code>, and have
+the plot read that.</p>
 </div>
 <div class="section level3">
-<h3 id="key-helpers-all-in-rplot_helpers-r">Key helpers (all in <code>R/plot_helpers.R</code>)<a class="anchor" aria-label="anchor" href="#key-helpers-all-in-rplot_helpers-r"></a>
+<h3 id="text-inputs">Text inputs<a class="anchor" aria-label="anchor" href="#text-inputs"></a>
 </h3>
+<p><code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> reports every keystroke. Use
+<code><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce()</a></code> so that the plot is redrawn once, when the user
+stops typing:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Once, in the server body and outside any reactive.</span></span>
+<span><span class="va">filter_text</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/debounce.html" class="external-link">debounce</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">row_filter</span><span class="op">)</span>, <span class="fl">700</span><span class="op">)</span></span></code></pre></div>
+<p>Read <code>filter_text()</code> in the drawing function, and list it
+in <code>extra</code>. Other kinds of input do not need this.</p>
+</div>
+<div class="section level3">
+<h3 id="expressions-typed-by-users">Expressions typed by users<a class="anchor" aria-label="anchor" href="#expressions-typed-by-users"></a>
+</h3>
+<p><strong>Never use <code>eval(parse())</code> or
+<code>eval(str2expression())</code> on user input.</strong> In a public
+app, that lets anyone run code on your server. Use one of these:</p>
 <table class="table">
 <colgroup>
-<col width="50%">
-<col width="50%">
+<col width="33%">
+<col width="33%">
+<col width="33%">
 </colgroup>
 <thead><tr class="header">
 <th>Function</th>
-<th>Purpose</th>
+<th>Use it to</th>
+<th>Returns</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code><a href="../reference/setup_manual_edits.html">setup_manual_edits()</a></code></td>
-<td>Create the edit store and register the relayout/colorbar capture
-observers (call <strong>once</strong>, near the top of the server)</td>
+<td><code>safe_eval_filter(expr_text, data)</code></td>
+<td>Filter rows by an expression</td>
+<td>A logical vector</td>
 </tr>
 <tr class="even">
-<td><code><a href="../reference/finalize_manual_edits.html">finalize_manual_edits()</a></code></td>
-<td>Tag the event source, restore captured edits, record the figure,
-attach the colorbar listener, and send only the layout when only it
-changed (the last call in <code><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly()</a></code>)</td>
+<td><code>validate_expression(expr_text, col_names)</code></td>
+<td>Check an expression before passing it to a plotting function</td>
+<td>The same text</td>
 </tr>
 <tr class="odd">
-<td><code><a href="../reference/reset_manual_edits.html">reset_manual_edits()</a></code></td>
-<td>Discard every captured edit (call from the module’s Reset
-observer)</td>
-</tr>
-</tbody>
-</table>
-<p>These functions are exported, so the same pattern works from a custom
-module in your own package. The supporting internals
-(<code>.capture_manual_edits()</code>,
-<code>.reapply_manual_edits()</code>,
-<code>.add_colorbar_listener()</code>) are not exported and shouldn’t
-need to be used directly.</p>
-<p>See any module server (e.g. <code>dittoViz_scatterPlotServer</code>)
-for a complete example.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="integrating-statistical-testing-stats-tab">Integrating Statistical Testing (Stats Tab)<a class="anchor" aria-label="anchor" href="#integrating-statistical-testing-stats-tab"></a>
-</h2>
-<p>Modules for categorical-vs-numeric plots (box, violin, etc.) can
-include an optional <strong>Stats</strong> tab that provides pairwise
-statistical testing with plotly bracket annotations. If your new module
-supports grouped comparisons along a categorical x-axis, follow this
-pattern:</p>
-<div class="section level3">
-<h3 id="ui">UI<a class="anchor" aria-label="anchor" href="#ui"></a>
-</h3>
-<ul class="task-list">
-<li><label><input type="checkbox">Add a <code>"Stats"</code> tab to
-the module’s <code>tabsetPanel</code> containing
-<code>uniform_stats_inputs_ui(ns, defaults)</code>.</label></li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="server-1">Server<a class="anchor" aria-label="anchor" href="#server-1"></a>
-</h3>
-<ul class="task-list">
-<li><label><input type="checkbox">Create a <code>reactiveVal</code> to
-store the last computed stats table:
-<code>last_stats_df &lt;- reactiveVal(NULL)</code>.</label></li>
-<li><label><input type="checkbox">When
-<code>input$stats.enabled</code> is TRUE in the plot rendering block,
-call <code><a href="../reference/compute_pairwise_stats.html">compute_pairwise_stats()</a></code> to run tests, then
-<code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code> to build bracket
-shapes/annotations, then <code><a href="../reference/apply_stat_annotations.html">apply_stat_annotations()</a></code> to append
-them to the plotly figure.</label></li>
-<li><label><input type="checkbox">Store the result:
-<code>last_stats_df(stats_df)</code>.</label></li>
-<li><label><input type="checkbox">Add an <code>observeEvent</code> to
-update <code>stat.pairs</code> choices when the x or grouping column
-changes, using <code><a href="../reference/generate_pair_strings.html">generate_pair_strings()</a></code>, selecting
-<code>default_stat_pairs(defaults, pairs)</code> so a
-<code>stat.pairs</code> default is honoured.</label></li>
-<li><label><input type="checkbox">Call
-<code>reset_stats_inputs(session, defaults, pairs)</code> in the reset
-observer, with the pairs currently on offer.</label></li>
-</ul>
-</div>
-<div class="section level3">
-<h3 id="key-helpers-all-in-rstat_helper-r">Key helpers (all in <code>R/stat_helper.R</code>)<a class="anchor" aria-label="anchor" href="#key-helpers-all-in-rstat_helper-r"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>Function</th>
-<th>Purpose</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code><a href="../reference/compute_pairwise_stats.html">compute_pairwise_stats()</a></code></td>
-<td>Run pairwise or omnibus tests with p-value adjustment</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code></td>
-<td>Convert stats to plotly shapes/annotations with bracket packing</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/apply_stat_annotations.html">apply_stat_annotations()</a></code></td>
-<td>Append shapes/annotations to the plotly figure and adjust
-y-axes</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/generate_pair_strings.html">generate_pair_strings()</a></code></td>
-<td>Build <code>"A vs B"</code> strings for the comparison selector</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/parse_pair_strings.html">parse_pair_strings()</a></code></td>
-<td>Convert selected pair strings back to list of length-2 vectors</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/default_stat_pairs.html">default_stat_pairs()</a></code></td>
-<td>The comparisons a <code>stat.pairs</code> default names, from those
-on offer</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/stat_bracket_headroom.html">stat_bracket_headroom()</a></code></td>
-<td>Room the brackets need above the data, read off the Stats tab inputs
-(pass as <code>headroom</code> to
-<code>.setup_fitted_range()</code>)</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/note_brackets_skipped.html">note_brackets_skipped()</a></code></td>
-<td>Notify the user that brackets cannot be drawn (values along the
-x-axis)</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/reset_stats_inputs.html">reset_stats_inputs()</a></code></td>
-<td>Reset the Stats tab to <code>defaults</code>
+<td><code>safe_resolve_adj_fxn(fn_name)</code></td>
+<td>Get a transformation by name, such as <code>"log10"</code>
 </td>
+<td>A function</td>
 </tr>
 </tbody>
 </table>
-<p>See the <code>plotthis_BoxPlotServer</code>,
-<code>dittoViz_yPlotServer</code>, or
-<code>dittoViz_freqPlotServer</code> implementations for complete
-integration examples.</p>
-</div>
-</div>
-<div class="section level2">
-<h2 id="gallery-app-and-figure-builder">Gallery App and Figure Builder<a class="anchor" aria-label="anchor" href="#gallery-app-and-figure-builder"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">Register the module in
-<code>.module_showcase()</code> (<code>R/module_showcase.R</code>). That
-one entry gives it a tab in the gallery
-(<code><a href="../reference/moduleGalleryApp.html">moduleGalleryApp()</a></code>), a place in the Figure Builder, and
-the example its <code>*App()</code> opens on. It holds the module’s
-three functions, a <code>label</code> and a shorter
-<code>tab_label</code>, the <code>module</code> stem its functions
-share, the gallery <code>group</code> and one-sentence
-<code>description</code> its Overview card shows, the
-<code>.example_datasets()</code> entry it is shown on, and the
-<code>defaults</code> it opens with.</label></li>
-<li><label><input type="checkbox">Draw its mini-plot for the gallery’s
-Overview: a <code>&lt;symbol id="vizmodules-glyph-&lt;id&gt;"&gt;</code>
-in <code>inst/src/moduleGalleryGlyphs.svg</code>, in the same colors and
-120 x 64 canvas as the others.</label></li>
-<li><label><input type="checkbox">Make those <code>defaults</code>
-show the module off: switch on its distinctive features (statistics,
-highlights, fit lines, annotations, splits), not just the column
-mapping. If no bundled dataset gives a feature anything to show, extend
-one in <code>data-raw/generate_example_data.R</code> rather than leaving
-the feature off.</label></li>
-<li><label><input type="checkbox"><code>tests/testthat/test-showcase.R</code> checks
-every entry’s defaults name real columns and are accepted by the
-controls they seed; add an assertion there for any data effect your demo
-depends on (e.g. that a showcased comparison is
-significant).</label></li>
-<li><label><input type="checkbox">Verify namespacing: each module
-instance should have a unique <code>id</code> and independent
-state.</label></li>
-<li><label><input type="checkbox">Keep dependencies minimal (prefer
-built-in or generated datasets).</label></li>
-<li><label><input type="checkbox">If the module’s output is not a
-plotly graph, give it a <code>vector_svg</code> and a
-<code>raster_png</code> function of <code>(width, height, res)</code> so
-its panels appear in the Figure Builder’s SVG export and its source
-download carries images; <code><a href="../reference/draw_to_svg.html">draw_to_svg()</a></code> and
-<code><a href="../reference/draw_to_png.html">draw_to_png()</a></code> build them from any grid or base drawing. Put
-them on the summary list the server’s reactive returns (the source
-download reads them there), and attach <code>vector_svg</code> to the
-reactive as an attribute as well (the Figure Builder’s canvas export
-reads it there). See
-<code><a href="../reference/ComplexHeatmap_HeatmapServer.html">ComplexHeatmap_HeatmapServer()</a></code>.</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="review-before-submitting">Review Before Submitting<a class="anchor" aria-label="anchor" href="#review-before-submitting"></a>
-</h2>
-<ul class="task-list">
-<li><label><input type="checkbox">Run
-<code>devtools::document()</code> to update NAMESPACE and Rd
-files.</label></li>
-<li><label><input type="checkbox">Run <code>devtools::check()</code>
-and ensure tests pass locally.</label></li>
-<li><label><input type="checkbox">Confirm UI text/tooltips mention any
-missing or altered plot features.</label></li>
-<li><label><input type="checkbox">Verify both module instances in the
-example app work independently (namespacing correct).</label></li>
-<li><label><input type="checkbox">If you added CSS, render the module
-beside a stock <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code>, <code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel()</a></code>
-and <code><a href="https://rdrr.io/pkg/DT/man/datatable.html" class="external-link">DT::datatable()</a></code> and confirm none of them changed (see
-<a href="#styling-and-css-containment">Styling and CSS
-Containment</a>).</label></li>
-</ul>
-</div>
-<div class="section level2">
-<h2 id="style-guide">Style Guide<a class="anchor" aria-label="anchor" href="#style-guide"></a>
-</h2>
-<p>Following a consistent style makes the package easier to read,
-maintain, and extend. Apply these conventions to every new module.</p>
-<div class="section level3">
-<h3 id="input-labels">Input Labels<a class="anchor" aria-label="anchor" href="#input-labels"></a>
-</h3>
+<p>Each returns <code>NULL</code> if the input is empty or not allowed.
+The first two accept a single expression made of column names, literal
+values, and these operations:</p>
 <ul>
-<li>
-<strong>Capitalize</strong> the first word of every input label:
-<code>"Group By"</code>, not <code>"group by"</code>.</li>
-<li>
-<strong>Be concise</strong> — prefer short, scannable labels over
-long descriptions. Move detail into a <code>tipify</code> tooltip
-instead.</li>
-<li>
-<strong>Avoid redundant words.</strong> <code>"Color"</code> is
-better than <code>"Select a Color"</code>.</li>
-<li>
-<strong>Match plotthis/dittoViz parameter names loosely</strong>, so
-users can cross-reference the upstream docs. E.g., label the
-<code>group_by</code> input <code>"Group By"</code>.</li>
+<li>Comparison and logic: <code>&lt;</code>, <code>&gt;</code>,
+<code>&lt;=</code>, <code>&gt;=</code>, <code>==</code>,
+<code>!=</code>, <code>&amp;</code>, <code>&amp;&amp;</code>,
+<code>|</code>, <code>||</code>, <code>!</code>, <code><a href="https://rdrr.io/r/base/Logic.html" class="external-link">xor()</a></code>
+</li>
+<li>Membership and missing values: <code>%in%</code>, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>,
+<code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>, <code><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null()</a></code>
+</li>
+<li>Arithmetic: <code>+</code>, <code>-</code>, <code>*</code>,
+<code>/</code>, <code>:</code>, <code>%%</code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>,
+<code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code>
+</li>
+<li>Text: <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl()</a></code>, <code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith()</a></code>,
+<code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">endsWith()</a></code>, <code><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr()</a></code>, <code><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nchar()</a></code>,
+<code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">toupper()</a></code>, <code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">tolower()</a></code>,
+<code><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws()</a></code>
+</li>
 </ul>
+<p><code><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn()</a></code> accepts <code>log2</code>,
+<code>log</code>, <code>log10</code>, <code>neg_log10</code>,
+<code>log1p</code>, <code>as.factor</code>, <code>abs</code>, and
+<code>sqrt</code>.</p>
 </div>
 <div class="section level3">
-<h3 id="select-inputs">Select Inputs<a class="anchor" aria-label="anchor" href="#select-inputs"></a>
+<h3 id="values-drawn-over-the-plot">Values drawn over the plot<a class="anchor" aria-label="anchor" href="#values-drawn-over-the-plot"></a>
 </h3>
-<p>Use <code><a href="../reference/viz_select_input.html">viz_select_input()</a></code> rather than
-<code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">shiny::selectInput()</a></code> or
-<code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">shiny::selectizeInput()</a></code>, and
-<code><a href="../reference/update_viz_select.html">update_viz_select()</a></code> in place of their
-<code>update*()</code> counterparts. It takes the same
-<code>inputId</code>/<code>label</code>/<code>choices</code>/<code>selected</code>/<code>multiple</code>
-arguments, but renders a virtualised dropdown, so an input backed by a
-column with tens of thousands of distinct values stays usable. A search
-box appears automatically once there are more than ten choices.</p>
-<p>An empty-string choice still means “no selection”; it is displayed as
-<code>(none)</code> so users can see and pick it.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/viz_select_input.html">viz_select_input</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"group.by"</span><span class="op">)</span>, <span class="st">"Group By"</span>,</span>
-<span>    choices <span class="op">=</span> <span class="va">cat.choices</span>,</span>
-<span>    selected <span class="op">=</span> <span class="fu"><a href="../reference/get_default.html">get_default</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="st">"group.by"</span>, <span class="st">""</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="va">x</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">cat.choices</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<p>Compute anything drawn over a plot (brackets, labels, fit lines, axis
+limits) from the values the plot shows, after any transformation.
+<code>as_plotted(df, cols, adjustment, adj.fxn)</code> returns a data
+frame with those values. When calling dittoViz, pass the combined
+<code>adjustment_fn(adjustment, adj.fxn)</code> as its
+<code>*.adj.fxn</code>, and leave its <code>*.adjustment</code> unset.
+dittoViz applies the two in the opposite order.</p>
 </div>
 <div class="section level3">
-<h3 id="tooltips-with-tipify">Tooltips with <code>tipify</code><a class="anchor" aria-label="anchor" href="#tooltips-with-tipify"></a>
+<h3 id="small-helpers">Small helpers<a class="anchor" aria-label="anchor" href="#small-helpers"></a>
 </h3>
-<p>Wrap any non-obvious input in <code><a href="https://rdrr.io/pkg/shinyBS/man/tipify.html" class="external-link">shinyBS::tipify()</a></code> to show
-a tooltip on hover. This keeps labels concise while still informing the
-user.</p>
-<p>Apply <code>tipify</code> when:</p>
-<ul>
-<li>The input’s purpose is not immediately clear from its label
-alone.</li>
-<li>The input accepts a specific format that users might not guess
-(e.g., comma-separated values, index positions for categorical
-axes).</li>
-<li>The input has a non-trivial effect on the plot (e.g., stat
-correction methods, bracket inset).</li>
-</ul>
-<p>Standard pattern — always use <code>placement = "top"</code> and
-<code>options = list(container = "body")</code> so tooltips render
-correctly inside sidebar panels:</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/pkg/shinyBS/man/tipify.html" class="external-link">tipify</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput</a></span><span class="op">(</span><span class="fu">ns</span><span class="op">(</span><span class="st">"hline.intercepts"</span><span class="op">)</span>, <span class="st">"Y-intercepts"</span>,</span>
-<span>        placeholder <span class="op">=</span> <span class="st">"e.g. 2, -2"</span>,</span>
-<span>        value <span class="op">=</span> <span class="fu"><a href="../reference/get_default.html">get_default</a></span><span class="op">(</span><span class="va">defaults</span>, <span class="st">"hline.intercepts"</span>, <span class="st">""</span><span class="op">)</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span></span>
-<span>        <span class="st">"For categorical or factor axes, enter the index (position) of the"</span>,</span>
-<span>        <span class="st">"category rather than its name."</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    placement <span class="op">=</span> <span class="st">"top"</span>, options <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>container <span class="op">=</span> <span class="st">"body"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>Inputs that are self-explanatory from their label (e.g.,
-<code>"Plot Title"</code>, <code>"X-axis Variable"</code>) do not need a
-tooltip.</p>
-</div>
-<div class="section level3">
-<h3 id="reuse-uniform-input-helpers">Reuse Uniform Input Helpers<a class="anchor" aria-label="anchor" href="#reuse-uniform-input-helpers"></a>
-</h3>
-<p>Before writing custom inputs, check whether a uniform helper already
-covers your needs:</p>
-<table class="table">
-<colgroup>
-<col width="50%">
-<col width="50%">
-</colgroup>
-<thead><tr class="header">
-<th>Helper</th>
-<th>Provides</th>
-</tr></thead>
-<tbody>
-<tr class="odd">
-<td><code><a href="../reference/uniform_lines_inputs_ui.html">uniform_lines_inputs_ui()</a></code></td>
-<td>Horizontal, vertical, and diagonal reference line controls</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/uniform_axes_inputs_ui.html">uniform_axes_inputs_ui()</a></code></td>
-<td>Font, axis border, gridline, tick, and facet styling</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/uniform_stats_inputs_ui.html">uniform_stats_inputs_ui()</a></code></td>
-<td>Pairwise statistical testing and bracket annotation controls</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/uniform_plotly_inputs_ui.html">uniform_plotly_inputs_ui()</a></code></td>
-<td>Download buttons, margins, subplot spacing, and draw-shape
-styling</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/uniform_subplot_spacing_inputs_ui.html">uniform_subplot_spacing_inputs_ui()</a></code></td>
-<td>Horizontal and vertical spacing between facet panels (goes on the
-Facet tab)</td>
-</tr>
-<tr class="even">
-<td><code><a href="../reference/uniform_legend_inputs_ui.html">uniform_legend_inputs_ui()</a></code></td>
-<td>Legend visibility, font family and colour, and title and entry label
-font sizes</td>
-</tr>
-<tr class="odd">
-<td><code><a href="../reference/uniform_annotation_inputs_ui.html">uniform_annotation_inputs_ui()</a></code></td>
-<td>Highlighting and labelling of individual data points</td>
-</tr>
-</tbody>
-</table>
-<p>Each UI helper has a matching <code>reset_*_inputs()</code> function
-to call from the module’s <code>observeEvent(input$reset, ...)</code>
-block. <code><a href="../reference/uniform_subplot_spacing_inputs_ui.html">uniform_subplot_spacing_inputs_ui()</a></code> is covered by
-<code><a href="../reference/reset_plotly_inputs.html">reset_plotly_inputs()</a></code>, and
-<code><a href="../reference/subplot_spacing_defaults.html">subplot_spacing_defaults()</a></code> resolves the values both start
-from.</p>
-<p>Modules that draw individual points can adopt
-<code><a href="../reference/uniform_annotation_inputs_ui.html">uniform_annotation_inputs_ui()</a></code> to let users highlight and
-label points by the values of a chosen column. The server side needs the
-chosen column carried in the plot’s hover text (that is where the values
-are read back from), then <code><a href="../reference/apply_highlight_styling.html">apply_highlight_styling()</a></code> to
-restyle matching markers and
-<code><a href="../reference/create_highlight_annotations.html">create_highlight_annotations()</a></code>/<code><a href="../reference/create_selected_annotations.html">create_selected_annotations()</a></code>
-to build the labels (<code><a href="../reference/parse_highlight_values.html">parse_highlight_values()</a></code> turns the
-typed highlight string into the values to match, and
-<code><a href="../reference/merge_annotation_sets.html">merge_annotation_sets()</a></code> combines the two sets of labels
-without duplicating a point). Set <code>require.markers = TRUE</code>
-when other scatter traces are drawn from the same data (box or violin
-outlines, say) so only the point markers are matched. Append the
-resulting annotations to <code>fig$x$layout$annotations</code> rather
-than replacing them, or facet strip labels and statistical brackets will
-be lost.</p>
-<p>Pass <code>ns</code> and a <code>defaults</code> list to each helper.
-Use the <code>include.*</code> arguments to opt in to optional groups
-(e.g., <code>include.fit.lines = TRUE</code> for scatter plots,
-<code>include.rotate = TRUE</code> for bar plots).</p>
-</div>
-<div class="section level3">
-<h3 id="small-helpers-to-reduce-redundancy">Small Helpers To Reduce Redundancy<a class="anchor" aria-label="anchor" href="#small-helpers-to-reduce-redundancy"></a>
-</h3>
-<p>These exported helpers cover the repetitive parts of a module
-server:</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -1172,369 +557,217 @@ server:</p>
 <tbody>
 <tr class="odd">
 <td><code>require_data_frame(data)</code></td>
-<td>First line of the server: turns a <code>NULL</code> data reactive
-into a silent skip and coerces anything else to a data frame</td>
+<td>Wait for <code>NULL</code> data and convert other types. Call it
+first in the server</td>
 </tr>
 <tr class="even">
 <td><code>nz_value(x)</code></td>
-<td>“Is this input set to a non-empty string?” An input that has not
-reported yet is <code>NULL</code>, and <code>nzchar(NULL)</code> is
-<code>logical(0)</code>, which makes <code>if (...)</code> an error</td>
+<td>Test for a non-empty string. Safe for an input with no value
+yet</td>
 </tr>
 <tr class="odd">
 <td><code>blank_to_null(x)</code></td>
-<td>Turns <code>""</code>, <code>NA</code>, <code>NULL</code> and
-multi-value inputs into <code>NULL</code> before handing a column choice
-to a plotting or statistics function</td>
+<td>Convert <code>""</code> and <code>NA</code> to <code>NULL</code>.
+Also returns <code>NULL</code> for more than one value</td>
 </tr>
 <tr class="even">
 <td><code>na_to_null(x)</code></td>
-<td>The same for a <code><a href="https://rdrr.io/pkg/shiny/man/numericInput.html" class="external-link">numericInput()</a></code> (<code>NA</code>) or
-<code><a href="https://rdrr.io/pkg/shiny/man/textInput.html" class="external-link">textInput()</a></code> (<code>""</code>) left empty</td>
+<td>The same, for an empty numeric or text input</td>
 </tr>
 <tr class="odd">
-<td><code>facet_check(data, max.levels = 50)</code></td>
-<td>The columns sensible to offer in a facet/split selector
-(categorical, under <code>max.levels</code> levels)</td>
+<td><code><a href="../reference/toggle_facet_title_inputs.html">toggle_facet_title_inputs()</a></code></td>
+<td>Swap the main title controls for facet title controls</td>
 </tr>
 <tr class="even">
-<td><code>discrete_choices(data, max.levels = 50, keep)</code></td>
-<td>The columns sensible to offer in a categorical colour, shape, group
-or fill selector: <code><a href="../reference/facet_check.html">facet_check()</a></code>’s plus logical columns,
-plus <code>keep</code> (pass the key’s <code>defaults</code> entry so an
-explicit choice is always offered)</td>
-</tr>
-<tr class="odd">
-<td><code>toggle_facet_title_inputs(session, faceted, hidden = hide.inputs)</code></td>
-<td>Swaps the main-title inputs (<code>main_title_input_ids</code>) for
-the <code>facet.title.*</code> inputs while the plot is faceted, without
-re-showing anything the app hid</td>
-</tr>
-<tr class="even">
-<td><code>default_group_colors(defaults, key)</code></td>
-<td>The validated, hex-normalised colour mapping in
-<code>defaults</code>, for seeding a
-<code><a href="../reference/multiColorPicker.html">multiColorPicker()</a></code>
-</td>
-</tr>
-<tr class="odd">
-<td><code>reset_group_colors(session, key, defaults, groups, default_palette)</code></td>
-<td>Restores a group colour picker on Reset</td>
-</tr>
-<tr class="even">
-<td><code>flatten_palette_options(default_palettes()$choices)</code></td>
-<td>A flat name-to-colours lookup of the palette choices</td>
+<td><code><a href="../reference/reset_group_colors.html">reset_group_colors()</a></code></td>
+<td>Reset a color picker</td>
 </tr>
 <tr class="odd">
 <td><code>reset_manual_edits(store)</code></td>
-<td>Discards dragged legends, annotations and titles on Reset</td>
+<td>Discard dragged positions on <strong>Reset</strong>
+</td>
 </tr>
 <tr class="even">
 <td><code>with_stable_seed(expr)</code></td>
-<td>Builds a plot under a fixed seed, so jitter does not move on every
-rebuild</td>
+<td>Keep jittered points in place between redraws</td>
 </tr>
 </tbody>
 </table>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Jitter stays put across rebuilds:</span></span>
-<span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/with_stable_seed.html">with_stable_seed</a></span><span class="op">(</span><span class="fu">dittoViz</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/dittoViz/man/yPlot.html" class="external-link">yPlot</a></span><span class="op">(</span><span class="va">data</span>, var <span class="op">=</span> <span class="st">"value"</span>, group.by <span class="op">=</span> <span class="st">"group"</span>, plots <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"jitter"</span>, <span class="st">"boxplot"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Anything drawn over a plot must be computed from the values the plot
-draws, after any adjustment.
-<code>as_plotted(df, cols, adjustment, adj.fxn)</code> returns the data
-frame with those columns adjusted, <code><a href="../reference/adjusted_values.html">adjusted_values()</a></code> does
-the same for one vector, and
-<code>adjustment_fn(adjustment, adj.fxn)</code> returns the combined
-function to give dittoViz as its <code>*.adj.fxn</code> (with no
-<code>*.adjustment</code>).</p>
-<p>Using the uniform helpers ensures that shared inputs behave
-identically across every module and that future changes to those helpers
-propagate automatically.</p>
-</div>
-<div class="section level3">
-<h3 id="imports-importfrom-over">Imports: <code>@importFrom</code> Over <code>::</code><a class="anchor" aria-label="anchor" href="#imports-importfrom-over"></a>
-</h3>
-<ul>
-<li>
-<strong>Always use <code>@importFrom pkg fun</code></strong> in the
-roxygen header of any file that calls an external function, then call
-the function directly (<code>fun()</code>) in the body.</li>
-<li>
-<strong>Avoid <code>pkg::fun()</code> calls</strong> in module
-code.</li>
-</ul>
-<p>The only exception is a one-off call in an <code>@examples</code>
-block or vignette where the full qualified name aids readability.</p>
-</div>
-<div class="section level3">
-<h3 id="additional-conventions">Additional Conventions<a class="anchor" aria-label="anchor" href="#additional-conventions"></a>
-</h3>
-<ul>
-<li>Use <strong>4-space indentation</strong> and keep lines to
-<strong>120 characters</strong> max (enforced by
-<code>.lintr</code>).</li>
-<li>Avoid <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply()</a></code> — use <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply()</a></code> or
-<code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply()</a></code> with explicit types instead.</li>
-<li>Do not edit <code>NAMESPACE</code> manually; always regenerate with
-<code>devtools::document()</code>.</li>
-</ul>
 </div>
 </div>
 <div class="section level2">
-<h2 id="styling-and-css-containment">Styling and CSS Containment<a class="anchor" aria-label="anchor" href="#styling-and-css-containment"></a>
+<h2 id="add-optional-features">4. Add optional features<a class="anchor" aria-label="anchor" href="#add-optional-features"></a>
 </h2>
-<p><strong>Every stylesheet a module loads is injected into the host
-app’s document.</strong> There is no shadow DOM and no automatic
-scoping: a rule you write for your widget applies to the whole page.
-Because each plot module pulls in a colour picker, attaching
-<em>any</em> module to a page brings the package’s stylesheets with it —
-so a careless selector silently restyles an app that merely embedded one
-plot.</p>
-<p>This has bitten the package three times (#355), and every case was
-the same mistake: styling a class the package does not own.</p>
 <div class="section level3">
-<h3 id="only-ever-style-classes-this-package-created">Only ever style classes this package created<a class="anchor" aria-label="anchor" href="#only-ever-style-classes-this-package-created"></a>
+<h3 id="statistical-tests">Statistical tests<a class="anchor" aria-label="anchor" href="#statistical-tests"></a>
 </h3>
-<p>Anchor every selector on a package-owned prefix —
-<code>.multi-color-picker</code>, <code>.mc-</code>, <code>.mdi-</code>,
-<code>.vizmodules-</code>, <code>.viz-</code>, <code>.pb-</code>. Never
-write a bare rule against a class that belongs to Bootstrap, Shiny,
-selectize, DT or any other library:</p>
-<div class="sourceCode" id="cb22"><pre class="sourceCode css"><code class="sourceCode css"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="co">/* WRONG — restyles every dropdown, well and tab strip in the host app */</span></span>
-<span id="cb22-2"><a href="#cb22-2" tabindex="-1"></a><span class="fu">.selectize-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
-<span id="cb22-3"><a href="#cb22-3" tabindex="-1"></a><span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
-<span id="cb22-4"><a href="#cb22-4" tabindex="-1"></a><span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span>
-<span id="cb22-5"><a href="#cb22-5" tabindex="-1"></a></span>
-<span id="cb22-6"><a href="#cb22-6" tabindex="-1"></a><span class="co">/* RIGHT — reaches only markup this package rendered */</span></span>
-<span id="cb22-7"><a href="#cb22-7" tabindex="-1"></a><span class="fu">.mc-palette-dropdown</span> <span class="fu">.option</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">0</span> <span class="at">!important</span><span class="op">;</span> }</span>
-<span id="cb22-8"><a href="#cb22-8" tabindex="-1"></a><span class="fu">.pb-app</span> <span class="fu">.well</span> <span class="fu">.btn</span> { <span class="kw">padding</span><span class="ch">:</span> <span class="dv">4</span><span class="dt">px</span> <span class="dv">10</span><span class="dt">px</span><span class="op">;</span> }</span>
-<span id="cb22-9"><a href="#cb22-9" tabindex="-1"></a><span class="fu">.vizmodules-input-tabs</span> <span class="op">&gt;</span> <span class="fu">.nav-tabs</span> { <span class="kw">flex-wrap</span><span class="ch">:</span> <span class="dv">wrap</span><span class="op">;</span> }</span></code></pre></div>
-<p>The trap is that these rules <em>look</em> scoped.
-<code>.well .btn</code> reads like “the buttons in my well” — but
-<code>.well</code> is what <code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">shiny::sidebarPanel()</a></code> renders,
-so it is every sidebar on the page. If a selector’s leftmost class is
-not one you invented, it is not scoped.</p>
-<p><code>tests/testthat/test-ui_utils.R</code> enforces this: it parses
-every selector in every bundled and inline stylesheet and fails on
-anything not anchored to a package prefix. Add your widget’s prefix
-there if you introduce one.</p>
-</div>
-<div class="section level3">
-<h3 id="a-dropdown-or-popover-parented-to-body-needs-its-own-marker-class">A dropdown or popover parented to <code>&lt;body&gt;</code> needs
-its own marker class<a class="anchor" aria-label="anchor" href="#a-dropdown-or-popover-parented-to-body-needs-its-own-marker-class"></a>
-</h3>
-<p>Anything that escapes its container to avoid clipping — selectize’s
-<code>dropdownParent: "body"</code>, a tooltip, a popper — can no longer
-be reached by a <code>.my-widget .thing</code> selector, which is
-exactly why the leaking rules were written unscoped in the first place.
-Give the escaped element a class of its own instead:</p>
-<div class="sourceCode" id="cb23"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a><span class="fu">$</span>(select)<span class="op">.</span><span class="fu">selectize</span>({</span>
-<span id="cb23-2"><a href="#cb23-2" tabindex="-1"></a>  <span class="dt">dropdownParent</span><span class="op">:</span> <span class="st">"body"</span><span class="op">,</span></span>
-<span id="cb23-3"><a href="#cb23-3" tabindex="-1"></a>  <span class="co">// Selectize replaces its default dropdownClass wholesale, so its own class</span></span>
-<span id="cb23-4"><a href="#cb23-4" tabindex="-1"></a>  <span class="co">// has to be restated alongside ours.</span></span>
-<span id="cb23-5"><a href="#cb23-5" tabindex="-1"></a>  <span class="dt">dropdownClass</span><span class="op">:</span> <span class="st">"selectize-dropdown mc-palette-dropdown"</span><span class="op">,</span></span>
-<span id="cb23-6"><a href="#cb23-6" tabindex="-1"></a>  <span class="op">...</span></span>
-<span id="cb23-7"><a href="#cb23-7" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="check-that-the-rule-matches-what-you-think-it-does">Check that the rule matches what you think it does<a class="anchor" aria-label="anchor" href="#check-that-the-rule-matches-what-you-think-it-does"></a>
-</h3>
-<p><code>.selectize-dropdown .option</code> never matched the colour
-picker’s own options at all — its custom <code>render.option</code>
-emits <code>.mc-palette-option</code>, and selectize does not add
-<code>.option</code> to that. The rule’s <em>only</em> effect was on
-other people’s dropdowns: a selector that misses everything you own and
-hits everything you don’t. Open the widget, inspect the element, and
-confirm the class you are targeting is actually on it.</p>
-</div>
-<div class="section level3">
-<h3 id="keep-layout-out-of-inline-styles">Keep layout out of inline styles<a class="anchor" aria-label="anchor" href="#keep-layout-out-of-inline-styles"></a>
-</h3>
-<p>An inline <code>style=</code> attribute can only be overridden with
-<code>!important</code>, which makes a host app fight your widget rather
-than theme it. Put layout in a stylesheet and pass only the values that
-vary per instance, as CSS custom properties:</p>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># organize_inputs() emits just the column count; the rest lives in vizModules.css</span></span>
-<span><span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">div</a></span><span class="op">(</span></span>
-<span>    class <span class="op">=</span> <span class="st">"vizmodules-input-grid"</span>,</span>
-<span>    style <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"--viz-input-columns: "</span>, <span class="va">columns</span>, <span class="st">";"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">cells</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html" class="external-link">div</a></span><span class="op">(</span>class <span class="op">=</span> <span class="st">"vizmodules-input-cell"</span>, <span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="do-not-assume-anything-about-the-parent">Do not assume anything about the parent<a class="anchor" aria-label="anchor" href="#do-not-assume-anything-about-the-parent"></a>
-</h3>
-<p>The control grid used Bootstrap’s negative-margin row idiom
-(<code>margin-left: -15px</code> on the row, matching padding on each
-cell), which assumes a parent with at least that much horizontal padding
-to absorb it. Dropped into a <code><a href="https://rstudio.github.io/bslib/reference/sidebar.html" class="external-link">bslib::sidebar()</a></code> with less,
-the grid overhung on both sides and the sidebar grew a horizontal
-scrollbar. Use <code>gap</code> instead — it needs nothing from the
-parent.</p>
-<p>Give flex children <code>min-width: 0</code> as well. Without it a
-long select or label refuses to shrink below its intrinsic width and
-pushes the container wider — the same overflow by a different route.</p>
-</div>
-<div class="section level3">
-<h3 id="shipping-a-stylesheet">Shipping a stylesheet<a class="anchor" aria-label="anchor" href="#shipping-a-stylesheet"></a>
-</h3>
-<p>Put it in <code>inst/src/</code>, serve it through an
-<code>htmlDependency()</code>, and attach it to the UI that needs it
-rather than to the app as a whole:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">.viz_modules_dependency</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu">htmlDependency</span><span class="op">(</span></span>
-<span>        name <span class="op">=</span> <span class="st">"viz-modules"</span>,</span>
-<span>        version <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character</a></span><span class="op">(</span><span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/packageDescription.html" class="external-link">packageVersion</a></span><span class="op">(</span><span class="st">"VizModules"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        src <span class="op">=</span> <span class="st">"src"</span>, package <span class="op">=</span> <span class="st">"VizModules"</span>,</span>
-<span>        stylesheet <span class="op">=</span> <span class="st">"vizModules.css"</span></span>
+<p>If the plot compares a numeric value between categories, it can have
+a Stats tab.</p>
+<ul class="task-list">
+<li><p><label><input type="checkbox">Add
+<code>"Stats" = uniform_stats_inputs_ui(ns, defaults)</code> to the
+UI.</label></p></li>
+<li><p><label><input type="checkbox">In the drawing function, when
+<code>stats.enabled</code> is on, call
+<code><a href="../reference/compute_pairwise_stats.html">compute_pairwise_stats()</a></code>,
+<code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code>, and
+<code><a href="../reference/apply_stat_annotations.html">apply_stat_annotations()</a></code>, in that order. Give them the data
+as plotted.</label></p></li>
+<li><p><label><input type="checkbox">Return the results table from the
+drawing function, as in <code>list(fig = fig, stats = stats_df)</code>,
+and pass <code>reactive(base_myPlot()$stats)</code> to
+<code><a href="../reference/collect_source_data.html">collect_source_data()</a></code>.</label></p></li>
+<li><p><label><input type="checkbox">Update the
+<code>stat.pairs</code> choices when the x or group column changes, as
+in the freeze example above.</label></p></li>
+<li>
+<p><label><input type="checkbox">Pass a <code>headroom</code>
+function to <code>.setup_fitted_range()</code>, so that the axis leaves
+room for the brackets, and pass the resulting limits to
+<code><a href="../reference/apply_stat_annotations.html">apply_stat_annotations()</a></code> as <code>y.min</code> and
+<code>y.max</code>:</label></p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">headroom</span> <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stats.enabled</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
+<span>    <span class="fu"><a href="../reference/stat_bracket_headroom.html">stat_bracket_headroom</a></span><span class="op">(</span></span>
+<span>        df <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span>, x <span class="op">=</span> <span class="va">input</span><span class="op">$</span><span class="va">x.data</span>, y <span class="op">=</span> <span class="va">input</span><span class="op">$</span><span class="va">y.data</span>,</span>
+<span>        group.by <span class="op">=</span> <span class="fu"><a href="../reference/blank_to_null.html">blank_to_null</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">group.by</span><span class="op">)</span>,</span>
+<span>        facet.by <span class="op">=</span> <span class="fu"><a href="../reference/blank_to_null.html">blank_to_null</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">facet.by</span><span class="op">)</span>,</span>
+<span>        per.facet <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">stat.per.facet</span><span class="op">)</span>,</span>
+<span>        input <span class="op">=</span> <span class="va">input</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Attaching it with
-<code>htmltools::attachDependencies(ui, dep, append = TRUE)</code> means
-the styles travel with the markup — including through a runtime
-<code><a href="https://rdrr.io/pkg/shiny/man/insertUI.html" class="external-link">insertUI()</a></code>, which the Figure Builder relies on when it
-injects a panel’s controls.</p>
+</li>
+<li><p><label><input type="checkbox">Call
+<code>reset_stats_inputs(session, defaults, pairs)</code> on
+<strong>Reset</strong>.</label></p></li>
+</ul>
+<p><code><a href="../reference/plotthis_BoxPlotServer.html">plotthis_BoxPlotServer()</a></code> is a complete example.</p>
 </div>
 <div class="section level3">
-<h3 id="verifying-containment">Verifying containment<a class="anchor" aria-label="anchor" href="#verifying-containment"></a>
+<h3 id="highlighting-and-labelling-points">Highlighting and labelling points<a class="anchor" aria-label="anchor" href="#highlighting-and-labelling-points"></a>
 </h3>
-<p>Automated checks catch an unscoped <em>selector</em>, but not whether
-your rule actually changed anything. To see the real effect, load the
-widget beside a stock <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code>,
-<code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel()</a></code> and <code><a href="https://rdrr.io/pkg/DT/man/datatable.html" class="external-link">DT::datatable()</a></code>, then
-disable just your stylesheet in the browser and re-measure:</p>
-<div class="sourceCode" id="cb26"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="bu">document</span><span class="op">.</span><span class="fu">querySelectorAll</span>(<span class="st">'link[rel=stylesheet]'</span>)<span class="op">.</span><span class="fu">forEach</span>(<span class="kw">function</span> (l) {</span>
-<span id="cb26-2"><a href="#cb26-2" tabindex="-1"></a>  <span class="cf">if</span> (l<span class="op">.</span><span class="at">href</span><span class="op">.</span><span class="fu">indexOf</span>(<span class="st">'yourFile.css'</span>) <span class="op">!==</span> <span class="op">-</span><span class="dv">1</span>) { l<span class="op">.</span><span class="at">disabled</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> }</span>
-<span id="cb26-3"><a href="#cb26-3" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
-<p>If a computed style on the host’s own controls changes, your CSS is
-leaking. If nothing in your widget changes, your rule was never matching
-in the first place.</p>
+<p>For plots that draw individual points:</p>
+<ul class="task-list">
+<li><label><input type="checkbox">Add
+<code><a href="../reference/uniform_annotation_inputs_ui.html">uniform_annotation_inputs_ui()</a></code> to the UI.</label></li>
+<li><label><input type="checkbox">Include the chosen column in the
+plot’s hover text, which is where the values are read from.</label></li>
+<li><label><input type="checkbox">Use
+<code><a href="../reference/parse_highlight_values.html">parse_highlight_values()</a></code> to read the typed list,
+<code><a href="../reference/apply_highlight_styling.html">apply_highlight_styling()</a></code> to restyle the points, and
+<code><a href="../reference/create_highlight_annotations.html">create_highlight_annotations()</a></code> and
+<code><a href="../reference/create_selected_annotations.html">create_selected_annotations()</a></code> to make the labels. Combine
+the labels with <code><a href="../reference/merge_annotation_sets.html">merge_annotation_sets()</a></code>.</label></li>
+<li><label><input type="checkbox">Set
+<code>require.markers = TRUE</code> if boxes or violins are drawn from
+the same data.</label></li>
+<li><label><input type="checkbox">Add the labels to
+<code>fig$x$layout$annotations</code>. Replacing it removes facet titles
+and brackets.</label></li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="output-that-is-not-plotly">Output that is not plotly<a class="anchor" aria-label="anchor" href="#output-that-is-not-plotly"></a>
+</h3>
+<p>The browser can only save images of plotly figures. For anything
+else, put <code>vector_svg</code> and <code>raster_png</code> functions
+of <code>(width, height, res)</code> on the list the server returns, and
+attach <code>vector_svg</code> to the returned reactive as an attribute.
+The first is used by the source download, and the second by the Figure
+Builder. <code><a href="../reference/draw_to_svg.html">draw_to_svg()</a></code> and <code><a href="../reference/draw_to_png.html">draw_to_png()</a></code>
+create these functions, and <code><a href="../reference/ComplexHeatmap_HeatmapServer.html">ComplexHeatmap_HeatmapServer()</a></code>
+is an example.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="sanitizing-user-provided-expressions">Sanitizing User-Provided Expressions<a class="anchor" aria-label="anchor" href="#sanitizing-user-provided-expressions"></a>
+<h2 id="add-the-app-and-register-the-module">5. Add the app and register the module<a class="anchor" aria-label="anchor" href="#add-the-app-and-register-the-module"></a>
 </h2>
-<p><strong>Never use <code>eval(str2expression())</code> or
-<code>eval(parse())</code> on raw user input.</strong> If a Shiny app is
-deployed publicly, this allows arbitrary code execution on the server
-(e.g., <code>system("rm -rf /")</code>). VizModules provides three
-exported helper functions for safely handling user-typed expressions.
-Use them whenever your module accepts free-text input that will be
-evaluated or passed to a plotting function.</p>
-<div class="section level3">
-<h3 id="safe_eval_filterexpr_text-data">
-<code>safe_eval_filter(expr_text, data)</code><a class="anchor" aria-label="anchor" href="#safe_eval_filterexpr_text-data"></a>
-</h3>
-<p>Use when a module <strong>evaluates</strong> a user-typed filter
-expression directly to produce a logical vector for row subsetting. The
-expression is parsed, its AST is walked to ensure only allowed
-operations are present (comparisons, logical operators, column
-references, and literals), and then it is evaluated in a restricted
-environment containing only the data frame’s columns.</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># In a module server — filtering rows by a textInput:</span></span>
-<span><span class="va">rows.use</span> <span class="op">=</span> <span class="fu"><a href="../reference/safe_eval_filter.html">safe_eval_filter</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">rows.use</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Returns a logical vector (same length as <code>nrow(data)</code>), or
-<code>NULL</code> if the input is empty, unparseable, contains
-disallowed operations, or does not give one logical value per row.</p>
-</div>
-<div class="section level3">
-<h3 id="validate_expressionexpr_text-col_names">
-<code>validate_expression(expr_text, col_names)</code><a class="anchor" aria-label="anchor" href="#validate_expressionexpr_text-col_names"></a>
-</h3>
-<p>Use when a module <strong>passes</strong> a user-typed expression
-string through to a downstream plotting function that will evaluate it
-internally (e.g., <code>plotthis::BoxPlot(highlight = ...)</code>). The
-string is validated but not executed.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># In a module server — passing a highlight expression to plotthis:</span></span>
-<span><span class="va">highlight</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_expression.html">validate_expression</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">highlight</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Returns the original string if safe, or <code>NULL</code>.</p>
-</div>
-<div class="section level3">
-<h3 id="safe_resolve_adj_fxnfn_name">
-<code>safe_resolve_adj_fxn(fn_name)</code><a class="anchor" aria-label="anchor" href="#safe_resolve_adj_fxnfn_name"></a>
-</h3>
-<p>Use when a module resolves a function name from a dropdown or text
-input into an actual function reference (e.g., for
-<code>x.adj.fxn</code>, <code>y.adj.fxn</code>). Only function names in
-the allowed list (<code>"log2"</code>, <code>"log"</code>,
-<code>"log10"</code>, <code>"neg_log10"</code>, <code>"log1p"</code>,
-<code>"as.factor"</code>, <code>"abs"</code>, <code>"sqrt"</code>) are
-accepted.</p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># In a module server — resolving an adjustment function:</span></span>
-<span><span class="va">x.adj.fxn</span> <span class="op">=</span> <span class="fu"><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn</a></span><span class="op">(</span><span class="fu">isolate_fn</span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x.adj.fxn</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Returns the function, or <code>NULL</code> if the name is empty or
-not in the allowed list.</p>
-</div>
-<div class="section level3">
-<h3 id="what-counts-as-allowed">What counts as “allowed”?<a class="anchor" aria-label="anchor" href="#what-counts-as-allowed"></a>
-</h3>
-<p><code><a href="../reference/safe_eval_filter.html">safe_eval_filter()</a></code> and
-<code><a href="../reference/validate_expression.html">validate_expression()</a></code> share one whitelist of safe AST
-nodes:</p>
-<ul>
-<li>
-<strong>Comparisons:</strong> <code>&lt;</code>, <code>&gt;</code>,
-<code>&lt;=</code>, <code>&gt;=</code>, <code>==</code>,
-<code>!=</code>
-</li>
-<li>
-<strong>Logical operators:</strong> <code>&amp;</code>,
-<code>&amp;&amp;</code>, <code>|</code>, <code>||</code>,
-<code>!</code>, <code><a href="https://rdrr.io/r/base/Logic.html" class="external-link">xor()</a></code>
-</li>
-<li>
-<strong>Utilities:</strong> <code>%in%</code>, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>,
-<code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>, <code><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null()</a></code>
-</li>
-<li>
-<strong>Arithmetic:</strong> <code>-</code>, <code>+</code>,
-<code>*</code>, <code>/</code>, <code>:</code>, <code>%%</code>,
-<code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code>
-</li>
-<li>
-<strong>Strings and patterns:</strong> <code><a href="https://rdrr.io/r/base/grep.html" class="external-link">grepl()</a></code>,
-<code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith()</a></code>, <code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">endsWith()</a></code>,
-<code><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr()</a></code>, <code><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nchar()</a></code>, <code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">toupper()</a></code>,
-<code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">tolower()</a></code>, <code><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws()</a></code>
-</li>
-<li>
-<strong>Grouping:</strong> <code>()</code>
-</li>
-<li>
-<strong>Column names</strong> from the data</li>
-<li>
-<strong>Literals:</strong> numbers, strings, <code>TRUE</code>,
-<code>FALSE</code>, <code>NA</code>, <code>NULL</code>,
-<code>Inf</code>, <code>NaN</code>
-</li>
+<p>The app is a wrapper around <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>, which
+provides the file upload, data table, and dataset selector:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">myPlotApp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">data_list</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">defaults</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.inputs</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">hide.tabs</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">data_list</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>        <span class="va">example</span> <span class="op">&lt;-</span> <span class="fu">.module_example</span><span class="op">(</span><span class="st">"myplot"</span><span class="op">)</span></span>
+<span>        <span class="va">data_list</span> <span class="op">&lt;-</span> <span class="va">example</span><span class="op">$</span><span class="va">data_list</span></span>
+<span>        <span class="va">defaults</span> <span class="op">&lt;-</span> <span class="fu">.merge_defaults</span><span class="op">(</span><span class="va">example</span><span class="op">$</span><span class="va">defaults</span>, <span class="va">defaults</span><span class="op">)</span></span>
+<span>    <span class="op">}</span></span>
+<span>    <span class="fu"><a href="../reference/createModuleApp.html">createModuleApp</a></span><span class="op">(</span></span>
+<span>        inputs_ui_fn <span class="op">=</span> <span class="va">myPlotInputsUI</span>,</span>
+<span>        output_ui_fn <span class="op">=</span> <span class="va">myPlotOutputUI</span>,</span>
+<span>        server_fn    <span class="op">=</span> <span class="va">myPlotServer</span>,</span>
+<span>        data_list    <span class="op">=</span> <span class="va">data_list</span>,</span>
+<span>        defaults     <span class="op">=</span> <span class="va">defaults</span>,</span>
+<span>        hide.inputs  <span class="op">=</span> <span class="va">hide.inputs</span>,</span>
+<span>        hide.tabs    <span class="op">=</span> <span class="va">hide.tabs</span>,</span>
+<span>        title        <span class="op">=</span> <span class="st">"Modular myPlots"</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p><code>.module_example("myplot")</code> reads the module’s entry in
+<code>.module_showcase()</code> (<code>R/module_showcase.R</code>). That
+entry also adds the module to the gallery and the Figure Builder:</p>
+<ul class="task-list">
+<li><label><input type="checkbox">Add the entry: <code>label</code>,
+<code>tab_label</code>, <code>dataset</code>, <code>module</code>,
+<code>group</code>, <code>description</code>, the three functions, and
+<code>defaults</code>.</label></li>
+<li><label><input type="checkbox">Choose <code>defaults</code> that
+switch on the module’s main features, such as statistics or highlights.
+If no bundled dataset shows a feature well, extend one in
+<code>data-raw/generate_example_data.R</code>.</label></li>
+<li><label><input type="checkbox">Draw a small picture of the plot for
+the gallery’s Overview, as a
+<code>&lt;symbol id="vizmodules-glyph-&lt;id&gt;"&gt;</code> in
+<code>inst/src/moduleGalleryGlyphs.svg</code>. Match the size and colors
+of the others.</label></li>
 </ul>
-<p>Anything outside this list (including function calls like
-<code><a href="https://rdrr.io/r/base/system.html" class="external-link">system()</a></code>, <code><a href="https://rdrr.io/r/base/files.html" class="external-link">file.remove()</a></code>,
-<code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code>, etc.) is rejected and a warning is issued. So is
-a namespaced or extracted call such as <code>base::log(x)</code>, which
-would otherwise slip past a name-based check.</p>
-<p>The expression must also be a <strong>single statement</strong>:
-anything after a <code>;</code> or a newline is rejected rather than
-silently ignored.</p>
-<p><code><a href="../reference/safe_resolve_adj_fxn.html">safe_resolve_adj_fxn()</a></code> is the exception — it does not
-walk an AST at all. It matches the whole input against its own short
-list of numeric transforms (<code>log2</code>, <code>log</code>,
-<code>log10</code>, <code>neg_log10</code>, <code>log1p</code>,
-<code>as.factor</code>, <code>abs</code>, <code>sqrt</code>) and
-resolves it with <code><a href="https://rdrr.io/r/base/match.fun.html" class="external-link">match.fun()</a></code>.</p>
-<p>Model formulas (<code>.safe_build_model()</code>, behind the custom
-fit lines) reuse the same walker with a formula-specific vocabulary:
-<code>~</code>, <code>+</code>, <code>-</code>, <code>*</code>,
-<code>/</code>, <code>^</code>, <code>(</code>, <code>:</code>,
-<code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>, and the transforms <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
-<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10()</a></code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>,
-<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>.</p>
 </div>
+<div class="section level2">
+<h2 id="test">6. Test<a class="anchor" aria-label="anchor" href="#test"></a>
+</h2>
+<ul class="task-list">
+<li><label><input type="checkbox">Put tests in
+<code>tests/testthat/test-&lt;plot&gt;.R</code>, and set a seed for
+anything random.</label></li>
+<li><label><input type="checkbox">Test a new plotting function
+directly, including invalid input.</label></li>
+<li><label><input type="checkbox">Test the server with
+<code><a href="https://rdrr.io/pkg/shiny/man/testServer.html" class="external-link">testServer()</a></code>. It cannot render a plotly output, so check
+<code>generate_myPlot()</code> instead.</label></li>
+<li><label><input type="checkbox"><code>test-showcase.R</code> checks
+your showcase entry. Add a test there for anything your example depends
+on, such as a comparison being significant.</label></li>
+<li><label><input type="checkbox">For anything drawn over the plot,
+use the checks in <code>tests/testthat/helper-overlays.R</code>, such as
+<code>expect_brackets_within_axes()</code>.</label></li>
+<li><label><input type="checkbox">Run two copies of the module in one
+app, and check that they do not affect each other.</label></li>
+</ul>
+</div>
+<div class="section level2">
+<h2 id="before-you-submit">Before you submit<a class="anchor" aria-label="anchor" href="#before-you-submit"></a>
+</h2>
+<ul class="task-list">
+<li><label><input type="checkbox">All four functions are exported and
+have complete help pages, with the three sections on
+<code>*InputsUI()</code>.</label></li>
+<li><label><input type="checkbox">The <strong>Reset</strong> button
+resets every input.</label></li>
+<li><label><input type="checkbox">External functions are imported with
+<code>@importFrom</code> and called without
+<code>pkg::</code>.</label></li>
+<li><label><input type="checkbox">Lines are at most 120 characters,
+with 4-space indents, and <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply()</a></code> or <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply()</a></code>
+is used in place of <code><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply()</a></code>.</label></li>
+<li><label><input type="checkbox">The exports are listed in
+<code>_pkgdown.yml</code>, and the module is in
+<code>NEWS.md</code>.</label></li>
+<li><label><input type="checkbox"><code>devtools::document()</code>,
+<code>devtools::test()</code>, and <code>devtools::check()</code> all
+run cleanly. Never edit <code>NAMESPACE</code> by hand.</label></li>
+</ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -45,28 +45,27 @@ Invisibly, a character vector of the skill directories written.
 
 ## Details
 
-Three skills are provided:
-
 - `vizmodules-app`:
 
-  Wiring plot modules into a Shiny app: `defaults`,
+  For using plot modules in a Shiny app: `defaults`,
   `hide.inputs`/`hide.tabs`, the Stats tab,
   [`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md),
-  the data filter table, the figure builder, and source-data export.
-  Ships a generated inventory of every module's column-mapping keys,
-  colour key, and tab names.
+  the data filter table, the figure builder, and source data downloads.
+  Includes a table of every module's column inputs, color key, and tab
+  names.
 
 - `vizmodules-custom-module`:
 
-  Building a wrapper module on top of a base module: the namespace
-  contract, reactive `defaults`, avoiding double renders, manual-edit
-  persistence, and model-line backends.
+  For building a module on top of an existing one: namespacing, reactive
+  `defaults`, preventing double draws, keeping manual edits, and adding
+  model types.
 
 - `vizmodules-new-module`:
 
-  Authoring a module inside this package: the file trio, the required
-  roxygen sections, the uniform input helpers, and file templates to
-  copy.
+  For adding a module to this package: templates to copy, the shared
+  helpers, the required help page sections, and a checklist.
+
+Restart the agent after installing them.
 
 ## Author
 
@@ -81,7 +80,7 @@ use_vizmodules_skills(tempdir())
 #> Installed 'vizmodules-custom-module'.
 #> Installed 'vizmodules-new-module'.
 #> 
-#> 3 skill(s) written to '/tmp/Rtmp0CoztW/.agents/skills'.
+#> 3 skill(s) written to '/tmp/Rtmp2SVlim/.agents/skills'.
 #> Restart your agent session if it was already running, so the new directory is picked up.
 
 if (FALSE) { # \dontrun{

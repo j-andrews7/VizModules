@@ -82,65 +82,39 @@
 <div class="section level2">
 <h2 id="see-the-modules">See the modules<a class="anchor" aria-label="anchor" href="#see-the-modules"></a>
 </h2>
-<p>Start with the hosted gallery to explore what each module can do: <a href="https://j-andrews7-VizModules.share.connect.posit.cloud/" class="external-link uri">https://j-andrews7-VizModules.share.connect.posit.cloud/</a></p>
-<p>You can also run the same gallery locally from this package. The
-<strong>Overview</strong> lists every module, each opening on an example
-dataset with its main features switched on, and the <strong>Figure
-Builder</strong> tab combines several modules into one multi-panel
-figure:</p>
+<p>The <a href="https://j-andrews7-VizModules.share.connect.posit.cloud/" class="external-link">hosted
+gallery</a> shows every module on an example dataset with its main
+features switched on. To run it locally:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/moduleGalleryApp.html">moduleGalleryApp</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>Each module’s own example app
-(e.g. <code><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp()</a></code>) opens on the same example as
+<p>The <strong>Overview</strong> tab lists the modules, and the
+<strong>Figure Builder</strong> tab combines several plots into one
+multi-panel figure. Each module also has its own app, such as
+<code><a href="../reference/plotthis_BoxPlotApp.html">plotthis_BoxPlotApp()</a></code>, which opens on the same example as
 its gallery tab.</p>
 </div>
 <div class="section level2">
-<h2 id="working-with-an-ai-coding-agent">Working with an AI coding agent<a class="anchor" aria-label="anchor" href="#working-with-an-ai-coding-agent"></a>
+<h2 id="add-a-module-to-your-app">Add a module to your app<a class="anchor" aria-label="anchor" href="#add-a-module-to-your-app"></a>
 </h2>
-<p><strong>VizModules</strong> ships three <a href="https://agentskills.io" class="external-link">Agent Skills</a> that hand an agent the
-package’s conventions up front, rather than having it grep the docs for
-them. Install them into your project with:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span><span class="op">)</span>                      <span class="co"># .agents/skills/ (OpenAI Codex, GitHub Copilot)</span></span>
-<span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span>, client <span class="op">=</span> <span class="st">"copilot"</span><span class="op">)</span>  <span class="co"># .github/skills/ (GitHub Copilot)</span></span>
-<span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span>, client <span class="op">=</span> <span class="st">"claude"</span><span class="op">)</span>   <span class="co"># .claude/skills/ (Claude Code)</span></span></code></pre></div>
+<p>Every module has three functions that share an <code>id</code>:</p>
 <ul>
 <li>
-<strong><code>vizmodules-app</code></strong> covers what this
-vignette does: wiring modules into an app, <code>defaults</code>,
-<code>hide.inputs</code>/<code>hide.tabs</code>, the Stats tab,
-<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>, the data filter table, the figure
-builder, and source-data export. It carries a generated inventory of
-every module’s column-mapping keys, colour key, and tab names, which is
-otherwise the most expensive thing for an agent to look up.</li>
+<code>*InputsUI()</code> draws the controls. It takes a data
+frame.</li>
 <li>
-<strong><code>vizmodules-custom-module</code></strong> covers
-building a wrapper module on top of a base module; see
-<code><a href="../articles/custom-modules.html">vignette("custom-modules", package = "VizModules")</a></code>.</li>
+<code>*OutputUI()</code> draws the plot.</li>
 <li>
-<strong><code>vizmodules-new-module</code></strong> covers authoring
-a module inside this package; see
-<code><a href="../articles/adding-a-new-module.html">vignette("adding-a-new-module", package = "VizModules")</a></code>.</li>
+<code>*Server()</code> connects them. It takes a
+<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> that returns a data frame.</li>
 </ul>
-<p>Restart your agent session after installing so the new directory is
-picked up. The README has a plain-text prompt for tools that cannot read
-local skill files.</p>
-</div>
-<div class="section level2">
-<h2 id="drop-a-module-into-your-app">Drop a module into your app<a class="anchor" aria-label="anchor" href="#drop-a-module-into-your-app"></a>
-</h2>
-<p>All modules follow the same pattern: <code>*InputsUI()</code> for
-controls, <code>*OutputUI()</code> for the plot, and
-<code>*Server()</code> for the logic. Here is a minimal scatter plot
-example using the <code>dittoViz_scatterPlot</code> module:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># The same defaults go to the controls and the server, so Reset returns to them.</span></span>
 <span><span class="va">cars_defaults</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>x.by <span class="op">=</span> <span class="st">"wt"</span>, y.by <span class="op">=</span> <span class="st">"mpg"</span>, color.by <span class="op">=</span> <span class="st">"cyl"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarLayout</a></span><span class="op">(</span></span>
 <span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel</a></span><span class="op">(</span></span>
 <span>            <span class="fu"><a href="../reference/dittoViz_scatterPlotInputsUI.html">dittoViz_scatterPlotInputsUI</a></span><span class="op">(</span><span class="st">"cars"</span>, <span class="va">mtcars</span>, defaults <span class="op">=</span> <span class="va">cars_defaults</span><span class="op">)</span></span>
@@ -154,58 +128,65 @@ example using the <code>dittoViz_scatterPlot</code> module:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
+<p>Two details are easy to miss, and neither gives an error:</p>
+<ul>
+<li>
+<strong>Include <code><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">shinyjs::useShinyjs()</a></code> in the
+UI.</strong> The modules use it to show and hide controls. Without it,
+<code>hide.inputs</code> and <code>hide.tabs</code> have no effect.</li>
+<li>
+<strong>Pass the same <code>defaults</code> to both
+functions.</strong> <code>*InputsUI()</code> sets the starting values,
+and <code>*Server()</code> uses them when the user clicks
+<strong>Reset</strong>.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="set-defaults-and-hide-controls">Set defaults and hide controls<a class="anchor" aria-label="anchor" href="#set-defaults-and-hide-controls"></a>
 </h2>
-<ul>
-<li>
-<strong>Defaults</strong>: Pass a named list to the
-<code>defaults</code> argument of <code>*InputsUI()</code> to pre-fill
-inputs, and the same list to the module’s <code>*Server()</code> so its
-Reset button returns to them. Names are the module’s input IDs, which
-mostly match the underlying plot function’s arguments (e.g.,
-<code>defaults = list(color.by = "cyl", size = 3)</code> for the scatter
-plot).</li>
-<li>
-<strong>Reactive defaults</strong>: An entry may be a
-<code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code> instead of a fixed value, so an input follows
-your app’s state
-(e.g. <code>defaults = list(color.by = reactive(input$colour_col))</code>).
-See
-<code><a href="../articles/defaults-and-hiding.html">vignette("defaults-and-hiding", package = "VizModules")</a></code>.</li>
-<li>
-<strong>Hide inputs</strong>: Use <code>hide.inputs</code> in the
-server call to remove controls while still initializing their values.
-This is useful when your app sets certain parameters itself or wants to
-hide control of various elements while still passing their initial
-values.</li>
-<li>
-<strong>Hide tabs</strong>: Use <code>hide.tabs</code> to remove
-whole groups of controls (e.g., <code>"Plotly"</code> or
-<code>"Legend"</code> in <code>scatterPlot</code>).</li>
-</ul>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<p><code>defaults</code> is a named list of input IDs and starting
+values. <code>hide.inputs</code> and <code>hide.tabs</code> are
+arguments of the server function, and remove single controls or whole
+tabs:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="../reference/dittoViz_scatterPlotServer.html">dittoViz_scatterPlotServer</a></span><span class="op">(</span></span>
 <span>        <span class="st">"cars"</span>,</span>
 <span>        data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>,</span>
+<span>        defaults <span class="op">=</span> <span class="va">cars_defaults</span>,</span>
 <span>        hide.inputs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"split.by"</span>, <span class="st">"shape.by"</span><span class="op">)</span>,</span>
-<span>        hide.tabs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Plotly"</span><span class="op">)</span></span>
+<span>        hide.tabs <span class="op">=</span> <span class="st">"Plotly"</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Hidden inputs and tabs still feed their values into the plot, so the
-module stays fully configured while exposing only what your users
-need.</p>
+<p>A hidden control keeps its value and still affects the plot.</p>
+<p>A default can also be a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive()</a></code>, so that a control
+follows another part of your app. See
+<code><a href="../articles/defaults-and-hiding.html">vignette("defaults-and-hiding", package = "VizModules")</a></code>.</p>
 </div>
 <div class="section level2">
-<h2 id="app-factory-with-createmoduleapp">App factory with <code>createModuleApp()</code><a class="anchor" aria-label="anchor" href="#app-factory-with-createmoduleapp"></a>
+<h2 id="find-the-available-inputs">Find the available inputs<a class="anchor" aria-label="anchor" href="#find-the-available-inputs"></a>
 </h2>
-<p>To enable simple, consistent testing of any module, we provide an app
-factory function that returns a full standalone app with data import, a
-filterable data table, and dataset switching for any module -
-<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The help page of each <code>*InputsUI()</code> function, such as
+<code><a href="../reference/dittoViz_scatterPlotInputsUI.html">?dittoViz_scatterPlotInputsUI</a></code>, lists:</p>
+<ul>
+<li>the arguments of the plotting function that have a control, with
+their labels and defaults,</li>
+<li>the arguments that do not, and why, and</li>
+<li>the controls the module adds, such as axis styling and reference
+lines.</li>
+</ul>
+<p>Input IDs differ between modules. The x-axis column is
+<code>x.by</code> for the scatter plot, <code>x.data</code> for the box
+plot, and <code>x.value</code> for the line plot. An ID that a module
+does not recognize is ignored without a message, so check the help page
+if a default has no effect.</p>
+</div>
+<div class="section level2">
+<h2 id="build-an-app-around-one-module">Build an app around one module<a class="anchor" aria-label="anchor" href="#build-an-app-around-one-module"></a>
+</h2>
+<p><code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> returns a complete app for any module,
+with file upload, a filterable data table, and a dataset selector:</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/createModuleApp.html">createModuleApp</a></span><span class="op">(</span></span>
@@ -216,105 +197,106 @@ filterable data table, and dataset switching for any module -
 <span>    title        <span class="op">=</span> <span class="st">"My Bar Plot"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">runApp</a></span><span class="op">(</span><span class="va">app</span><span class="op">)</span></span></code></pre></div>
-<p>All built-in <code>*App()</code> convenience functions
-(e.g. <code><a href="../reference/plotthis_BarPlotApp.html">plotthis_BarPlotApp()</a></code>, <code><a href="../reference/linePlotApp.html">linePlotApp()</a></code>)
-are thin wrappers around <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> with sensible
-default data. You can also pass custom wrapper module functions to
-<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> for rapid prototyping.</p>
+<p>The <code>*App()</code> functions are short wrappers around
+<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>. It also accepts modules you write
+yourself, which makes it a quick way to test them.</p>
 </div>
 <div class="section level2">
-<h2 id="export-summary-data">Export Summary Data<a class="anchor" aria-label="anchor" href="#export-summary-data"></a>
+<h2 id="download-a-plot-and-its-data">Download a plot and its data<a class="anchor" aria-label="anchor" href="#download-a-plot-and-its-data"></a>
 </h2>
-<p>We provide <code><a href="../reference/collect_source_data.html">collect_source_data()</a></code> to assemble a compact
-record of the plotted data, stats, UI inputs, and the rendered plot, and
-<code><a href="../reference/create_source_download_handler.html">create_source_download_handler()</a></code> to turn that record into a
-downloadable <code>.zip</code>. <code><a href="../reference/collect_source_data.html">collect_source_data()</a></code>
-requires a reactive plotly plot; the output summary can be optionally
-enriched by both a stats reactive and a UI inputs reactive.
-<code><a href="../reference/create_source_download_handler.html">create_source_download_handler()</a></code> also accepts a named list
-of summaries (one per plot), which is how the Figure Builder bundles
-every plot on its canvas into a single download.</p>
-<p>The <code>.zip</code> also carries an SVG and a PNG of each plot.
-Those are photographed in the browser, off the graph the user is looking
-at, so they match it exactly – including everything applied after the
-figure was built, such as reference lines, statistical brackets and
-dragged annotations. A module whose output is not a plotly graph has
-nothing to photograph and supplies its own instead, by putting a
-<code>vector_svg</code> and/or <code>raster_png</code> function of
-<code>(width, height, res)</code> on its summary list;
-<code><a href="../reference/draw_to_svg.html">draw_to_svg()</a></code> and <code><a href="../reference/draw_to_png.html">draw_to_png()</a></code> build one from
-any grid or base drawing.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://plotly-r.com" class="external-link">plotly</a></span><span class="op">)</span></span>
+<p>Every module has a <strong>Source Download</strong> button. It saves
+a <code>.zip</code> with the interactive plot as HTML, an SVG and a PNG
+of the plot as it appears on screen, and CSVs of the plotted data, the
+statistics, and the input values.</p>
+<p>Each module’s server also returns this information as a reactive, so
+you can add a download button elsewhere in your app or combine several
+plots in one archive.</p>
+<p>To offer the same download for a plotly figure you made yourself, use
+<code><a href="../reference/collect_source_data.html">collect_source_data()</a></code> and
+<code><a href="../reference/create_source_download_handler.html">create_source_download_handler()</a></code>:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://plotly-r.com" class="external-link">plotly</a></span><span class="op">)</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">plotlyOutput</a></span><span class="op">(</span><span class="st">"plot"</span><span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/downloadButton.html" class="external-link">downloadButton</a></span><span class="op">(</span><span class="st">"download_summary"</span>, <span class="st">"Download Summary"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
+<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">plotlyOutput</a></span><span class="op">(</span><span class="st">"plot"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/downloadButton.html" class="external-link">downloadButton</a></span><span class="op">(</span><span class="st">"download_summary"</span>, <span class="st">"Download Summary"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="co"># A reactive plotly plot</span></span>
-<span>        <span class="va">plot_reactive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plot_ly.html" class="external-link">plot_ly</a></span><span class="op">(</span><span class="va">mtcars</span>, x <span class="op">=</span> <span class="op">~</span><span class="va">wt</span>, y <span class="op">=</span> <span class="op">~</span><span class="va">mpg</span>, type <span class="op">=</span> <span class="st">"scatter"</span>, mode <span class="op">=</span> <span class="st">"markers"</span><span class="op">)</span></span>
-<span>        <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span>        <span class="co"># Optional: a reactive returning a stats data.frame</span></span>
-<span>        <span class="va">stats_reactive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
-<span>                metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean_mpg"</span>, <span class="st">"sd_mpg"</span><span class="op">)</span>,</span>
-<span>                value  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span><span class="op">)</span><span class="op">)</span></span>
-<span>            <span class="op">)</span></span>
-<span>        <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span>        <span class="co"># Optional: capture all UI inputs as a named list</span></span>
-<span>        <span class="va">AllInputs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactiveValuesToList.html" class="external-link">reactiveValuesToList</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span></span>
-<span>        <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span>        <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="fu">plot_reactive</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span>        <span class="co"># Assemble the summary, then wire up the download handler.</span></span>
-<span>        <span class="va">plot_summary_reactive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
-<span>            <span class="fu"><a href="../reference/collect_source_data.html">collect_source_data</a></span><span class="op">(</span></span>
-<span>                plot_reactive   <span class="op">=</span> <span class="va">plot_reactive</span>,</span>
-<span>                stats_reactive  <span class="op">=</span> <span class="va">stats_reactive</span>,</span>
-<span>                inputs_reactive <span class="op">=</span> <span class="fu">AllInputs</span><span class="op">(</span><span class="op">)</span></span>
-<span>            <span class="op">)</span></span>
-<span>        <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span>        <span class="va">output</span><span class="op">$</span><span class="va">download_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_source_download_handler.html">create_source_download_handler</a></span><span class="op">(</span></span>
-<span>            data_list     <span class="op">=</span> <span class="va">plot_summary_reactive</span>,</span>
-<span>            filename_base <span class="op">=</span> <span class="st">"my_plot_summary"</span></span>
+<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">plot_reactive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plot_ly.html" class="external-link">plot_ly</a></span><span class="op">(</span><span class="va">mtcars</span>, x <span class="op">=</span> <span class="op">~</span><span class="va">wt</span>, y <span class="op">=</span> <span class="op">~</span><span class="va">mpg</span>, type <span class="op">=</span> <span class="st">"scatter"</span>, mode <span class="op">=</span> <span class="st">"markers"</span><span class="op">)</span></span>
+<span>    <span class="op">}</span><span class="op">)</span></span>
+<span>    <span class="co"># Optional: a table of statistics to include.</span></span>
+<span>    <span class="va">stats_reactive</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="op">{</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>            metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mean_mpg"</span>, <span class="st">"sd_mpg"</span><span class="op">)</span>,</span>
+<span>            value  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span><span class="op">)</span><span class="op">)</span></span>
 <span>        <span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
+<span>    <span class="op">}</span><span class="op">)</span></span>
 <span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span>    <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/plotly-shiny.html" class="external-link">renderPlotly</a></span><span class="op">(</span><span class="fu">plot_reactive</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="va">output</span><span class="op">$</span><span class="va">download_summary</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/create_source_download_handler.html">create_source_download_handler</a></span><span class="op">(</span></span>
+<span>        data_list <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="fu"><a href="../reference/collect_source_data.html">collect_source_data</a></span><span class="op">(</span></span>
+<span>            plot_reactive   <span class="op">=</span> <span class="va">plot_reactive</span>,</span>
+<span>            stats_reactive  <span class="op">=</span> <span class="va">stats_reactive</span>,</span>
+<span>            inputs_reactive <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactiveValuesToList.html" class="external-link">reactiveValuesToList</a></span><span class="op">(</span><span class="va">input</span><span class="op">)</span><span class="op">)</span></span>
+<span>        <span class="op">)</span><span class="op">)</span>,</span>
+<span>        filename_base <span class="op">=</span> <span class="st">"my_plot_summary"</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
+<p>This archive has the HTML and CSV files but no images, which are
+captured only for plots inside a module. See
+<code><a href="../reference/create_source_download_handler.html">?create_source_download_handler</a></code> for how to supply your own.
+The HTML file requires <a href="https://pandoc.org" class="external-link">pandoc</a>, which
+RStudio includes.</p>
 </div>
 <div class="section level2">
-<h2 id="which-plot-parameters-are-exposed">Which plot parameters are exposed?<a class="anchor" aria-label="anchor" href="#which-plot-parameters-are-exposed"></a>
+<h2 id="work-with-an-ai-coding-agent">Work with an AI coding agent<a class="anchor" aria-label="anchor" href="#work-with-an-ai-coding-agent"></a>
 </h2>
-<p>Modules wrap plotting functions from <strong>dittoViz</strong>,
-<strong>plotthis</strong>, and native plotting functions. To see which
-arguments are available in a module:</p>
-<ol style="list-style-type: decimal">
-<li>Open the module input help page, e.g.,
-<code><a href="../reference/dittoViz_scatterPlotInputsUI.html">?dittoViz_scatterPlotInputsUI</a></code> or
-<code><a href="../reference/plotthis_AreaPlotInputsUI.html">?plotthis_AreaPlotInputsUI</a></code>. The <strong>Details</strong>
-section notes which arguments from the underlying plot function are
-wired through and any that are intentionally omitted.</li>
-<li>Cross-reference the base plot documentation
-(<code><a href="https://rdrr.io/pkg/dittoViz/man/scatterPlot.html" class="external-link">?dittoViz::scatterPlot</a></code>, <code><a href="https://pwwang.github.io/plotthis/reference/AreaPlot.html" class="external-link">?plotthis::AreaPlot</a></code>,
-etc.). Input names in <code>defaults</code> line up with those function
-arguments when they are supported.</li>
-</ol>
-<p>If an argument is listed as missing or non-functional in the module
-docs, it has been intentionally hidden because it does not round-trip
-well in the interactive Plotly output or is simply unnecessary due to
-plotly functionality.</p>
+<p>VizModules includes three <a href="https://agentskills.io" class="external-link">Agent
+Skills</a>, which are instruction files that coding agents such as
+Claude Code, GitHub Copilot, and OpenAI Codex read when a task calls for
+them. Install them into your project with one of:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span><span class="op">)</span>                      <span class="co"># .agents/skills/ (Codex, Copilot)</span></span>
+<span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span>, client <span class="op">=</span> <span class="st">"copilot"</span><span class="op">)</span>  <span class="co"># .github/skills/ (Copilot)</span></span>
+<span><span class="fu">VizModules</span><span class="fu">::</span><span class="fu"><a href="../reference/use_vizmodules_skills.html">use_vizmodules_skills</a></span><span class="op">(</span><span class="st">"."</span>, client <span class="op">=</span> <span class="st">"claude"</span><span class="op">)</span>   <span class="co"># .claude/skills/ (Claude Code)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="33%">
+<col width="33%">
+<col width="33%">
+</colgroup>
+<thead><tr class="header">
+<th>Skill</th>
+<th>Task</th>
+<th>Matching vignette</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>vizmodules-app</code></td>
+<td>Use modules in an app</td>
+<td>This one, and <code>defaults-and-hiding</code>
+</td>
+</tr>
+<tr class="even">
+<td><code>vizmodules-custom-module</code></td>
+<td>Build a module on top of an existing one</td>
+<td><code>custom-modules</code></td>
+</tr>
+<tr class="odd">
+<td><code>vizmodules-new-module</code></td>
+<td>Add a module to this package</td>
+<td><code>adding-a-new-module</code></td>
+</tr>
+</tbody>
+</table>
+<p>Restart the agent after installing them.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

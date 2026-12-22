@@ -79,34 +79,26 @@
 
     
     
-<p>VizModules ships two custom Shiny inputs that go beyond standard
-<code>shiny::*Input</code> widgets: <strong>multiColorPicker</strong>
-and <strong>multiDynamicInput</strong>. <code>multiColorPicker</code>
-maps colors to the discrete levels of a variable using palettes or
-per-group hex pickers, while <code>multiDynamicInput</code> is a
-general-purpose widget that lets users dynamically add and remove rows
-of heterogeneous inputs.</p>
+<p>VizModules includes three inputs that work in any Shiny app:</p>
+<ul>
+<li>
+<code><a href="../reference/multiColorPicker.html">multiColorPicker()</a></code> assigns a color to each group of a
+variable.</li>
+<li>
+<code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> lets users add and remove rows of
+inputs.</li>
+<li>
+<code><a href="../reference/level_order_input.html">level_order_input()</a></code> lets users drag categories into
+order.</li>
+</ul>
 <div class="section level2">
 <h2 id="multicolorpicker">multiColorPicker<a class="anchor" aria-label="anchor" href="#multicolorpicker"></a>
 </h2>
-<p><code>multiColorPicker</code> assigns a color to each level of a
-discrete variable. Users can apply a named palette to every group at
-once, or fine-tune individual groups with a native color picker and an
-editable hex field. The value reported to <code>input[[inputId]]</code>
-is a named character vector of hex colors keyed by group. It is used
-throughout the package wherever a plot maps a discrete variable to color
-for more granular control than just a palette selection.</p>
+<p>The user can apply a palette to every group at once, then change
+single groups with a color picker or a hex code. The value is a named
+character vector of hex colors, with one entry per group.</p>
 <div class="section level3">
-<h3 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
-</h3>
-<p>The widget renders a palette selector with <strong>Apply</strong> and
-<strong>Reset</strong> buttons, a preview row of swatches, and one row
-per group. Selecting a palette and clicking Apply recolors every group
-in order; the per-group color picker and hex input let users override
-any single group afterwards.</p>
-</div>
-<div class="section level3">
-<h3 id="basic-usage">Basic Usage<a class="anchor" aria-label="anchor" href="#basic-usage"></a>
+<h3 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h3>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
@@ -134,12 +126,12 @@ any single group afterwards.</p>
 <p><img src="../reference/figures/multiColorPicker.png" class="r-plt" alt="" width="50%"></p>
 </div>
 <div class="section level3">
-<h3 id="key-arguments">Key Arguments<a class="anchor" aria-label="anchor" href="#key-arguments"></a>
+<h3 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a>
 </h3>
 <table class="table">
 <colgroup>
-<col width="17%">
-<col width="82%">
+<col width="20%">
+<col width="80%">
 </colgroup>
 <thead><tr class="header">
 <th>Argument</th>
@@ -147,56 +139,40 @@ any single group afterwards.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>inputId</code></td>
-<td>Shiny input id. The value is accessed via
-<code>input[[inputId]]</code>.</td>
-</tr>
-<tr class="even">
-<td><code>label</code></td>
-<td>Optional label displayed above the control.</td>
-</tr>
-<tr class="odd">
 <td><code>groups</code></td>
-<td>Character or factor vector of group names — one color row is created
-per unique value.</td>
-</tr>
-<tr class="even">
-<td><code>palette_options</code></td>
-<td>Named list of palettes (each a character vector of colors). Defaults
-to <code><a href="../reference/default_palettes.html">default_palettes()</a></code>.</td>
-</tr>
-<tr class="odd">
-<td><code>selected_palette</code></td>
-<td>Name of the palette to preselect.</td>
+<td>Group names. Each unique value gets a row.</td>
 </tr>
 <tr class="even">
 <td><code>colors</code></td>
-<td>Optional named vector of starting colors, matched to
-<code>groups</code> by name.</td>
+<td>Starting colors, as a vector named by group.</td>
+</tr>
+<tr class="odd">
+<td><code>palette_options</code></td>
+<td>Named list of palettes. Defaults to
+<code><a href="../reference/default_palettes.html">default_palettes()</a></code>.</td>
+</tr>
+<tr class="even">
+<td><code>selected_palette</code></td>
+<td>Name of the palette selected at first.</td>
 </tr>
 <tr class="odd">
 <td><code>show_text</code></td>
-<td>If <code>TRUE</code> (default), show editable hex text inputs beside
-the color pickers.</td>
+<td>Show the hex codes (default <code>TRUE</code>).</td>
 </tr>
 <tr class="even">
 <td><code>compact</code></td>
-<td>If <code>TRUE</code>, render a tighter layout with smaller
-controls.</td>
+<td>Use smaller controls.</td>
 </tr>
 <tr class="odd">
 <td><code>panel</code></td>
-<td>If <code>FALSE</code>, remove the surrounding panel/well
-styling.</td>
+<td>Set to <code>FALSE</code> to remove the border and background.</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level3">
-<h3 id="reading-the-value">Reading the Value<a class="anchor" aria-label="anchor" href="#reading-the-value"></a>
+<h3 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a>
 </h3>
-<p>The value in <code>input[[inputId]]</code> is a named character
-vector of hex colors keyed by group:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># With groups = c("Engineering", "Finance", "HR", ...)</span></span>
 <span><span class="va">input</span><span class="op">$</span><span class="va">dept_cols</span></span>
@@ -210,10 +186,8 @@ vector of hex colors keyed by group:</p>
 <span><span class="co">#&gt; )</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="updating-from-the-server">Updating from the Server<a class="anchor" aria-label="anchor" href="#updating-from-the-server"></a>
+<h3 id="updating-from-the-server">Updating from the server<a class="anchor" aria-label="anchor" href="#updating-from-the-server"></a>
 </h3>
-<p>Use <code><a href="../reference/updateMultiColorPicker.html">updateMultiColorPicker()</a></code> to set specific colors,
-apply a palette by name, or reset the widget to its initial state:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Set specific group colors (only named groups change)</span></span>
 <span><span class="fu"><a href="../reference/updateMultiColorPicker.html">updateMultiColorPicker</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"dept_cols"</span>,</span>
@@ -224,44 +198,21 @@ apply a palette by name, or reset the widget to its initial state:</p>
 <span></span>
 <span><span class="co"># Reset colors and palette back to the initial state</span></span>
 <span><span class="fu"><a href="../reference/updateMultiColorPicker.html">updateMultiColorPicker</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"dept_cols"</span>, reset <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>Exactly one of <code>colors</code>, <code>palette</code>, or
-<code>reset</code> should be supplied per call; <code>reset</code> takes
-precedence, followed by <code>palette</code>, then
-<code>colors</code>.</p>
-</div>
-<div class="section level3">
-<h3 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
-</h3>
-<ul>
-<li>
-<code><a href="../reference/multiColorPicker.html">multiColorPicker()</a></code> — place in your UI, one color row
-per group</li>
-<li>
-<code>input[[inputId]]</code> — read the named character vector of
-hex colors in your server</li>
-<li>
-<code><a href="../reference/updateMultiColorPicker.html">updateMultiColorPicker()</a></code> — set colors, apply a palette,
-or reset from the server</li>
-</ul>
+<p>Use one of <code>colors</code>, <code>palette</code>, or
+<code>reset</code> in each call.</p>
+<p>To use the picker inside a module, see
+<code><a href="../reference/setup_group_colors.html">setup_group_colors()</a></code>, which keeps the plot from being drawn
+twice when the groups change.</p>
 </div>
 </div>
 <div class="section level2">
 <h2 id="multidynamicinput">multiDynamicInput<a class="anchor" aria-label="anchor" href="#multidynamicinput"></a>
 </h2>
+<p>This input starts with an <strong>+ Add</strong> button. Each click
+adds a row with the fields you define, and each row has a button to
+delete it. The value is a named list of rows.</p>
 <div class="section level3">
-<h3 id="overview-1">Overview<a class="anchor" aria-label="anchor" href="#overview-1"></a>
-</h3>
-<p><code>multiDynamicInput</code> renders a “+ Add” button and a
-container. Each time the user clicks Add, a new row appears with
-whatever fields you define. An “×” button on each row deletes it. The
-collected value is reported to <code>input[[inputId]]</code> as a named
-list of rows.</p>
-<p>Unlike <code>insertUI</code>/<code>removeUI</code>, rows are managed
-entirely client-side via DOM template cloning — no server round-trips
-for add/delete.</p>
-</div>
-<div class="section level3">
-<h3 id="basic-usage-1">Basic Usage<a class="anchor" aria-label="anchor" href="#basic-usage-1"></a>
+<h3 id="example-1">Example<a class="anchor" aria-label="anchor" href="#example-1"></a>
 </h3>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
@@ -298,12 +249,12 @@ for add/delete.</p>
 <p><img src="../reference/figures/multiDynamicInput.png" class="r-plt" alt="" width="100%"></p>
 </div>
 <div class="section level3">
-<h3 id="key-arguments-1">Key Arguments<a class="anchor" aria-label="anchor" href="#key-arguments-1"></a>
+<h3 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a>
 </h3>
 <table class="table">
 <colgroup>
-<col width="13%">
-<col width="86%">
+<col width="14%">
+<col width="85%">
 </colgroup>
 <thead><tr class="header">
 <th>Argument</th>
@@ -311,70 +262,61 @@ for add/delete.</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code>inputId</code></td>
-<td>Shiny input id. The value is accessed via
-<code>input[[inputId]]</code>.</td>
-</tr>
-<tr class="even">
 <td><code>label</code></td>
-<td>Label shown next to the + Add button. Also determines row naming
-(lowercased).</td>
+<td>Text next to the <strong>+ Add</strong> button. In lower case, it
+also names the rows.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>row_spec</code></td>
-<td>Named list defining one row’s fields. Each entry has
-<code>type</code> (or <code>fn</code>) and <code>args</code>.</td>
-</tr>
-<tr class="even">
-<td><code>elements</code></td>
-<td>Optional list of pre-filled rows to show on startup.</td>
+<td>Named list that defines the fields of a row.</td>
 </tr>
 <tr class="odd">
-<td><code>max_per_row</code></td>
-<td>Number of fields per visual line before wrapping (default 4).</td>
+<td><code>elements</code></td>
+<td>Rows to show at first.</td>
 </tr>
 <tr class="even">
+<td><code>max_per_row</code></td>
+<td>Fields per line before wrapping (default 4).</td>
+</tr>
+<tr class="odd">
 <td><code>panel</code></td>
-<td>If <code>FALSE</code>, removes the border/background styling.</td>
+<td>Set to <code>FALSE</code> to remove the border and background.</td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="section level3">
-<h3 id="defining-fields-with-row_spec">Defining Fields with <code>row_spec</code><a class="anchor" aria-label="anchor" href="#defining-fields-with-row_spec"></a>
+<h3 id="defining-fields">Defining fields<a class="anchor" aria-label="anchor" href="#defining-fields"></a>
 </h3>
-<p>Each field in <code>row_spec</code> is a named list with:</p>
+<p>Each entry of <code>row_spec</code> is a list with:</p>
 <ul>
 <li>
-<strong><code>type</code></strong> — a shorthand alias:
-<code>"select"</code>, <code>"text"</code>, <code>"numeric"</code>,
-<code>"slider"</code>, <code>"checkbox"</code>, <code>"colour"</code> /
-<code>"color"</code>.</li>
+<code>type</code>: <code>"select"</code>, <code>"text"</code>,
+<code>"numeric"</code>, <code>"slider"</code>, <code>"checkbox"</code>,
+or <code>"colour"</code>.</li>
 <li>
-<strong><code>fn</code></strong> — alternatively, any input
-constructor function (e.g. <code><a href="https://rdrr.io/pkg/shiny/man/dateInput.html" class="external-link">shiny::dateInput</a></code>). Use this for
-inputs without a built-in alias.</li>
+<code>fn</code>: any other input function, such as
+<code><a href="https://rdrr.io/pkg/shiny/man/dateInput.html" class="external-link">shiny::dateInput</a></code>. Use it in place of
+<code>type</code>.</li>
 <li>
-<strong><code>args</code></strong> — a list of arguments passed to
-the constructor (everything except <code>inputId</code>, which is
-auto-generated per row).</li>
+<code>args</code>: arguments for the input function, without
+<code>inputId</code>.</li>
 </ul>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Using type aliases</span></span>
+<code class="sourceCode R"><span><span class="co"># With type</span></span>
 <span><span class="va">row_spec</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"text"</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>placeholder <span class="op">=</span> <span class="st">"Enter name"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    age  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"numeric"</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fl">25</span>, min <span class="op">=</span> <span class="fl">0</span>, max <span class="op">=</span> <span class="fl">120</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Using fn for a custom input</span></span>
+<span><span class="co"># With fn</span></span>
 <span><span class="va">row_spec</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>fn <span class="op">=</span> <span class="fu">shiny</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/pkg/shiny/man/dateInput.html" class="external-link">dateInput</a></span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>label <span class="op">=</span> <span class="st">"Date"</span>, value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.Date</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>A <code>"select"</code> field given <code>multiple = TRUE</code>
-reports a character vector of its items, in the order they were picked,
-so a row can hold an ordered list. The scatter module’s
-<strong>Trajectories</strong> list works this way, one row per
-trajectory, each picking the groups its path visits:</p>
+<p>A <code>"select"</code> field with <code>multiple = TRUE</code>
+returns its items in the order they were picked. The scatter plot’s
+<strong>Trajectories</strong> list uses this to record the order in
+which a path visits groups:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">row_spec</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
 <span>    groups <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"select"</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -384,9 +326,8 @@ trajectory, each picking the groups its path visits:</p>
 <span><span class="co"># elements = list(trajectories1 = list(groups = c("virginica", "setosa")))</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="pre-filled-rows-with-elements">Pre-filled Rows with <code>elements</code><a class="anchor" aria-label="anchor" href="#pre-filled-rows-with-elements"></a>
+<h3 id="starting-rows">Starting rows<a class="anchor" aria-label="anchor" href="#starting-rows"></a>
 </h3>
-<p>To show rows on startup with specific values:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/multiDynamicInput.html">multiDynamicInput</a></span><span class="op">(</span></span>
 <span>    <span class="st">"models"</span>,</span>
@@ -400,16 +341,13 @@ trajectory, each picking the groups its path visits:</p>
 <span>        models2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>model_type <span class="op">=</span> <span class="st">"glm"</span>, formula <span class="op">=</span> <span class="st">"revenue ~ poly(units, 2)"</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>The names (<code>models1</code>, <code>models2</code>) don’t matter
-for input — they’re auto-generated from the label at runtime. The values
-inside each element must match the <code>row_spec</code> field
-names.</p>
+<p>The names inside each row must match the fields in
+<code>row_spec</code>. The names of the rows themselves are
+replaced.</p>
 </div>
 <div class="section level3">
-<h3 id="reading-the-value-1">Reading the Value<a class="anchor" aria-label="anchor" href="#reading-the-value-1"></a>
+<h3 id="value-1">Value<a class="anchor" aria-label="anchor" href="#value-1"></a>
 </h3>
-<p>The value in <code>input[[inputId]]</code> is a named list of
-rows:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># With label = "Models" and two rows filled in:</span></span>
 <span><span class="va">input</span><span class="op">$</span><span class="va">models</span></span>
@@ -417,15 +355,11 @@ rows:</p>
 <span><span class="co">#&gt;   models1 = list(model_type = "lm", formula = "revenue ~ units"),</span></span>
 <span><span class="co">#&gt;   models2 = list(model_type = "glm", formula = "revenue ~ poly(units, 2)")</span></span>
 <span><span class="co">#&gt; )</span></span></code></pre></div>
-<p>Row names are derived from the <code>label</code> argument
-(lowercased) plus an index: <code>models1</code>, <code>models2</code>,
-etc.</p>
+<p>Rows are named with the label in lower case and a number.</p>
 </div>
 <div class="section level3">
-<h3 id="updating-from-the-server-1">Updating from the Server<a class="anchor" aria-label="anchor" href="#updating-from-the-server-1"></a>
+<h3 id="updating-from-the-server-1">Updating from the server<a class="anchor" aria-label="anchor" href="#updating-from-the-server-1"></a>
 </h3>
-<p>Use <code><a href="../reference/updateMultiDynamicInput.html">updateMultiDynamicInput()</a></code> to replace all rows or
-clear them:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Replace all rows</span></span>
 <span><span class="fu"><a href="../reference/updateMultiDynamicInput.html">updateMultiDynamicInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"models"</span>, elements <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
@@ -434,54 +368,32 @@ clear them:</p>
 <span></span>
 <span><span class="co"># Clear all rows</span></span>
 <span><span class="fu"><a href="../reference/updateMultiDynamicInput.html">updateMultiDynamicInput</a></span><span class="op">(</span><span class="va">session</span>, <span class="st">"models"</span>, clear <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="backend-specific-fields">Backend-Specific Fields<a class="anchor" aria-label="anchor" href="#backend-specific-fields"></a>
-</h3>
-<p>When used with the model backend system (see
-<code><a href="../articles/custom-model-lines.html">vignette("custom-model-lines")</a></code>), fields can be tagged with
-a <code>backend</code> attribute. These fields are hidden by default and
-only appear when the matching model type is selected:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">row_spec</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
-<span>    model_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"select"</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"lm"</span>, <span class="st">"drm"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    formula    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"text"</span>, args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>placeholder <span class="op">=</span> <span class="st">"y ~ x"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    <span class="co"># Only visible when model_type == "drm"</span></span>
-<span>    drc_fct    <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"select"</span>, backend <span class="op">=</span> <span class="st">"drm"</span>,</span>
-<span>                      args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>choices <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"LL.4"</span>, <span class="st">"LL.3"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="op">)</span></span></code></pre></div>
-<p>In practice you don’t build this manually —
-<code><a href="../reference/build_model_row_spec.html">build_model_row_spec()</a></code> does it for you by collecting
-<code>fields</code> from all registered backends.</p>
-</div>
-<div class="section level3">
-<h3 id="summary-1">Summary<a class="anchor" aria-label="anchor" href="#summary-1"></a>
-</h3>
-<ul>
-<li>
-<code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> — place in your UI</li>
-<li>
-<code>input[[inputId]]</code> — read the named list of rows in your
-server</li>
-<li>
-<code><a href="../reference/updateMultiDynamicInput.html">updateMultiDynamicInput()</a></code> — set or clear rows from the
-server</li>
-<li>
-<code><a href="../reference/build_model_row_spec.html">build_model_row_spec()</a></code> — auto-build a row_spec from
-registered model backends</li>
-</ul>
+<p>The scatter plot’s <strong>Custom Model Lines</strong> use this
+input. To add fields to it for your own model type, see
+<code><a href="../articles/custom-model-lines.html">vignette("custom-model-lines", package = "VizModules")</a></code>.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="category-order-controls">Category order controls<a class="anchor" aria-label="anchor" href="#category-order-controls"></a>
+<h2 id="category-order">Category order<a class="anchor" aria-label="anchor" href="#category-order"></a>
 </h2>
-<p><code><a href="../reference/level_order_input.html">level_order_input()</a></code> is a drag-and-drop list of a
-categorical column’s levels, built on
-<code><a href="https://yang-tang.github.io/shinyjqui/reference/orderInput.html" class="external-link">shinyjqui::orderInput()</a></code>, that sets the order they are
-plotted in. The <code>BarPlot</code>, <code>BoxPlot</code>,
-<code>freqPlot</code> and <code>yPlot</code> modules use it for their
-x-axis; the same three helpers add it to a custom module:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<p><code><a href="../reference/level_order_input.html">level_order_input()</a></code> is a list of a column’s levels that
+the user drags into order. The <code>BarPlot</code>,
+<code>BoxPlot</code>, <code>freqPlot</code>, and <code>yPlot</code>
+modules use it for their x-axis. Three functions connect it to a
+plot:</p>
+<ul>
+<li>
+<code><a href="../reference/level_order_choices.html">level_order_choices()</a></code> returns the levels to show. It
+returns <code>NULL</code> for a numeric column, or one with more than 20
+levels, which hides the control.</li>
+<li>
+<code><a href="../reference/setup_level_order.html">setup_level_order()</a></code> updates the control when the column
+or data changes, and returns the order to draw as a reactive.</li>
+<li>
+<code><a href="../reference/apply_level_order.html">apply_level_order()</a></code> applies that order to the
+data.</li>
+</ul>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"X"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"department"</span>, <span class="st">"job_level"</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    <span class="fu"><a href="../reference/level_order_input.html">level_order_input</a></span><span class="op">(</span><span class="st">"x.order"</span>, <span class="st">"X Order"</span>,</span>
@@ -492,7 +404,6 @@ x-axis; the same three helpers add it to a custom module:</p>
 <span></span>
 <span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_demographics</span><span class="op">)</span></span>
-<span>    <span class="co"># Refills the control when the column or data changes, and holds the order to draw.</span></span>
 <span>    <span class="va">x.order</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/setup_level_order.html">setup_level_order</a></span><span class="op">(</span><span class="va">input</span>, <span class="va">session</span>, <span class="va">data</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">input</span><span class="op">$</span><span class="va">x</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span>    <span class="va">output</span><span class="op">$</span><span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/renderPlot.html" class="external-link">renderPlot</a></span><span class="op">(</span><span class="op">{</span></span>
@@ -502,121 +413,78 @@ x-axis; the same three helpers add it to a custom module:</p>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
-<ul>
-<li>
-<code><a href="../reference/level_order_choices.html">level_order_choices()</a></code> — the levels of a column in
-drawing order, optionally reordered; <code>NULL</code> for a numeric
-column or one with more than <code>max.levels</code> (20) levels, which
-hides the control</li>
-<li>
-<code><a href="../reference/setup_level_order.html">setup_level_order()</a></code> — keeps the control in step with
-its column, restores <code>defaults$x.order</code> on Reset, and returns
-the order to draw (<code>NULL</code> for the default)</li>
-<li>
-<code><a href="../reference/apply_level_order.html">apply_level_order()</a></code> — re-levels the column, so the
-plot, its statistics and their brackets all take the new order</li>
-</ul>
+<p>In your plot, read the reactive from <code><a href="../reference/setup_level_order.html">setup_level_order()</a></code>
+and not <code>input$x.order</code>. Give the reordered data to
+everything that depends on the order, including statistics and their
+brackets.</p>
 </div>
 <div class="section level2">
-<h2 id="writing-your-own-custom-input">Writing Your Own Custom Input<a class="anchor" aria-label="anchor" href="#writing-your-own-custom-input"></a>
+<h2 id="writing-your-own-input">Writing your own input<a class="anchor" aria-label="anchor" href="#writing-your-own-input"></a>
 </h2>
-<p>Both widgets above follow the same shape, and it is the one to copy
-if you add a third: a constructor in <code>R/</code>, a JS binding and a
-stylesheet in <code>inst/src/</code>, and an
-<code>htmlDependency()</code> tying them together.</p>
+<p>An input needs an R function, a JavaScript binding, and a stylesheet.
+In this package the last two go in <code>inst/src/</code>. Attach them
+to the input with an <code>htmlDependency()</code> and
+<code><a href="https://rstudio.github.io/htmltools/reference/htmlDependencies.html" class="external-link">htmltools::attachDependencies()</a></code>, so that they are loaded
+wherever the input is used, including through
+<code><a href="https://rdrr.io/pkg/shiny/man/insertUI.html" class="external-link">insertUI()</a></code>.</p>
 <div class="section level3">
-<h3 id="styling-the-rule-that-matters-most">Styling: the rule that matters most<a class="anchor" aria-label="anchor" href="#styling-the-rule-that-matters-most"></a>
+<h3 id="keep-your-css-to-your-own-classes">Keep your CSS to your own classes<a class="anchor" aria-label="anchor" href="#keep-your-css-to-your-own-classes"></a>
 </h3>
-<p><strong>A custom input’s stylesheet is injected into the host app’s
-document.</strong> There is no shadow DOM and no automatic scoping, so a
-rule written for your widget applies to the whole page. Since every plot
-module renders a <code>multiColorPicker</code>, attaching any module to
-an app brings these stylesheets along — which is how a single unscoped
-selector came to break stock <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code> dropdowns in
-apps that never used the picker directly (#355).</p>
-<p>Anchor every selector on a class you invented:</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode css"><code class="sourceCode css"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co">/* WRONG — `.selectize-dropdown`, `.option` and `.optgroup-header` all belong to</span></span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a><span class="co">   selectize, so this restyles every dropdown on the page, including plain</span></span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="co">   selectInput()s and DT's column filters. */</span></span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a><span class="fu">.selectize-dropdown</span> <span class="fu">.selectize-dropdown-content</span> {</span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="kw">display</span><span class="ch">:</span> <span class="dv">flex</span><span class="op">;</span></span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="kw">flex-direction</span><span class="ch">:</span> <span class="dv">column</span><span class="op">;</span></span>
-<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>}</span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a></span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a><span class="co">/* RIGHT */</span></span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="fu">.mc-palette-dropdown</span> <span class="fu">.selectize-dropdown-content</span> {</span>
-<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>  <span class="kw">display</span><span class="ch">:</span> <span class="dv">flex</span><span class="op">;</span></span>
-<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>  <span class="kw">flex-direction</span><span class="ch">:</span> <span class="dv">column</span><span class="op">;</span></span>
-<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>}</span></code></pre></div>
-<p>The mistake is easy to make because the wrong version <em>looks</em>
-scoped — a two-part selector reads like “the content inside my
-dropdown”. The test is the <strong>leftmost</strong> class: if you did
-not invent it, the rule is not scoped.</p>
+<p>A stylesheet applies to the whole page, so your rules can change
+parts of the app that have nothing to do with your input. Start every
+selector with a class you created:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode css"><code class="sourceCode css"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co">/* Changes every dropdown on the page, including those of selectInput() and DT */</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="fu">.selectize-dropdown</span> <span class="fu">.selectize-dropdown-content</span> {</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="kw">display</span><span class="ch">:</span> <span class="dv">flex</span><span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>}</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a><span class="co">/* Changes only this input's dropdown */</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a><span class="fu">.mc-palette-dropdown</span> <span class="fu">.selectize-dropdown-content</span> {</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="kw">display</span><span class="ch">:</span> <span class="dv">flex</span><span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>}</span></code></pre></div>
+<p>Look at the leftmost class. Classes such as
+<code>.selectize-dropdown</code>, <code>.option</code>,
+<code>.well</code>, <code>.btn</code>, and <code>.nav-tabs</code> belong
+to Bootstrap, Shiny, or selectize. <code>.well .btn</code>, for example,
+matches the buttons in every <code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel()</a></code>.</p>
+<p>Some elements, such as dropdowns, are attached to
+<code>&lt;body&gt;</code> so that they are not cut off by their
+container. A rule that starts with your input’s class does not reach
+them, so give them a class of their own:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">$</span>(select)<span class="op">.</span><span class="fu">selectize</span>({</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="dt">dropdownParent</span><span class="op">:</span> <span class="st">"body"</span><span class="op">,</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="co">// This replaces the default class, so include both.</span></span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="dt">dropdownClass</span><span class="op">:</span> <span class="st">"selectize-dropdown mc-palette-dropdown"</span><span class="op">,</span></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="widgets-that-escape-their-container">Widgets that escape their container<a class="anchor" aria-label="anchor" href="#widgets-that-escape-their-container"></a>
-</h3>
-<p>A dropdown or popover often has to be parented to
-<code>&lt;body&gt;</code> so a panel with <code>overflow: hidden</code>
-cannot clip it. That is precisely what makes it unreachable from a
-<code>.my-widget .thing</code> selector — and precisely why the leaking
-rules above were written unscoped. The answer is to give the escaped
-element its own class:</p>
-<div class="sourceCode" id="cb13"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">$</span>(select)<span class="op">.</span><span class="fu">selectize</span>({</span>
-<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="dt">dropdownParent</span><span class="op">:</span> <span class="st">"body"</span><span class="op">,</span></span>
-<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="co">// Selectize replaces its default dropdownClass wholesale, so restate its own</span></span>
-<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="co">// class alongside ours.</span></span>
-<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="dt">dropdownClass</span><span class="op">:</span> <span class="st">"selectize-dropdown mc-palette-dropdown"</span><span class="op">,</span></span>
-<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="op">...</span></span>
-<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
-<p><code>multiColorPicker</code> does exactly this, which is why
-<code>multiColorPicker.css</code> can scope all fourteen of its dropdown
-rules to <code>.mc-palette-dropdown</code>.</p>
-</div>
-<div class="section level3">
-<h3 id="confirm-your-selectors-actually-match">Confirm your selectors actually match<a class="anchor" aria-label="anchor" href="#confirm-your-selectors-actually-match"></a>
-</h3>
-<p>Before trusting a rule, inspect the element and check the class is
-really on it. One of the picker’s rules targeted <code>.option</code>,
-but its custom <code>render.option</code> emits
-<code>.mc-palette-option</code> and selectize never adds
-<code>.option</code> to it — so the rule matched nothing in the picker
-and <em>only</em> affected other widgets.</p>
-</div>
-<div class="section level3">
-<h3 id="other-practices-worth-copying">Other practices worth copying<a class="anchor" aria-label="anchor" href="#other-practices-worth-copying"></a>
+<h3 id="layout">Layout<a class="anchor" aria-label="anchor" href="#layout"></a>
 </h3>
 <ul>
-<li>
-<strong>Keep layout out of inline <code>style=</code>
-attributes.</strong> They can only be overridden with
-<code>!important</code>. Put layout in the stylesheet and pass
-per-instance values as CSS custom properties
-(<code>style = "--my-columns: 3;"</code>).</li>
-<li>
-<strong>Do not depend on the parent’s padding.</strong> Bootstrap’s
-negative-margin row idiom breaks in any container with less padding than
-it assumes; <code>gap</code> needs nothing from the parent.</li>
-<li>
-<strong>Give flex children <code>min-width: 0</code></strong>, or
-long content refuses to shrink and pushes the widget wider than its
-container.</li>
-<li>
-<strong>Let every row wrap.</strong> These widgets land in sidebars
-of any width, so controls that cannot shrink past a fixed width spill
-out instead of reflowing.</li>
-<li>
-<strong>Ship the CSS through an
-<code>htmlDependency()</code></strong> pointing at
-<code>inst/src/</code>, attached to the widget’s own markup with
-<code><a href="https://rstudio.github.io/htmltools/reference/htmlDependencies.html" class="external-link">htmltools::attachDependencies()</a></code>, so the styles travel with
-it through a runtime <code><a href="https://rdrr.io/pkg/shiny/man/insertUI.html" class="external-link">insertUI()</a></code>.</li>
+<li>Put layout in the stylesheet. Inline <code>style</code> attributes
+can only be overridden with <code>!important</code>. Pass values that
+vary as CSS custom properties, such as
+<code>style = "--my-columns: 3;"</code>.</li>
+<li>Use <code>gap</code> for spacing. Negative margins overflow if the
+container has little padding.</li>
+<li>Set <code>min-width: 0</code> on flex children, and let rows wrap,
+so that the input fits a narrow sidebar.</li>
 </ul>
-<p><code>tests/testthat/test-ui_utils.R</code> parses every selector in
-every stylesheet the package ships — bundled files and inline
-<code>&lt;style&gt;</code> blocks alike — and fails on any that is not
-anchored to a package-owned prefix. Add yours to that list when you
-introduce a widget.</p>
+</div>
+<div class="section level3">
+<h3 id="check-it">Check it<a class="anchor" aria-label="anchor" href="#check-it"></a>
+</h3>
+<p><code>tests/testthat/test-ui_utils.R</code> fails if a selector in
+this package does not start with one of its own classes. Add your prefix
+to the list there.</p>
+<p>Also open your input next to a <code><a href="https://rdrr.io/pkg/shiny/man/selectInput.html" class="external-link">selectInput()</a></code>, a
+<code><a href="https://rdrr.io/pkg/shiny/man/sidebarLayout.html" class="external-link">sidebarPanel()</a></code>, and a <code><a href="https://rdrr.io/pkg/DT/man/datatable.html" class="external-link">DT::datatable()</a></code>, and
+turn your stylesheet off in the browser console:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="bu">document</span><span class="op">.</span><span class="fu">querySelectorAll</span>(<span class="st">'link[rel=stylesheet]'</span>)<span class="op">.</span><span class="fu">forEach</span>(<span class="kw">function</span> (l) {</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="cf">if</span> (l<span class="op">.</span><span class="at">href</span><span class="op">.</span><span class="fu">indexOf</span>(<span class="st">'yourFile.css'</span>) <span class="op">!==</span> <span class="op">-</span><span class="dv">1</span>) { l<span class="op">.</span><span class="at">disabled</span> <span class="op">=</span> <span class="kw">true</span><span class="op">;</span> }</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>})<span class="op">;</span></span></code></pre></div>
+<p>Only your input should change. If it does not, your selectors do not
+match anything.</p>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

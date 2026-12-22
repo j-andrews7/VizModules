@@ -216,9 +216,8 @@ covered by a `testthat` suite spanning its plotting functions, module
 servers, and internal helpers. The package ships three [Agent
 Skills](https://agentskills.io), installable into a project with
 [`use_vizmodules_skills()`](https://j-andrews7.github.io/VizModules/reference/use_vizmodules_skills.md),
-that give coding agents the package’s conventions and a generated
-inventory of every module’s input keys for efficient usage. A hosted
-[module
+that give coding agents the package’s conventions and an inventory of
+every module’s input keys for efficient usage. A hosted [module
 gallery](https://j-andrews7-vizmodules.share.connect.posit.cloud/) lets
 users evaluate every module and assemble multi-panel figures with
 automatic panel labelling and single-file SVG export in the browser.

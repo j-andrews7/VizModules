@@ -101,25 +101,25 @@ already exists is skipped rather than replaced.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Three skills are provided:</p>
+
 <dl><dt><code>vizmodules-app</code></dt>
-<dd><p>Wiring plot modules into a Shiny app: <code>defaults</code>,
+<dd><p>For using plot modules in a Shiny app: <code>defaults</code>,
 <code>hide.inputs</code>/<code>hide.tabs</code>, the Stats tab, <code><a href="createModuleApp.html">createModuleApp()</a></code>, the data
-filter table, the figure builder, and source-data export. Ships a generated
-inventory of every module's column-mapping keys, colour key, and tab names.</p></dd>
+filter table, the figure builder, and source data downloads. Includes a table of
+every module's column inputs, color key, and tab names.</p></dd>
 
 <dt><code>vizmodules-custom-module</code></dt>
-<dd><p>Building a wrapper module on top of a base
-module: the namespace contract, reactive <code>defaults</code>, avoiding double
-renders, manual-edit persistence, and model-line backends.</p></dd>
+<dd><p>For building a module on top of an existing
+one: namespacing, reactive <code>defaults</code>, preventing double draws, keeping manual
+edits, and adding model types.</p></dd>
 
 <dt><code>vizmodules-new-module</code></dt>
-<dd><p>Authoring a module inside this package: the
-file trio, the required roxygen sections, the uniform input helpers, and
-file templates to copy.</p></dd>
+<dd><p>For adding a module to this package: templates to
+copy, the shared helpers, the required help page sections, and a checklist.</p></dd>
 
 
-</dl></div>
+</dl><p>Restart the agent after installing them.</p>
+    </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
     <p>Jared Andrews</p>
@@ -133,7 +133,7 @@ file templates to copy.</p></dd>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Installed 'vizmodules-custom-module'.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Installed 'vizmodules-new-module'.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> 3 skill(s) written to '/tmp/Rtmp0CoztW/.agents/skills'.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> 3 skill(s) written to '/tmp/Rtmp2SVlim/.agents/skills'.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> Restart your agent session if it was already running, so the new directory is picked up.</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>

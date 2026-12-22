@@ -79,55 +79,85 @@
 
     
     
+<p>The <code>dataFilter</code> module shows a table with a filter above
+each column, and returns the rows that pass the filters as a reactive.
+Give that reactive to a plot module, and the plot shows only those
+rows.</p>
+<p><code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the <code>*App()</code> functions
+already include this table. Use the module directly to arrange the page
+yourself, or to filter several plots with one table.</p>
 <div class="section level2">
-<h2 id="introduction">Introduction<a class="anchor" aria-label="anchor" href="#introduction"></a>
+<h2 id="filter-one-plot">Filter one plot<a class="anchor" aria-label="anchor" href="#filter-one-plot"></a>
 </h2>
-<p>The <code>dataFilter</code> module renders an interactive table with
-a filter box on every column and returns <strong>only the rows the user
-has left visible</strong>. Because it hands that filtered data back as a
-reactive, you can plug it in front of any plotting module so the plot
-always reflects the current table filters.</p>
-<p>Like every module in <strong>VizModules</strong>, it comes in two
-halves that share an <code>id</code>:</p>
-<ul>
-<li>
-<code>dataFilterUI(id)</code> – places the table in your UI.</li>
-<li>
-<code>dataFilterServer(id, data, ...)</code> – runs the table and
-returns the filtered data.</li>
-</ul>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/plotthis_BarPlotOutputUI.html">plotthis_BarPlotOutputUI</a></span><span class="op">(</span><span class="st">"bar"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/dataFilterUI.html">dataFilterUI</a></span><span class="op">(</span><span class="st">"filter"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI</a></span><span class="op">(</span><span class="st">"bar"</span>, <span class="va">example_bar</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/plotthis_BarPlotServer.html">plotthis_BarPlotServer</a></span><span class="op">(</span><span class="st">"bar"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/dataFilterUI.html">dataFilterUI()</a></code> and <code><a href="../reference/dataFilterServer.html">dataFilterServer()</a></code> share
+one <code>id</code> (<code>"filter"</code>), and the three bar plot
+functions share another (<code>"bar"</code>).</p>
 </div>
 <div class="section level2">
-<h2 id="what-the-module-does">What the module does<a class="anchor" aria-label="anchor" href="#what-the-module-does"></a>
+<h2 id="filter-several-plots-with-one-table">Filter several plots with one table<a class="anchor" aria-label="anchor" href="#filter-several-plots-with-one-table"></a>
 </h2>
-<p>The server is small, and its job is easy to describe:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Prepare the data.</strong> By default
-(<code>factor.char.cols = TRUE</code>) every character column is
-converted to a factor. This is purely cosmetic: it makes DT show a
-drop-down select filter for those columns instead of a free-text search
-box.</li>
-<li>
-<strong>Render the table.</strong> A <a href="https://rstudio.github.io/DT/" class="external-link">DT</a> table is drawn with a filter
-row at the top of each column (<code>filter = "top"</code>).</li>
-<li>
-<strong>Return the visible rows.</strong> DT continuously reports
-which rows survive the current filters via
-<code>input$table_rows_all</code>. The module subsets the data to those
-rows, calls <code><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels()</a></code> so filtered-out categories don’t
-linger in plot legends or axes, and returns the result as a
-reactive.</li>
-</ol>
-<p>Conceptually:</p>
-<pre><code>data (reactive) --&gt; character cols to factors --&gt; DT table (user filters)
-                                                        |
-                                     input$table_rows_all (visible rows)
-                                                        v
-                                              filtered data (reactive)</code></pre>
-<div class="section level3">
-<h3 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a>
-</h3>
+<p>Give the same reactive to each plot’s server:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
+<span>    <span class="fu">shinyjs</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidRow</a></span><span class="op">(</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BarPlotOutputUI.html">plotthis_BarPlotOutputUI</a></span><span class="op">(</span><span class="st">"bar"</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BoxPlotOutputUI.html">plotthis_BoxPlotOutputUI</a></span><span class="op">(</span><span class="st">"box"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="../reference/dataFilterUI.html">dataFilterUI</a></span><span class="op">(</span><span class="st">"filter"</span><span class="op">)</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidRow</a></span><span class="op">(</span></span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI</a></span><span class="op">(</span><span class="st">"bar"</span>, <span class="va">example_bar</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BoxPlotInputsUI.html">plotthis_BoxPlotInputsUI</a></span><span class="op">(</span><span class="st">"box"</span>, <span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>    <span class="fu"><a href="../reference/plotthis_BarPlotServer.html">plotthis_BarPlotServer</a></span><span class="op">(</span><span class="st">"bar"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="../reference/plotthis_BoxPlotServer.html">plotthis_BoxPlotServer</a></span><span class="op">(</span><span class="st">"box"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="hide-columns">Hide columns<a class="anchor" aria-label="anchor" href="#hide-columns"></a>
+</h2>
+<p>Use <code>hide.columns</code> to leave columns, and their filters,
+out of the table:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_sales</span><span class="op">)</span>,</span>
+<span>        hide.columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sale_id"</span>, <span class="st">"profit"</span><span class="op">)</span>,</span>
+<span>        col.visibility <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>Hidden columns are still in the returned data, so a plot can use
+them. <code>col.visibility = TRUE</code> adds a <strong>Columns</strong>
+button that lets users show or hide any column, including the ones you
+hid.</p>
+</div>
+<div class="section level2">
+<h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a>
+</h2>
 <table class="table">
 <colgroup>
 <col width="35%">
@@ -142,90 +172,54 @@ reactive.</li>
 <tbody>
 <tr class="odd">
 <td><code>id</code></td>
-<td>–</td>
-<td>Module id; must match the <code>id</code> given to
-<code><a href="../reference/dataFilterUI.html">dataFilterUI()</a></code>.</td>
+<td></td>
+<td>Module id, the same as in <code><a href="../reference/dataFilterUI.html">dataFilterUI()</a></code>
+</td>
 </tr>
 <tr class="even">
 <td><code>data</code></td>
-<td>–</td>
-<td>A <strong>reactive</strong> containing the data frame to display and
-filter.</td>
+<td></td>
+<td>A reactive that returns the data frame to filter</td>
 </tr>
 <tr class="odd">
 <td><code>factor.char.cols</code></td>
 <td><code>TRUE</code></td>
-<td>Convert character columns to factors so they get drop-down
-filters.</td>
+<td>Convert character columns to factors, which gives them a drop-down
+filter instead of a search box</td>
 </tr>
 <tr class="even">
 <td><code>page.length</code></td>
 <td><code>10</code></td>
-<td>Rows shown per page.</td>
+<td>Rows per page</td>
 </tr>
 <tr class="odd">
 <td><code>col.visibility</code></td>
 <td><code>FALSE</code></td>
-<td>Add a “Columns” button so users can show/hide individual
-columns.</td>
+<td>Add the <strong>Columns</strong> button</td>
 </tr>
 <tr class="even">
 <td><code>hide.columns</code></td>
 <td><code>NULL</code></td>
-<td>Column names (or positions) to hide when the table is first
-drawn.</td>
+<td>Names or positions of columns to hide at first</td>
+</tr>
+<tr class="odd">
+<td><code>filter.max.options</code></td>
+<td><code>50</code></td>
+<td>Most choices listed at once in a drop-down filter; typing searches
+the rest</td>
 </tr>
 </tbody>
 </table>
-</div>
-<div class="section level3">
-<h3 id="return-value">Return value<a class="anchor" aria-label="anchor" href="#return-value"></a>
-</h3>
-<p>A <strong>reactive</strong> that evaluates to the filtered subset of
-<code>data</code>. This is the key to the module’s flexibility: a
-reactive can be read by as many consumers as you like, so the same
-filtered data can drive one plot or several.</p>
-</div>
+<p>Factor levels with no remaining rows are dropped from the returned
+data, so they do not appear in legends or on axes.</p>
 </div>
 <div class="section level2">
-<h2 id="showing-fewer-columns">Showing fewer columns<a class="anchor" aria-label="anchor" href="#showing-fewer-columns"></a>
+<h2 id="column-positions-in-your-own-tables">Column positions in your own tables<a class="anchor" aria-label="anchor" href="#column-positions-in-your-own-tables"></a>
 </h2>
-<p>Wide data frames make for a busy table and a wall of filter boxes.
-Pass the columns you don’t want on screen to <code>hide.columns</code>
-and the table is drawn without them – no column, no filter box:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_sales</span><span class="op">)</span>,</span>
-<span>        hide.columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sale_id"</span>, <span class="st">"profit"</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>Two things to keep in mind:</p>
-<ul>
-<li>
-<strong>Hiding is display-only.</strong> The returned reactive still
-contains every column, so a plotting module can map a hidden column to
-an aesthetic even though users never see it in the table.</li>
-<li>
-<strong>Hidden stays hidden unless you say otherwise.</strong> Add
-<code>col.visibility = TRUE</code> to get DT’s “Columns” button, which
-lets users switch any column – including the ones you hid – back
-on.</li>
-</ul>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_sales</span><span class="op">)</span>,</span>
-<span>        hide.columns <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sale_id"</span>, <span class="st">"profit"</span><span class="op">)</span>,</span>
-<span>        col.visibility <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
-<p>The name-to-position lookup behind <code>hide.columns</code> is
-exported as <code><a href="../reference/resolve_column_targets.html">resolve_column_targets()</a></code>, so you can reach for
-it in your own tables too. DataTables addresses columns in
-<code>columnDefs</code> by zero-based position; this turns column names
-into those positions (pass <code>rownames = TRUE</code> if your table
-shows a row-names column, which shifts everything over by one). Hiding
-is just one use - the same targets drive <code>width</code>,
-<code>orderable</code>, <code>className</code>, and friends:</p>
+<p>DataTables options refer to columns by position, starting from zero.
+<code><a href="../reference/resolve_column_targets.html">resolve_column_targets()</a></code> converts column names to those
+positions for use in any <a href="https://rstudio.github.io/DT/" class="external-link">DT</a>
+table:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">DT</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/DT/man/datatable.html" class="external-link">datatable</a></span><span class="op">(</span></span>
 <span>    <span class="va">example_sales</span>,</span>
@@ -237,105 +231,8 @@ is just one use - the same targets drive <code>width</code>,
 <span>        <span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="a-minimal-example">A minimal example<a class="anchor" aria-label="anchor" href="#a-minimal-example"></a>
-</h2>
-<p>Pass the returned reactive straight into a plotting module’s
-<code>data</code> argument. When the user filters the table, the plot
-redraws automatically.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="../reference/plotthis_BarPlotOutputUI.html">plotthis_BarPlotOutputUI</a></span><span class="op">(</span><span class="st">"bar"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/dataFilterUI.html">dataFilterUI</a></span><span class="op">(</span><span class="st">"filter"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI</a></span><span class="op">(</span><span class="st">"bar"</span>, <span class="va">example_bar</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># Returns a reactive of only the currently-visible rows.</span></span>
-<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="co"># The plot tracks the filter automatically.</span></span>
-<span>    <span class="fu"><a href="../reference/plotthis_BarPlotServer.html">plotthis_BarPlotServer</a></span><span class="op">(</span><span class="st">"bar"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
-<p>Note the shared <code>id</code>: <code>"bar"</code> is used for the
-module’s <code>OutputUI</code>, <code>InputsUI</code>, and
-<code>Server</code>, while <code>"filter"</code> ties
-<code><a href="../reference/dataFilterUI.html">dataFilterUI()</a></code> to <code><a href="../reference/dataFilterServer.html">dataFilterServer()</a></code>.</p>
-</div>
-<div class="section level2">
-<h2 id="linking-several-modules-to-one-table">Linking several modules to one table<a class="anchor" aria-label="anchor" href="#linking-several-modules-to-one-table"></a>
-</h2>
-<p>Because the filtered data is just a reactive, you don’t need any
-special machinery to connect it to more than one plot – <strong>feed the
-same <code>filtered</code> reactive into each module’s server</strong>.
-Every module reading it re-renders whenever the filter changes, so a
-single table keeps all of the plots in sync.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://shiny.posit.co/" class="external-link">shiny</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://deanattali.com/shinyjs/" class="external-link">shinyjs</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://j-andrews7.github.io/VizModules/">VizModules</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">ui</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidPage</a></span><span class="op">(</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">useShinyjs</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidRow</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BarPlotOutputUI.html">plotthis_BarPlotOutputUI</a></span><span class="op">(</span><span class="st">"bar"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BoxPlotOutputUI.html">plotthis_BoxPlotOutputUI</a></span><span class="op">(</span><span class="st">"box"</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="../reference/dataFilterUI.html">dataFilterUI</a></span><span class="op">(</span><span class="st">"filter"</span><span class="op">)</span>,</span>
-<span>    <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/fluidPage.html" class="external-link">fluidRow</a></span><span class="op">(</span></span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BarPlotInputsUI.html">plotthis_BarPlotInputsUI</a></span><span class="op">(</span><span class="st">"bar"</span>, <span class="va">example_bar</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>        <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/column.html" class="external-link">column</a></span><span class="op">(</span><span class="fl">6</span>, <span class="fu"><a href="../reference/plotthis_BoxPlotInputsUI.html">plotthis_BoxPlotInputsUI</a></span><span class="op">(</span><span class="st">"box"</span>, <span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">input</span>, <span class="va">output</span>, <span class="va">session</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># One filtered reactive, shared by both modules.</span></span>
-<span>    <span class="va">filtered</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/dataFilterServer.html">dataFilterServer</a></span><span class="op">(</span><span class="st">"filter"</span>, <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="external-link">reactive</a></span><span class="op">(</span><span class="va">example_bar</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span>    <span class="fu"><a href="../reference/plotthis_BarPlotServer.html">plotthis_BarPlotServer</a></span><span class="op">(</span><span class="st">"bar"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="../reference/plotthis_BoxPlotServer.html">plotthis_BoxPlotServer</a></span><span class="op">(</span><span class="st">"box"</span>, data <span class="op">=</span> <span class="va">filtered</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/interactive.html" class="external-link">interactive</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/pkg/shiny/man/shinyApp.html" class="external-link">shinyApp</a></span><span class="op">(</span><span class="va">ui</span>, <span class="va">server</span><span class="op">)</span></span></code></pre></div>
-<p>The only rule to remember is namespacing: <strong>each plotting
-module’s <code>InputsUI</code>, <code>OutputUI</code>, and
-<code>Server</code> must share the same top-level
-<code>id</code></strong> (<code>"bar"</code> and <code>"box"</code>
-above). Nothing wraps the module servers, so their ids resolve to the
-top-level namespace where their UI lives, and everything connects.</p>
-</div>
-<div class="section level2">
-<h2 id="how-it-compares-to-createmoduleapp">How it compares to <code>createModuleApp()</code><a class="anchor" aria-label="anchor" href="#how-it-compares-to-createmoduleapp"></a>
-</h2>
-<p>The <code>*App()</code> helpers and <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code>
-already wire a <code>dataFilter</code> table to a single plot for you
-(see the <em>Quick Start</em> vignette). Reach for
-<code><a href="../reference/dataFilterUI.html">dataFilterUI()</a></code> / <code><a href="../reference/dataFilterServer.html">dataFilterServer()</a></code> directly
-when you want to control the layout yourself – for example, to share one
-table across multiple plots as shown above, or to embed the table inside
-a larger custom module.</p>
-</div>
-<div class="section level2">
-<h2 id="summary">Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
-</h2>
-<ul>
-<li>
-<code><a href="../reference/dataFilterServer.html">dataFilterServer()</a></code> returns a <strong>reactive of the
-currently-visible rows</strong>.</li>
-<li>Plug that reactive into any plotting module’s <code>data</code>
-argument.</li>
-<li>Feed the <em>same</em> reactive into several servers to link
-multiple plots to one table – no extra wiring required.</li>
-<li>Keep each module’s <code>InputsUI</code>, <code>OutputUI</code>, and
-<code>Server</code> on a shared, top-level <code>id</code> so namespaces
-line up.</li>
-</ul>
+<p>If your table shows row names, pass <code>rownames = TRUE</code>,
+which shifts each position by one.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

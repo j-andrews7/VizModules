@@ -579,6 +579,19 @@ tests cover hostile calls nested inside allowed ones.
 - New figure of the steps inside a module, the exported helper behind
   each, and the points where a module can be extended, in the README,
   the paper, and the custom-modules and adding-a-new-module vignettes.
+- The vignettes and agent skills are rewritten to match the current code
+  and are about 40% and 50% shorter. Examples that did not work as shown
+  are fixed: `hide.inputs` and `hide.tabs` need
+  [`shinyjs::useShinyjs()`](https://rdrr.io/pkg/shinyjs/man/useShinyjs.html)
+  in the UI, and `defaults` go to both the UI and the server.
+- The `vizmodules-app` skill includes `scripts/check_app.R`, which opens
+  an app in headless Chrome and reports its plots, errors, and hidden
+  controls, so an agent can check its work without writing a browser
+  test.
+- In four runs per task with and without the skills, `vizmodules-app`
+  cut the cost of building an app by 65% and `vizmodules-custom-module`
+  cut the cost of a wrapper module by 43%. Every run in both groups
+  produced a working result. The README has the details.
 
 ## VizModules 0.6.0
 
@@ -1680,9 +1693,8 @@ CRAN release: 2026-08-28
     in both arms passed every assertion, so the skills’ measured value
     is efficiency on lookup-heavy work rather than improved output.
   - Each skill carries the traps that cost benchmark runs real time:
-    [`useShinyjs()`](https://rdrr.io/pkg/shinyjs/man/useShinyjs.html)
-    being required in a hand-built app for `hide.inputs`/`hide.tabs` to
-    work, pandoc being required by
+    `useShinyjs()` being required in a hand-built app for
+    `hide.inputs`/`hide.tabs` to work, pandoc being required by
     [`create_source_download_handler()`](https://j-andrews7.github.io/VizModules/reference/create_source_download_handler.md),
     `stat.hide.ns` defaulting to `TRUE` so an enabled Stats tab can draw
     nothing, and

@@ -75,28 +75,20 @@ something like this:
 
 library(VizModules)
 
+cars_defaults <- list(x.by = "wt", y.by = "mpg", color.by = "cyl")
+
 ui <- fluidPage(
+    shinyjs::useShinyjs(), # lets the modules hide controls
     sidebarLayout(
         sidebarPanel(
-            dittoViz_scatterPlotInputsUI(
-                "cars",
-                mtcars,
-                defaults = list(
-                    x.by = "wt",
-                    y.by = "mpg",
-                    color.by = "cyl"
-                )
-            )
+            dittoViz_scatterPlotInputsUI("cars", mtcars, defaults = cars_defaults)
         ),
         mainPanel(dittoViz_scatterPlotOutputUI("cars"))
     )
 )
 
 server <- function(input, output, session) {
-    dittoViz_scatterPlotServer(
-        "cars",
-        data = reactive(mtcars)
-    )
+    dittoViz_scatterPlotServer("cars", data = reactive(mtcars), defaults = cars_defaults)
 }
 
 shinyApp(ui, server)
@@ -146,7 +138,7 @@ df <- data.frame(
     group = c("X", "Y", "X")
 )
 
-plotthis_BarPlotApp(data = df)
+plotthis_BarPlotApp(data_list = list("mine" = df))
 ```
 
 ## App Factory
@@ -647,30 +639,45 @@ use of the skills provided by the package detailed below.
 
 ### Agent Skills (GitHub Copilot, OpenAI Codex, Claude Code, and compatible tools)
 
-The package provides three [Agent Skills](https://agentskills.io) that
-give an agent the package’s conventions without it having to read the
-vignettes first. Install them into a project with:
+The package includes three [Agent Skills](https://agentskills.io), which
+give a coding agent the package’s conventions and a lookup of every
+module’s inputs:
+
+| Skill | Use it to |
+|----|----|
+| `vizmodules-app` | Build a Shiny app from the modules |
+| `vizmodules-custom-module` | Wrap or extend a module with your own inputs, layers, or models |
+| `vizmodules-new-module` | Write a module for a new plot type |
+
+Install them into a project with:
 
 ``` r
 
 VizModules::use_vizmodules_skills(".")
 ```
 
-That writes `vizmodules-app`, `vizmodules-custom-module`, and
-`vizmodules-new-module` into `.agents/skills/` by default, where GitHub
-Copilot and OpenAI Codex discover them automatically. Pass
-`client = "copilot"` for `.github/skills/` (also read by GitHub Copilot)
-or `client = "claude"` for `.claude/skills/` (Claude Code); call the
-function more than once with different `client` values to install into
-several locations at once. `vizmodules-app` in particular carries a
-generated inventory of every module’s column-mapping keys (`x.data` vs
-`x.by` vs `x.value` vs `var`), colour key, tab names, and stats keys,
-which is what an agent otherwise spends its budget grepping for.
+This writes to `.agents/skills/`, which GitHub Copilot and OpenAI Codex
+read. Use `client = "claude"` for Claude Code (`.claude/skills/`) or
+`client = "copilot"` for `.github/skills/`.
 
-In rough benchmarking, `vizmodules-app` saves ~40-60% of token usage
-versus just chucking an agent at the docs/repo/prompt below and
-generates a functional app in about half the time. The other skills show
-more variable and modest savings (~10-20% fewer tokens), but they tend
-to avoid common pitfalls and better utilize some of the more advanced
-features. Skills are difficult to benchmark, as the benefits are
-context-dependent and vary with the request.
+We compared Claude Sonnet 5.6 with and without the skills on two tasks,
+four runs each. Both groups had the installed package, including its
+help pages and vignettes, and no web access. Every run passed all of the
+browser checks for its task (12 for the app, 10 for the wrapper), so the
+skills changed the cost of a working result and not whether one was
+reached.
+
+| Task | Measure | Without skills | With skills | Change |
+|----|----|----|----|----|
+| Two linked plots in an app | Cost | \$1.16 (1.12-1.26) | \$0.41 (0.38-0.45) | -65% |
+|  | Tokens | 1.28M (0.94-1.61) | 0.37M (0.32-0.44) | -71% |
+|  | Model time | 113 s (107-120) | 50 s (47-52) | -56% |
+| Volcano plot wrapper module | Cost | \$2.01 (1.66-2.38) | \$1.15 (1.07-1.25) | -43% |
+|  | Tokens | 2.47M (1.72-3.08) | 0.98M (0.77-1.14) | -60% |
+|  | Model time | 240 s (218-271) | 171 s (143-190) | -29% |
+
+Values are means with the range in parentheses. Tokens include cached
+input, and model time excludes running R and the browser. The skills
+were revised after a trial run on these same tasks, so expect smaller
+savings on requests that they cover less directly.
+`vizmodules-new-module` was not benchmarked.

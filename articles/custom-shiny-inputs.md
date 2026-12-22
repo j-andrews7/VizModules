@@ -1,31 +1,21 @@
 # VizModules Custom Shiny Inputs
 
-VizModules ships two custom Shiny inputs that go beyond standard
-`shiny::*Input` widgets: **multiColorPicker** and **multiDynamicInput**.
-`multiColorPicker` maps colors to the discrete levels of a variable
-using palettes or per-group hex pickers, while `multiDynamicInput` is a
-general-purpose widget that lets users dynamically add and remove rows
-of heterogeneous inputs.
+VizModules includes three inputs that work in any Shiny app:
+
+- [`multiColorPicker()`](https://j-andrews7.github.io/VizModules/reference/multiColorPicker.md)
+  assigns a color to each group of a variable.
+- [`multiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/multiDynamicInput.md)
+  lets users add and remove rows of inputs.
+- [`level_order_input()`](https://j-andrews7.github.io/VizModules/reference/level_order_input.md)
+  lets users drag categories into order.
 
 ## multiColorPicker
 
-`multiColorPicker` assigns a color to each level of a discrete variable.
-Users can apply a named palette to every group at once, or fine-tune
-individual groups with a native color picker and an editable hex field.
-The value reported to `input[[inputId]]` is a named character vector of
-hex colors keyed by group. It is used throughout the package wherever a
-plot maps a discrete variable to color for more granular control than
-just a palette selection.
+The user can apply a palette to every group at once, then change single
+groups with a color picker or a hex code. The value is a named character
+vector of hex colors, with one entry per group.
 
-### Overview
-
-The widget renders a palette selector with **Apply** and **Reset**
-buttons, a preview row of swatches, and one row per group. Selecting a
-palette and clicking Apply recolors every group in order; the per-group
-color picker and hex input let users override any single group
-afterwards.
-
-### Basic Usage
+### Example
 
 ``` r
 
@@ -55,24 +45,19 @@ shinyApp(ui, server)
 
 ![](../reference/figures/multiColorPicker.png)
 
-### Key Arguments
+### Arguments
 
 | Argument | Description |
 |----|----|
-| `inputId` | Shiny input id. The value is accessed via `input[[inputId]]`. |
-| `label` | Optional label displayed above the control. |
-| `groups` | Character or factor vector of group names — one color row is created per unique value. |
-| `palette_options` | Named list of palettes (each a character vector of colors). Defaults to [`default_palettes()`](https://j-andrews7.github.io/VizModules/reference/default_palettes.md). |
-| `selected_palette` | Name of the palette to preselect. |
-| `colors` | Optional named vector of starting colors, matched to `groups` by name. |
-| `show_text` | If `TRUE` (default), show editable hex text inputs beside the color pickers. |
-| `compact` | If `TRUE`, render a tighter layout with smaller controls. |
-| `panel` | If `FALSE`, remove the surrounding panel/well styling. |
+| `groups` | Group names. Each unique value gets a row. |
+| `colors` | Starting colors, as a vector named by group. |
+| `palette_options` | Named list of palettes. Defaults to [`default_palettes()`](https://j-andrews7.github.io/VizModules/reference/default_palettes.md). |
+| `selected_palette` | Name of the palette selected at first. |
+| `show_text` | Show the hex codes (default `TRUE`). |
+| `compact` | Use smaller controls. |
+| `panel` | Set to `FALSE` to remove the border and background. |
 
-### Reading the Value
-
-The value in `input[[inputId]]` is a named character vector of hex
-colors keyed by group:
+### Value
 
 ``` r
 
@@ -88,12 +73,7 @@ input$dept_cols
 #> )
 ```
 
-### Updating from the Server
-
-Use
-[`updateMultiColorPicker()`](https://j-andrews7.github.io/VizModules/reference/updateMultiColorPicker.md)
-to set specific colors, apply a palette by name, or reset the widget to
-its initial state:
+### Updating from the server
 
 ``` r
 
@@ -108,31 +88,19 @@ updateMultiColorPicker(session, "dept_cols", palette = "ggplot2")
 updateMultiColorPicker(session, "dept_cols", reset = TRUE)
 ```
 
-Exactly one of `colors`, `palette`, or `reset` should be supplied per
-call; `reset` takes precedence, followed by `palette`, then `colors`.
+Use one of `colors`, `palette`, or `reset` in each call.
 
-### Summary
-
-- [`multiColorPicker()`](https://j-andrews7.github.io/VizModules/reference/multiColorPicker.md)
-  — place in your UI, one color row per group
-- `input[[inputId]]` — read the named character vector of hex colors in
-  your server
-- [`updateMultiColorPicker()`](https://j-andrews7.github.io/VizModules/reference/updateMultiColorPicker.md)
-  — set colors, apply a palette, or reset from the server
+To use the picker inside a module, see
+[`setup_group_colors()`](https://j-andrews7.github.io/VizModules/reference/setup_group_colors.md),
+which keeps the plot from being drawn twice when the groups change.
 
 ## multiDynamicInput
 
-### Overview
+This input starts with an **+ Add** button. Each click adds a row with
+the fields you define, and each row has a button to delete it. The value
+is a named list of rows.
 
-`multiDynamicInput` renders a “+ Add” button and a container. Each time
-the user clicks Add, a new row appears with whatever fields you define.
-An “×” button on each row deletes it. The collected value is reported to
-`input[[inputId]]` as a named list of rows.
-
-Unlike `insertUI`/`removeUI`, rows are managed entirely client-side via
-DOM template cloning — no server round-trips for add/delete.
-
-### Basic Usage
+### Example
 
 ``` r
 
@@ -171,47 +139,44 @@ shinyApp(ui, server)
 
 ![](../reference/figures/multiDynamicInput.png)
 
-### Key Arguments
+### Arguments
 
 | Argument | Description |
 |----|----|
-| `inputId` | Shiny input id. The value is accessed via `input[[inputId]]`. |
-| `label` | Label shown next to the + Add button. Also determines row naming (lowercased). |
-| `row_spec` | Named list defining one row’s fields. Each entry has `type` (or `fn`) and `args`. |
-| `elements` | Optional list of pre-filled rows to show on startup. |
-| `max_per_row` | Number of fields per visual line before wrapping (default 4). |
-| `panel` | If `FALSE`, removes the border/background styling. |
+| `label` | Text next to the **+ Add** button. In lower case, it also names the rows. |
+| `row_spec` | Named list that defines the fields of a row. |
+| `elements` | Rows to show at first. |
+| `max_per_row` | Fields per line before wrapping (default 4). |
+| `panel` | Set to `FALSE` to remove the border and background. |
 
-### Defining Fields with `row_spec`
+### Defining fields
 
-Each field in `row_spec` is a named list with:
+Each entry of `row_spec` is a list with:
 
-- **`type`** — a shorthand alias: `"select"`, `"text"`, `"numeric"`,
-  `"slider"`, `"checkbox"`, `"colour"` / `"color"`.
-- **`fn`** — alternatively, any input constructor function
-  (e.g. [`shiny::dateInput`](https://rdrr.io/pkg/shiny/man/dateInput.html)).
-  Use this for inputs without a built-in alias.
-- **`args`** — a list of arguments passed to the constructor (everything
-  except `inputId`, which is auto-generated per row).
+- `type`: `"select"`, `"text"`, `"numeric"`, `"slider"`, `"checkbox"`,
+  or `"colour"`.
+- `fn`: any other input function, such as
+  [`shiny::dateInput`](https://rdrr.io/pkg/shiny/man/dateInput.html).
+  Use it in place of `type`.
+- `args`: arguments for the input function, without `inputId`.
 
 ``` r
 
-# Using type aliases
+# With type
 row_spec = list(
     name = list(type = "text", args = list(placeholder = "Enter name")),
     age  = list(type = "numeric", args = list(value = 25, min = 0, max = 120))
 )
 
-# Using fn for a custom input
+# With fn
 row_spec = list(
     date = list(fn = shiny::dateInput, args = list(label = "Date", value = Sys.Date()))
 )
 ```
 
-A `"select"` field given `multiple = TRUE` reports a character vector of
-its items, in the order they were picked, so a row can hold an ordered
-list. The scatter module’s **Trajectories** list works this way, one row
-per trajectory, each picking the groups its path visits:
+A `"select"` field with `multiple = TRUE` returns its items in the order
+they were picked. The scatter plot’s **Trajectories** list uses this to
+record the order in which a path visits groups:
 
 ``` r
 
@@ -223,9 +188,7 @@ row_spec = list(
 # elements = list(trajectories1 = list(groups = c("virginica", "setosa")))
 ```
 
-### Pre-filled Rows with `elements`
-
-To show rows on startup with specific values:
+### Starting rows
 
 ``` r
 
@@ -243,13 +206,10 @@ multiDynamicInput(
 )
 ```
 
-The names (`models1`, `models2`) don’t matter for input — they’re
-auto-generated from the label at runtime. The values inside each element
-must match the `row_spec` field names.
+The names inside each row must match the fields in `row_spec`. The names
+of the rows themselves are replaced.
 
-### Reading the Value
-
-The value in `input[[inputId]]` is a named list of rows:
+### Value
 
 ``` r
 
@@ -261,14 +221,9 @@ input$models
 #> )
 ```
 
-Row names are derived from the `label` argument (lowercased) plus an
-index: `models1`, `models2`, etc.
+Rows are named with the label in lower case and a number.
 
-### Updating from the Server
-
-Use
-[`updateMultiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/updateMultiDynamicInput.md)
-to replace all rows or clear them:
+### Updating from the server
 
 ``` r
 
@@ -281,46 +236,25 @@ updateMultiDynamicInput(session, "models", elements = list(
 updateMultiDynamicInput(session, "models", clear = TRUE)
 ```
 
-### Backend-Specific Fields
+The scatter plot’s **Custom Model Lines** use this input. To add fields
+to it for your own model type, see
+[`vignette("custom-model-lines", package = "VizModules")`](https://j-andrews7.github.io/VizModules/articles/custom-model-lines.md).
 
-When used with the model backend system (see
-[`vignette("custom-model-lines")`](https://j-andrews7.github.io/VizModules/articles/custom-model-lines.md)),
-fields can be tagged with a `backend` attribute. These fields are hidden
-by default and only appear when the matching model type is selected:
-
-``` r
-
-row_spec = list(
-    model_type = list(type = "select", args = list(choices = c("lm", "drm"))),
-    formula    = list(type = "text", args = list(placeholder = "y ~ x")),
-    # Only visible when model_type == "drm"
-    drc_fct    = list(type = "select", backend = "drm",
-                      args = list(choices = c("LL.4", "LL.3")))
-)
-```
-
-In practice you don’t build this manually —
-[`build_model_row_spec()`](https://j-andrews7.github.io/VizModules/reference/build_model_row_spec.md)
-does it for you by collecting `fields` from all registered backends.
-
-### Summary
-
-- [`multiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/multiDynamicInput.md)
-  — place in your UI
-- `input[[inputId]]` — read the named list of rows in your server
-- [`updateMultiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/updateMultiDynamicInput.md)
-  — set or clear rows from the server
-- [`build_model_row_spec()`](https://j-andrews7.github.io/VizModules/reference/build_model_row_spec.md)
-  — auto-build a row_spec from registered model backends
-
-## Category order controls
+## Category order
 
 [`level_order_input()`](https://j-andrews7.github.io/VizModules/reference/level_order_input.md)
-is a drag-and-drop list of a categorical column’s levels, built on
-[`shinyjqui::orderInput()`](https://yang-tang.github.io/shinyjqui/reference/orderInput.html),
-that sets the order they are plotted in. The `BarPlot`, `BoxPlot`,
-`freqPlot` and `yPlot` modules use it for their x-axis; the same three
-helpers add it to a custom module:
+is a list of a column’s levels that the user drags into order. The
+`BarPlot`, `BoxPlot`, `freqPlot`, and `yPlot` modules use it for their
+x-axis. Three functions connect it to a plot:
+
+- [`level_order_choices()`](https://j-andrews7.github.io/VizModules/reference/level_order_choices.md)
+  returns the levels to show. It returns `NULL` for a numeric column, or
+  one with more than 20 levels, which hides the control.
+- [`setup_level_order()`](https://j-andrews7.github.io/VizModules/reference/setup_level_order.md)
+  updates the control when the column or data changes, and returns the
+  order to draw as a reactive.
+- [`apply_level_order()`](https://j-andrews7.github.io/VizModules/reference/apply_level_order.md)
+  applies that order to the data.
 
 ``` r
 
@@ -334,7 +268,6 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
     data <- reactive(example_demographics)
-    # Refills the control when the column or data changes, and holds the order to draw.
     x.order <- setup_level_order(input, session, data, reactive(input$x))
 
     output$plot <- renderPlot({
@@ -346,109 +279,82 @@ server <- function(input, output, session) {
 shinyApp(ui, server)
 ```
 
-- [`level_order_choices()`](https://j-andrews7.github.io/VizModules/reference/level_order_choices.md)
-  — the levels of a column in drawing order, optionally reordered;
-  `NULL` for a numeric column or one with more than `max.levels` (20)
-  levels, which hides the control
-- [`setup_level_order()`](https://j-andrews7.github.io/VizModules/reference/setup_level_order.md)
-  — keeps the control in step with its column, restores
-  `defaults$x.order` on Reset, and returns the order to draw (`NULL` for
-  the default)
-- [`apply_level_order()`](https://j-andrews7.github.io/VizModules/reference/apply_level_order.md)
-  — re-levels the column, so the plot, its statistics and their brackets
-  all take the new order
+In your plot, read the reactive from
+[`setup_level_order()`](https://j-andrews7.github.io/VizModules/reference/setup_level_order.md)
+and not `input$x.order`. Give the reordered data to everything that
+depends on the order, including statistics and their brackets.
 
-## Writing Your Own Custom Input
+## Writing your own input
 
-Both widgets above follow the same shape, and it is the one to copy if
-you add a third: a constructor in `R/`, a JS binding and a stylesheet in
-`inst/src/`, and an `htmlDependency()` tying them together.
+An input needs an R function, a JavaScript binding, and a stylesheet. In
+this package the last two go in `inst/src/`. Attach them to the input
+with an `htmlDependency()` and
+[`htmltools::attachDependencies()`](https://rstudio.github.io/htmltools/reference/htmlDependencies.html),
+so that they are loaded wherever the input is used, including through
+[`insertUI()`](https://rdrr.io/pkg/shiny/man/insertUI.html).
 
-### Styling: the rule that matters most
+### Keep your CSS to your own classes
 
-**A custom input’s stylesheet is injected into the host app’s
-document.** There is no shadow DOM and no automatic scoping, so a rule
-written for your widget applies to the whole page. Since every plot
-module renders a `multiColorPicker`, attaching any module to an app
-brings these stylesheets along — which is how a single unscoped selector
-came to break stock
-[`selectInput()`](https://rdrr.io/pkg/shiny/man/selectInput.html)
-dropdowns in apps that never used the picker directly (#355).
-
-Anchor every selector on a class you invented:
+A stylesheet applies to the whole page, so your rules can change parts
+of the app that have nothing to do with your input. Start every selector
+with a class you created:
 
 ``` css
-/* WRONG — `.selectize-dropdown`, `.option` and `.optgroup-header` all belong to
-   selectize, so this restyles every dropdown on the page, including plain
-   selectInput()s and DT's column filters. */
+/* Changes every dropdown on the page, including those of selectInput() and DT */
 .selectize-dropdown .selectize-dropdown-content {
   display: flex;
-  flex-direction: column;
 }
 
-/* RIGHT */
+/* Changes only this input's dropdown */
 .mc-palette-dropdown .selectize-dropdown-content {
   display: flex;
-  flex-direction: column;
 }
 ```
 
-The mistake is easy to make because the wrong version *looks* scoped — a
-two-part selector reads like “the content inside my dropdown”. The test
-is the **leftmost** class: if you did not invent it, the rule is not
-scoped.
+Look at the leftmost class. Classes such as `.selectize-dropdown`,
+`.option`, `.well`, `.btn`, and `.nav-tabs` belong to Bootstrap, Shiny,
+or selectize. `.well .btn`, for example, matches the buttons in every
+[`sidebarPanel()`](https://rdrr.io/pkg/shiny/man/sidebarLayout.html).
 
-### Widgets that escape their container
-
-A dropdown or popover often has to be parented to `<body>` so a panel
-with `overflow: hidden` cannot clip it. That is precisely what makes it
-unreachable from a `.my-widget .thing` selector — and precisely why the
-leaking rules above were written unscoped. The answer is to give the
-escaped element its own class:
+Some elements, such as dropdowns, are attached to `<body>` so that they
+are not cut off by their container. A rule that starts with your input’s
+class does not reach them, so give them a class of their own:
 
 ``` js
 $(select).selectize({
   dropdownParent: "body",
-  // Selectize replaces its default dropdownClass wholesale, so restate its own
-  // class alongside ours.
+  // This replaces the default class, so include both.
   dropdownClass: "selectize-dropdown mc-palette-dropdown",
-  ...
 });
 ```
 
-`multiColorPicker` does exactly this, which is why
-`multiColorPicker.css` can scope all fourteen of its dropdown rules to
-`.mc-palette-dropdown`.
+### Layout
 
-### Confirm your selectors actually match
+- Put layout in the stylesheet. Inline `style` attributes can only be
+  overridden with `!important`. Pass values that vary as CSS custom
+  properties, such as `style = "--my-columns: 3;"`.
+- Use `gap` for spacing. Negative margins overflow if the container has
+  little padding.
+- Set `min-width: 0` on flex children, and let rows wrap, so that the
+  input fits a narrow sidebar.
 
-Before trusting a rule, inspect the element and check the class is
-really on it. One of the picker’s rules targeted `.option`, but its
-custom `render.option` emits `.mc-palette-option` and selectize never
-adds `.option` to it — so the rule matched nothing in the picker and
-*only* affected other widgets.
+### Check it
 
-### Other practices worth copying
+`tests/testthat/test-ui_utils.R` fails if a selector in this package
+does not start with one of its own classes. Add your prefix to the list
+there.
 
-- **Keep layout out of inline `style=` attributes.** They can only be
-  overridden with `!important`. Put layout in the stylesheet and pass
-  per-instance values as CSS custom properties
-  (`style = "--my-columns: 3;"`).
-- **Do not depend on the parent’s padding.** Bootstrap’s negative-margin
-  row idiom breaks in any container with less padding than it assumes;
-  `gap` needs nothing from the parent.
-- **Give flex children `min-width: 0`**, or long content refuses to
-  shrink and pushes the widget wider than its container.
-- **Let every row wrap.** These widgets land in sidebars of any width,
-  so controls that cannot shrink past a fixed width spill out instead of
-  reflowing.
-- **Ship the CSS through an `htmlDependency()`** pointing at
-  `inst/src/`, attached to the widget’s own markup with
-  [`htmltools::attachDependencies()`](https://rstudio.github.io/htmltools/reference/htmlDependencies.html),
-  so the styles travel with it through a runtime
-  [`insertUI()`](https://rdrr.io/pkg/shiny/man/insertUI.html).
+Also open your input next to a
+[`selectInput()`](https://rdrr.io/pkg/shiny/man/selectInput.html), a
+[`sidebarPanel()`](https://rdrr.io/pkg/shiny/man/sidebarLayout.html),
+and a [`DT::datatable()`](https://rdrr.io/pkg/DT/man/datatable.html),
+and turn your stylesheet off in the browser console:
 
-`tests/testthat/test-ui_utils.R` parses every selector in every
-stylesheet the package ships — bundled files and inline `<style>` blocks
-alike — and fails on any that is not anchored to a package-owned prefix.
-Add yours to that list when you introduce a widget.
+``` js
+document.querySelectorAll('link[rel=stylesheet]').forEach(function (l) {
+  if (l.href.indexOf('yourFile.css') !== -1) { l.disabled = true; }
+});
+```
+
+Only your input should change. If it does not, your selectors do not
+match anything.

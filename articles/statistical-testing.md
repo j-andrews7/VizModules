@@ -1,15 +1,14 @@
 # Statistical Testing
 
-The **BoxPlot**, **yPlot**, and **freqPlot** modules include a **Stats**
-tab that adds pairwise statistical test results as bracket annotations
-directly on the plotly figure. The same helpers are exported so you can
-add bracket annotations to any custom plotly figure.
+The `BoxPlot`, `yPlot`, and `freqPlot` modules have a **Stats** tab that
+compares groups and draws the results as brackets above the data. The
+functions behind it are exported, so you can add brackets to your own
+plotly figures.
 
 ## Using the Stats tab
 
-Enable testing from the Stats tab in any supported module app. The
-bundled example apps open with it already on; the box plot compares
-salaries between neighbouring job levels:
+The example apps open with testing already on. This one compares
+salaries between neighboring job levels:
 
 ``` r
 
@@ -17,8 +16,8 @@ library(VizModules)
 plotthis_BoxPlotApp()
 ```
 
-Every Stats control can also be set from `defaults`, including which
-comparisons to draw, as `"A vs B"` strings (either order matches):
+Every control can be set in `defaults`. Comparisons are written as
+`"A vs B"`, in either order:
 
 ``` r
 
@@ -34,72 +33,66 @@ plotthis_BoxPlotApp(
 )
 ```
 
-The Stats tab exposes these controls:
+| Control | Input ID | Default | Description |
+|----|----|----|----|
+| Enable Stats | `stats.enabled` | `FALSE` | Turns testing on |
+| Test | `stat.test` | `"wilcox.test"` | Or `"t.test"`, `"kruskal.test"`, `"anova"` |
+| P-value Adjustment | `stat.p.adjust` | `"holm"` | Any [`p.adjust()`](https://rdrr.io/r/stats/p.adjust.html) method |
+| Display | `stat.display` | `"p.adj"` | Or `"p.value"`, or `"symbol"` for `*` to `****` |
+| Significance Threshold | `stat.sig.threshold` | `0.05` | Results above this are labelled `ns` |
+| Hide Non-Significant | `stat.hide.ns` | `TRUE` | Leaves out `ns` brackets |
+| Paired Test | `stat.paired` | `FALSE` | Paired Wilcoxon or t-test |
+| Comparisons | `stat.pairs` | all pairs | The pairs to test |
+| Per Facet Panel | `stat.per.facet` | `TRUE` | Tests each facet panel separately |
+| Bracket Style | `stat.bracket.style` | `"capped"` | Or `"flat"`, without end ticks |
 
-| Control | Default | Description |
-|----|----|----|
-| Enable Stats | OFF | Master toggle |
-| Test | Wilcoxon | `wilcox.test`, `t.test`, `kruskal.test`, or `anova` |
-| P-value Adjustment | holm | Any `p.adjust` method |
-| Display | Adjusted P-value | `p.adj`, `p.value`, or `symbol` (`*`/`**`/`***`/`****`) |
-| Significance Threshold | 0.05 | Boundary for `*` vs `ns` |
-| Hide Non-Significant | ON | Suppress `ns` brackets |
-| Paired Test | OFF | Paired Wilcoxon or paired t-test |
-| Comparisons | (all pairs) | Restrict to specific pairs (`stat.pairs` in `defaults`) |
-| Bracket Style | Capped | `capped` (ticked) or `flat` |
-| Bracket Spacing / Text Offset / Bracket Inset | — | Fine layout control (fractions of y-range) |
-| Per Facet Panel | ON | Test independently per facet, or across the full dataset |
+The tab also has controls for bracket color, width, and spacing.
 
-### Supported tests
+If no brackets appear, the comparisons may all be non-significant. Turn
+off **Hide Non-Significant** to see them.
 
-- **Pairwise**: Wilcoxon rank-sum, t-test (paired or unpaired) — draw a
-  bracket per pair.
-- **Omnibus**: Kruskal-Wallis, ANOVA — draw a single draggable text
-  annotation with the overall p-value.
+### Tests
 
-### Paired tests
+- The Wilcoxon and t-tests compare pairs of groups, and draw one bracket
+  per pair.
+- The Kruskal-Wallis test and ANOVA compare all groups at once, and show
+  one p-value.
+- Paired tests need the same number of observations in each group,
+  sorted so that row *i* of one group pairs with row *i* of the other.
 
-When **Paired Test** is enabled, each group must have the same number of
-observations, sorted so paired samples align row-by-row within each
-group.
+### Adjusted axes
 
-### Adjusted, faceted and rotated axes
+Tests use the values as plotted. If a `yPlot` has a log10 **Y Adjustment
+Function**, a t-test compares log10 values. When a function and a **Y
+Adjustment** such as z-score are both set, the function is applied
+first.
 
-Tests run on the values as plotted. In the `yPlot` module a **Y
-Adjustment** (z-score, log10, …) is applied before testing, so a t-test
-on log-scaled data tests the log values, and the brackets and **Y Axis
-Min/Max** are in those units too. The **Y Adjustment Function** is
-applied first and the **Y Adjustment** then rescales the result, so
-log10 with z-score gives z-scored log values. Rank-based tests
-(Wilcoxon, Kruskal-Wallis) give the same p-values either way for an
-order-preserving adjustment.
+### When brackets are not drawn
 
-Under a free y facet scale (`"free"` or `"free_y"`) each panel keeps its
-own range, so the **Y Axis Min/Max** are not applied and each panel’s
-brackets sit just above that panel’s data.
+Brackets need room above the data on a vertical value axis. They are
+left out of a rotated `BoxPlot`, and of a `yPlot` or `freqPlot` that
+includes a ridge plot. The tests still run, and their results are in the
+download.
 
-Brackets are stacked above the data on the y-axis, so none are drawn
-while the values run along the x-axis: a rotated `BoxPlot`, or a
-`yPlot`/`freqPlot` that includes a ridge plot. The tests still run, and
-their results are in the source data download.
+If each facet panel has its own y scale (`"free"` or `"free_y"`),
+brackets sit above each panel’s own data, and **Y Axis Min** and **Y
+Axis Max** are ignored.
 
-### Downloading statistics
+### Downloading results
 
-The **Download Summary** button (Source Data, at the bottom of the
-controls panel) includes a statistics CSV with a metadata header
-(correction method, threshold, symbol legend) alongside the plot HTML
-and source data.
+The **Source Download** button includes a CSV of the test results, with
+the correction method and threshold in its header.
 
-## Using the stat helpers in a custom module
+## Adding brackets to your own figure
 
-The pipeline is fully exported:
+Three functions do the work:
 
 1.  [`compute_pairwise_stats()`](https://j-andrews7.github.io/VizModules/reference/compute_pairwise_stats.md)
-    — run the tests, return a data frame.
+    runs the tests and returns a data frame.
 2.  [`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md)
-    — convert results to plotly shapes and annotations.
+    works out where each bracket goes.
 3.  [`apply_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/apply_stat_annotations.md)
-    — append them to a plotly figure.
+    adds them to the figure.
 
 ``` r
 
@@ -131,48 +124,37 @@ stat_result <- create_stat_annotations(
 apply_stat_annotations(fig, stat_result)
 ```
 
-> **Axis coordinates.**
-> [`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md)
-> reads the order and the positions of the categories from the x-axis of
-> `fig`, so it works with both
-> [`ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html) and
-> [`plot_ly()`](https://rdrr.io/pkg/plotly/man/plot_ly.html) figures.
-> With `fig = NULL` it assumes the order ggplot2 draws, with the first
-> category at 1.
+The category positions are read from the figure, which can come from
+[`ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html) or
+[`plot_ly()`](https://rdrr.io/pkg/plotly/man/plot_ly.html).
 
-### Restricting comparisons
+### Choosing comparisons
 
-By default all pairwise combinations are tested. Pass a list of length-2
-character vectors to `pairs`, or convert to/from the UI’s `"A vs B"`
-strings with
-[`generate_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/generate_pair_strings.md)
-/
-[`parse_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/parse_pair_strings.md):
+All pairs are tested by default. To test only some, pass `pairs` as a
+list of length-2 vectors:
 
 ``` r
-
-choices <- generate_pair_strings(example_iris, x = "Species")
-pairs   <- parse_pair_strings(choices[1:2])
 
 stats_df <- compute_pairwise_stats(
     df    = example_iris,
     x     = "Species",
     y     = "Sepal.Length",
-    test  = "wilcox.test",
-    pairs = pairs
+    pairs = list(c("setosa", "versicolor"), c("versicolor", "virginica"))
 )
 ```
 
-If the group names may contain `" vs "` themselves (contrast names,
-say), give
+For a selector in your own app,
+[`generate_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/generate_pair_strings.md)
+makes the `"A vs B"` choices, and
 [`parse_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/parse_pair_strings.md)
-the names as `levels` so it knows where to split.
+converts the selected ones to this list. If a group name can contain
+`" vs "`, pass the group names as `levels` to
+[`parse_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/parse_pair_strings.md).
 
-### Faceted plots and nested grouping
+### Facets and groups
 
-Pass `facet.by` with `per.facet = TRUE` to test independently within
-each panel, or `group.by` to compare group levels within each x
-category:
+`facet.by` with `per.facet = TRUE` tests each panel separately.
+`group.by` compares the groups within each x category.
 
 ``` r
 
@@ -186,24 +168,17 @@ compute_pairwise_stats(
 )
 ```
 
-Pass the same `facet.by`/`group.by` values to
-[`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md)
-so brackets land on the correct subplot axes. If the panels have free y
-scales, also pass `free.y = TRUE`, so each panel’s brackets are measured
-against that panel’s data rather than the tallest one’s.
+Pass the same `facet.by` and `group.by` to
+[`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md),
+and `free.y = TRUE` if the panels have separate y scales.
 
-### Test and draw on the plotted values
+### Transformed values
 
-[`compute_pairwise_stats()`](https://j-andrews7.github.io/VizModules/reference/compute_pairwise_stats.md),
-[`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md)
-and
-[`stat_bracket_y_max()`](https://j-andrews7.github.io/VizModules/reference/stat_bracket_y_max.md)
-use whatever values they are given. If the plot transforms a column
-before drawing it (dittoViz’s `var.adjustment`/`var.adj.fxn`, say), give
-them the transformed values, or the brackets land in a different
-coordinate space from the data.
+These functions use the values you give them. If the plot transforms a
+column, transform it in the data too, or the brackets will be drawn at
+the wrong height.
 [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/reference/adjust_column_values.md)
-reproduces dittoViz’s transforms:
+applies the same transformations as dittoViz:
 
 ``` r
 
@@ -217,12 +192,12 @@ stat_result <- create_stat_annotations(stats_df, fig = fig, df = plotted,
 apply_stat_annotations(fig, stat_result)
 ```
 
-### `compute_pairwise_stats()` return value
+### Columns in the results
 
 | Column | Description |
 |----|----|
-| `group1`, `group2` | Groups compared (`"all"` for omnibus tests, which `test` identifies) |
+| `group1`, `group2` | Groups compared (`"all"` for Kruskal-Wallis and ANOVA) |
 | `p.value`, `p.adj` | Raw and adjusted p-values |
-| `p.signif` | Significance symbol (`ns`, `*`, `**`, `***`, `****`) |
+| `p.signif` | `ns`, `*`, `**`, `***`, or `****` |
 | `test` | Test name |
-| `facet_level`, `x_level` | Facet panel / nested x level (NA when not applicable) |
+| `facet_level`, `x_level` | Facet panel and x category, or `NA` |
