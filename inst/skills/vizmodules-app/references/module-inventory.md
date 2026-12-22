@@ -84,9 +84,9 @@ shaded ribbon in each line's colour (`error.ribbon`, FALSE; `error.ribbon.opacit
 or both. Several of its `defaults` keys are **not** the `linePlot()` argument names:
 `error.bar.type` (`"sd"` by default, or `"sem"`, `"ci95"`, `"columns"`; `error.type` in the
 function), `error.bar.ci.method` (`"normal"` by default, or `"t"`; `error.ci.method`),
-`error.bar.colour` and `error.bar.width`. `"sd"`/`"sem"`/`"ci95"` need a categorical X: the
-interval is the group mean plus or minus the chosen amount, worked out from that group's
-y-values as plotted (after any Y adjustment), where a group is an x category within each
+`error.bar.colour` and `error.bar.width`. `"sd"`/`"sem"`/`"ci95"` need a categorical X
+(or a numeric one with `x.adjustment = "as.factor"`): the interval is the group mean plus or
+minus the chosen amount, worked out from that group's y-values as plotted (after any Y adjustment), where a group is an x category within each
 `group.by`/`facet.by` level; a group with fewer than two values gets none. `"ci95"` uses
 1.96 unless the method is `"t"`, which is wider for small groups. `"columns"` works with any
 X: the interval runs between the numeric columns named by `error.lower` and `error.upper`

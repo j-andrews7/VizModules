@@ -157,12 +157,12 @@ as_plotted <- function(df, cols, adjustment = NULL, adj.fxn = NULL) {
 #' @param x.col Character scalar. Name of the column for x‑axis values (optional).
 #' @param y.col Character scalar. Name of the column for y‑axis values (optional).
 #' @param color.col Character scalar. Name of the column for color values (optional).
-#' @param x.adj.fun Character scalar. Name of a transformation function to apply to x‑axis values,
+#' @param x.adj.fun A function, or character scalar. Name of a transformation function to apply to x‑axis values,
 #'   as accepted by `safe_resolve_adj_fxn` (e.g., "log2", "log10", "sqrt"). If `NULL` or an empty string,
 #'   x‑axis values are left unchanged.
-#' @param y.adj.fun Character scalar. Name of a transformation function to apply to y‑axis values,
+#' @param y.adj.fun A function, or character scalar. Name of a transformation function to apply to y‑axis values,
 #'   as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty string, y‑axis values are left unchanged.
-#' @param color.adj.fun Character scalar. Name of a transformation function to apply to color values,
+#' @param color.adj.fun A function, or character scalar. Name of a transformation function to apply to color values,
 #'   as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty string, color values are left unchanged.
 #' @param x.adjustment,y.adjustment,color.adjustment Character scalar. `"z-score"` or
 #'   `"relative.to.max"` to rescale that column after its function is applied. If `NULL` or
@@ -192,7 +192,9 @@ adjust_column_values <- function(df, x.col = NULL, y.col = NULL, color.col = NUL
     out <- d
 
     adj_fun <- NULL
-    if (!is.null(adj_name) && nzchar(as.character(adj_name))) {
+    if (is.function(adj_name)) {
+      adj_fun <- adj_name
+    } else if (nz_value(adj_name)) {
       adj_fun <- safe_resolve_adj_fxn(adj_name) #Safety check for string input
     }
 
@@ -582,9 +584,12 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 
         if (!is.null(fig$x$data)) {
             for (i in seq_along(fig$x$data)) {
-                if (!is.null(fig$x$data[[i]]$marker$colorbar)) {
-                    for (k in names(edits$colorbar)) {
-                        fig$x$data[[i]]$marker$colorbar[[k]] <- edits$colorbar[[k]]
+                # Parallel coordinates carry theirs on the lines.
+                for (part in c("marker", "line")) {
+                    if (!is.null(fig$x$data[[i]][[part]]$colorbar)) {
+                        for (k in names(edits$colorbar)) {
+                            fig$x$data[[i]][[part]]$colorbar[[k]] <- edits$colorbar[[k]]
+                        }
                     }
                 }
             }
@@ -1791,6 +1796,8 @@ is_pure_type <- function(inputs, d) {
 #' @param palette.selection Character vector of hex colours.
 #' @param show.legend Logical, whether traces should appear in the legend.
 #'   Default: `TRUE`.
+#' @param series.names The traces' names, one per column of the multi-valued `x` or `y`.
+#'   Default: the columns' own.
 #'
 #' @return The modified plotly figure with added traces.
 #'
@@ -1799,7 +1806,7 @@ is_pure_type <- function(inputs, d) {
 #' @keywords internal
 .add_multi_axis_traces <- function(fig, data, x, y, order.cols, plot.mode,
                                    line.type, palette.selection,
-                                   show.legend = TRUE) {
+                                   show.legend = TRUE, series.names = NULL) {
     .add_traces_for <- function(iter_var, fixed_var, is_x_multi) {
         for (i in seq_along(iter_var)) {
             trace_data <- data
@@ -1816,12 +1823,11 @@ is_pure_type <- function(inputs, d) {
             if (is_x_multi) {
                 xvals <- trace_data[[iter_var[i]]]
                 yvals <- trace_data[[fixed_var[1]]]
-                trace_name <- iter_var[i]
             } else {
                 xvals <- trace_data[[fixed_var[1]]]
                 yvals <- trace_data[[iter_var[i]]]
-                trace_name <- iter_var[i]
             }
+            trace_name <- (series.names %||% iter_var)[i]
 
             trace_params <- list(
                 x = xvals,
@@ -1838,11 +1844,11 @@ is_pure_type <- function(inputs, d) {
             if (plot.mode %in% c("lines", "lines+markers")) {
                 trace_params$line <- list(
                     dash = line.type,
-                    color = palette.selection[i]
+                    color = unname(palette.selection[i])
                 )
             }
             if (plot.mode %in% c("markers", "lines+markers")) {
-                trace_params$marker <- list(color = palette.selection[i])
+                trace_params$marker <- list(color = unname(palette.selection[i]))
             }
 
             fig <<- do.call(plotly::add_trace, c(list(fig), trace_params))

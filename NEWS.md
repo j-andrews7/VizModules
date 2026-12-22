@@ -30,12 +30,14 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `add_size_legend()` places its parts a fixed number of pixels from one anchor, `(start.x, start.y)`, which is now the legend's top left corner. `gap` is now in pixels (default 6), and the parts share `annotationGroup = "size legend"`, which `finalize_manual_edits()` uses to drag them as one.
 * `apply_legend_styling()` gains `item.gap`, the gap between legend groups (plotly's `legend.tracegroupgap`), which `apply_legend_inputs()` sets to 0.
 * `create_axis_styles()` reads each axis's tick label size and color from `axis.tickfont.size.x`, `axis.tickfont.color.y`, and so on, falling back on `axis.tickfont.size` and `axis.tickfont.color` if not defined for each axis separately. `linePlot()` and `dumbbellPlot()` take the same per-axis arguments, defaulting to the shared ones.
+* `adjust_column_values()` accepts functions as well as function names (#431).
 
 ## Bug Fixes
 
 ### All modules
 
 * A plot whose data has no rows says "There are no rows to plot.", where most modules showed an internal R error or nothing at all (#433).
+* A missing value in a numeric axis's column no longer moves the axis title outward and widens the margin (#395).
 
 ### `BoxPlot`
 
@@ -61,6 +63,35 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * A table filter matching no rows now sends no rows to the plot, where it sent all of them (#417).
 
+### `dumbbellPlot`
+
+* An X adjustment leaves the legend entries and a named palette's colors alone, and is named in the X axis title. Coloring by Y no longer reorders the Y axis (#430).
+* The `order.by` entry in `defaults` is honored (#432).
+* Drawing the plot no longer warns about mixing discrete and non-discrete data, nor adds an empty trace that shifted curve numbers by one (#429).
+
+### `dumbbellPlot` and `linePlot`
+
+* A faceted legend lists every group, including those missing from the first panel, and an unnamed palette gives a group one color in every panel (#424).
+* Facet panels follow factor level order, or sorted order for other columns, and rows with no facet value get an "NA" panel rather than an error or being dropped (#427).
+* The source download of a faceted plot, or of a line plot with several X or Y columns, holds the plotted rows, where it was empty (#407).
+* `dumbbellPlot()` and `linePlot()` accept functions as adjustments, and `linePlot()` a formula as `colour.group.by`, as documented (#431).
+
+### `linePlot`
+
+* The requested number of facet columns is used even when it does not divide the number of panels (#403).
+* An X made categorical with the `as.factor` adjustment is summarized like any categorical X, `as.factor` on Y no longer errors, and Order by Y works with a Y adjustment (#428).
+* With several Y or X columns, an adjustment no longer renames the legend entries to "<column>.adj", and a named palette is matched by name (#430).
+* `linePlot()` shows no legend for a single series, where it listed "trace 0" (#434).
+
+### `linePlot`, `piePlot`, and `radarPlot`
+
+* Columns whose names are not valid R names, such as `Cell Type`, can be plotted (#423).
+
+### `parallelCoordinatesPlot`
+
+* A dragged colorbar keeps its place when the plot redraws (#436).
+* A reactive `dimensions` default seeds the Dimensions input (#418).
+
 ### `parallelCoordinatesPlot`, `piePlot`, and `radarPlot`
 
 * A title set with `defaults = list(title.text = )` is now drawn, as is a legend position set with `legend.x` and `legend.y` in `piePlot` and `radarPlot`. Previously, the modules documented these but never read them. 
@@ -68,6 +99,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `piePlot` and `radarPlot`
 
 * **Title Size** now starts at 26, as documented and as in the other modules, where it was 28 in `piePlot` and 18 in `radarPlot`.
+
+### `radarPlot`
+
+* Every polygon visits the categories in the same order, whatever the order of its rows, and rows with no group no longer break the polygons (#426).
 
 ### `radarPlot` and `scatterPlot`
 
@@ -86,6 +121,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ## Documentation
 
+* The first `linePlot()` example colors its lines by a categorical column, and the `piePlot` documentation names its `sort.slices` defaults key (#432, #435).
 * Fixed the `setup_reactive_defaults()` example, and restored the `register_model_backend()` example, which had been commented out and so ran nothing.
 * New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.
 

@@ -329,8 +329,10 @@ axis_titles_as_annotations <- function(fig) {
         return("May 2020")
     }
     shown <- .axis_categories(fig, name)
-    if (type %in% c("category", "multicategory") ||
-        (length(shown) && anyNA(suppressWarnings(as.numeric(shown))))) {
+    # Missing values, which are NA or "NaN" here, are not categories.
+    shown <- shown[!is.na(shown)]
+    numbers <- suppressWarnings(as.numeric(shown))
+    if (type %in% c("category", "multicategory") || any(is.na(numbers) & !is.nan(numbers))) {
         return(shown)
     }
     log_axis <- identical(type, "log")

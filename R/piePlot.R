@@ -61,7 +61,6 @@
 #' @return A plotly object.
 #'
 #' @import plotly
-#' @importFrom stats reformulate
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -135,8 +134,8 @@ piePlot <- function(df, labels, values,
     fig <- plot_ly(
         data = df,
         type = "pie",
-        labels = reformulate(labels),
-        values = reformulate(values),
+        labels = .column_formula(labels),
+        values = .column_formula(values),
         hole = hole,
         sort = sort,
         direction = direction,

@@ -545,3 +545,15 @@ test_that("the plotted rows are exported, not an overlay's (#407)", {
     exported <- collect_source_data(function() radar)$plot_data
     expect_equal(exported[names(example_skills)], as.data.frame(example_skills), ignore_attr = TRUE)
 })
+
+test_that("faceted and multi-column line plots export every panel's rows", {
+    export <- function(...) {
+        collect_source_data(function() linePlot(mtcars, x = "wt", palette.selection = c("red", "blue", "green"), ...),
+            inputs_reactive = list(x.value = "wt", y.value = c("mpg", "qsec"), facet.by = "gear"))$plot_data
+    }
+    for (rows in list(export(y = "mpg", facet.by = "gear"), export(y = c("mpg", "qsec")),
+        export(y = c("mpg", "qsec"), facet.by = "gear", y.adjustment = "log2"))) {
+        expect_equal(nrow(rows), nrow(mtcars))
+        expect_true(all(c("wt", "mpg", "gear") %in% names(rows)))
+    }
+})

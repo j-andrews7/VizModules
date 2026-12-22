@@ -14,7 +14,8 @@
 #' @section Plot parameters not implemented or with altered functionality:
 #' The following [VizModules::dumbbellPlot()] parameters are not exposed as UI inputs:
 #'
-#' - `order.by` - Order rows by a Y value; not currently wired to a UI input (use `defaults` to set)
+#' - `order.by` - Name of the column whose values order the Y categories (default: the first X value).
+#'   Set it with `defaults`.
 #'
 #' @section Plot parameters and defaults:
 #' The following [VizModules::dumbbellPlot()] parameters can be accessed via UI inputs:

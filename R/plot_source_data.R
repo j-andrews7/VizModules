@@ -104,7 +104,9 @@
     selector_names <- c("labels", "values", "theta", "r", "group", "dimensions", "var")
     is_selector <- grepl("\\.(by|value|data)$", names(ui_inputs)) | names(ui_inputs) %in% selector_names
     char_inputs <- Filter(function(v) is.character(v) && length(v) > 0, ui_inputs[is_selector])
-    intersect(unique(unlist(char_inputs, use.names = FALSE)), cols)
+    selected <- unique(unlist(char_inputs, use.names = FALSE))
+    # A column drawn after an adjustment is plotted from its `.adj` copy.
+    intersect(c(selected, paste0(selected, ".adj")), cols)
 }
 
 #' Drop the source download's own traffic from an input snapshot

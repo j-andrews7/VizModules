@@ -327,3 +327,73 @@ test_that("dumbbellPlot styles each axis's tick labels separately", {
     expect_equal(c(layout$xaxis$tickfont$size, layout$yaxis$tickfont$size), c(11, 16))
     expect_equal(c(layout$xaxis$tickfont$color, layout$yaxis$tickfont$color), c("#00FF00", "black"))
 })
+
+.earnings_plot <- function(..., data = example_school_earnings, x = c("Women", "Men")) {
+    dumbbellPlot(data, x = x, y = "School", palette.selection = c("#1B9E77", "#D95F02", "#7570B3", "#E7298A",
+        "#66A61E", "#E6AB02"), ...)
+}
+
+test_that("dumbbellPlot draws no placeholder trace, and its y axis follows the rows (#429, #430)", {
+    schools <- example_school_earnings$School
+    by_women <- schools[order(example_school_earnings$Women)]
+    for (colour.by in c("X variables", "Y variables")) {
+        expect_no_warning(built <- plotly::plotly_build(.earnings_plot(colour.by = colour.by)))
+        expect_equal(as.character(built$x$layout$yaxis$categoryarray), by_women, info = colour.by)
+        expect_false(any(vapply(built$x$data, function(t) length(t[["x"]]) == 0, NA)))
+    }
+    built <- plotly::plotly_build(.earnings_plot(order.by = "Men"))
+    expect_equal(as.character(built$x$layout$yaxis$categoryarray), schools[order(example_school_earnings$Men)])
+})
+
+test_that("dumbbellPlot lists every group of a faceted figure once (#424)", {
+    m <- .dumbbell_marker_colours(.earnings_plot(colour.by = "Y variables", facet.by = "Group"))
+    expect_setequal(m$names[m$legend], example_school_earnings$School)
+    expect_equal(sum(m$legend), 6)
+})
+
+test_that("dumbbellPlot facets follow level order and keep rows with no facet value (#427)", {
+    d <- example_school_earnings
+    d$Group <- factor(d$Group, levels = c("STEM-heavy", "Liberal Arts"))
+    d$Group[3] <- NA
+    built <- plotly::plotly_build(.earnings_plot(data = d, facet.by = "Group", x.title = "x", y.title = "y"))
+    titles <- Filter(function(a) is.null(a$annotationType), built$x$layout$annotations)
+    expect_equal(vapply(titles, function(a) a$text, ""), c("STEM-heavy", "Liberal Arts", "NA"))
+    last <- built$x$data[[length(built$x$data)]]
+    expect_equal(as.character(last[["y"]]), d$School[3])
+})
+
+test_that("an X adjustment leaves dumbbellPlot's legend names and named palette alone (#430, #431)", {
+    pal <- c(Men = "#0000FF", Women = "#00FF00")
+    for (fn in list("log2", log2)) {
+        fig <- dumbbellPlot(example_school_earnings, x = c("Women", "Men"), y = "School",
+            palette.selection = pal, x.adjustment = fn)
+        m <- .dumbbell_marker_colours(fig)
+        expect_equal(m$names, c("Women", "Men"))
+        expect_equal(m$colours, unname(pal[m$names]))
+    }
+})
+
+test_that("the dumbbellPlot module names its adjustment, honours order.by, and exports every facet", {
+    shiny::testServer(
+        dumbbellPlotServer,
+        args = list(data = shiny::reactive(example_school_earnings), defaults = list(order.by = "Men")),
+        {
+            session$setInputs(
+                x.value = c("Women", "Men"), y.value = "School", colour.by = "Y variables", x.adjustment = "log2",
+                facet.by = "", facet.scales = "fixed", auto.update = TRUE, update = 0, flip.x = FALSE,
+                flip.y = FALSE, legend.show = TRUE, subplot.margin.x = 0.05, subplot.margin.y = 0.05
+            )
+            built <- plotly::plotly_build(generate_dumbbellPlot())
+            expect_true("log2(Value)" %in% vapply(built$x$layout$annotations, function(a) a$text, ""))
+            expect_equal(
+                as.character(built$x$layout$yaxis$categoryarray),
+                example_school_earnings$School[order(example_school_earnings$Men)]
+            )
+
+            session$setInputs(facet.by = "Group")
+            exported <- session$returned()$plot_data
+            expect_equal(nrow(exported), nrow(example_school_earnings))
+            expect_true(all(c("School", "Group", "Women.adj", "Men.adj") %in% names(exported)))
+        }
+    )
+})

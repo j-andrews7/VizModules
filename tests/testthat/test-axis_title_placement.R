@@ -265,3 +265,16 @@ test_that("tick label widths follow the font's character widths", {
     # Superscript exponents count smaller.
     expect_lt(w("1.5×10<sup>5</sup>", 10), w("1.5×105", 10))
 })
+
+test_that("missing values do not make a numeric axis categorical (#395)", {
+    d <- data.frame(t = 1:20, est = sqrt(1:20))
+    labels <- function(d) {
+        fig <- plotly::plotly_build(linePlot(d, x = "t", y = "est", palette.selection = "#66C2A5"))
+        .axis_tick_labels(fig, "yaxis")
+    }
+    complete <- labels(d)
+    for (missing in c(NA, NaN)) {
+        d$est[5] <- missing
+        expect_equal(labels(d), complete)
+    }
+})

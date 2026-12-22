@@ -39,7 +39,8 @@ Defaults can be set for each input by providing a named list of values to the \c
 
 The following \code{\link[=dumbbellPlot]{dumbbellPlot()}} parameters are not exposed as UI inputs:
 \itemize{
-\item \code{order.by} - Order rows by a Y value; not currently wired to a UI input (use \code{defaults} to set)
+\item \code{order.by} - Name of the column whose values order the Y categories (default: the first X value).
+Set it with \code{defaults}.
 }
 }
 

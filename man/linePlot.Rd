@@ -78,7 +78,8 @@ Multiple columns create separate traces.}
 Multiple columns create separate traces.}
 
 \item{palette.selection}{Character vector of hex colors for line colors.
-Used to assign colors to groups or traces.}
+A named vector is matched by name to the groups (or, with multiple \code{x} or \code{y} columns, to those columns). An
+unnamed one is assigned in order, to the groups in level order (sorted order if they are not a factor).}
 
 \item{plot.mode}{Character, plotly mode for plot type.
 Options: "lines", "markers", "lines+markers". Default: "lines".}
@@ -86,14 +87,15 @@ Options: "lines", "markers", "lines+markers". Default: "lines".}
 \item{line.type}{Character, line style.
 Options: "solid", "dot", "dash", "longdash", "dashdot", "longdashdot". Default: "solid".}
 
-\item{colour.group.by}{Character or formula, column name(s) to group lines by color.
-Can be a formula like \code{~ column_name}. Ignored if multiple \code{x} or \code{y} columns are provided.
-Default: \code{NULL}.}
+\item{colour.group.by}{Character or formula, the column to group lines by color, given as its name or as
+\code{~ column_name}. Ignored if multiple \code{x} or \code{y} columns are provided. A numeric column gives a color scale,
+which plotly draws on markers only, so convert it to a factor for one line per value. Default: \code{NULL}.}
 
-\item{show.legend}{Logical, whether to display the legend. Default: TRUE.}
+\item{show.legend}{Logical, whether to display the legend. A single series has no legend. Default: TRUE.}
 
 \item{facet.by}{Optional character, column name to facet plots by.
-Creates subplots for each unique value. Default: NULL.}
+Creates a subplot for each unique value, in level order for a factor and sorted order otherwise, with a last one
+for missing values. Default: NULL.}
 
 \item{facet.scales}{Character, controls axis scaling across facets. Options: "fixed" (same for all), "free" (independent),
 "free_x" (independent x-axis), "free_y" (independent y-axis). Default: "fixed".}
@@ -172,7 +174,8 @@ labels. Default: \code{axis.tickfont.color}.}
 \item{title.x.position}{Numeric, horizontal position of the plot title in paper coordinates (0 = left, 1 = right). Default: 0.47.}
 
 \item{y.title}{Optional character, label for y-axis. If NULL, auto-generated from column name.
-When \code{x} is a single categorical column, the plotted y-values are per-group means, so the
+When \code{x} is a single categorical column (or made one by \code{x.adjustment = "as.factor"}),
+the plotted y-values are per-group means, so the
 title is wrapped as \verb{mean(<y.title>)} to accurately describe the summary displayed. Default: NULL.}
 
 \item{x.title}{Optional character, label for x-axis. If NULL, auto-generated from column name. Default: NULL.}
@@ -182,15 +185,16 @@ title is wrapped as \verb{mean(<y.title>)} to accurately describe the summary di
 \item{flip.y}{Logical, whether to reverse the y-axis direction. Default: FALSE.}
 
 \item{x.adjustment}{Optional character or function, transformation to apply to x values.
-Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.}
+Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.}
 
 \item{y.adjustment}{Optional character or function, transformation to apply to y values.
-Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.}
+Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.}
 
 \item{color.adjustment}{Optional character or function, transformation to apply to color grouping variable.
 Same options as x.adjustment and y.adjustment. Default: NULL.}
 
-\item{order.by}{Optional character vector, column name(s) to order data by before plotting. Default: NULL.}
+\item{order.by}{Optional character vector, column name(s) to order data by before plotting. An \code{x} or \code{y}
+column is ordered by its adjusted values. Default: NULL.}
 
 \item{error.colour}{Hex colour of the error bars. Default: \code{NULL} (the series' own colour).}
 
@@ -239,11 +243,12 @@ Generates a customizable interactive line plot using plotly, supporting grouping
 palette <- plotthis::palette_list[["Set2"]]
 fig <- linePlot(
     data = mtcars,
-    x = "cyl",
+    x = "wt",
     y = "mpg",
     plot.mode = "lines",
     line.type = "solid",
-    colour.group.by = "mpg",
+    colour.group.by = "cyl",
+    color.adjustment = "as.factor",
     palette.selection = palette,
     show.legend = TRUE
 )

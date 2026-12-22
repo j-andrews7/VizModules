@@ -30,7 +30,7 @@
 #' - `title.font.color` - Color for plot title (UI: "Title Color", default: "#000000")
 #' - `labels` - Label column (UI: "Label column (summary data)", default: 2nd categorical column)
 #' - `values` - Aggregated value column (UI: "Aggregated value column", default: 2nd numeric column)
-#' - `sort` - Sort slices by value (UI: "Sort slices by value", default: TRUE)
+#' - `sort` - Sort slices by value (UI: "Sort Slices by Value", defaults key: `sort.slices`, default: TRUE)
 #' - `direction` - Slice direction (UI: "Slice direction", default: "counterclockwise")
 #' - `rotation` - Start angle in degrees (UI: "Start angle (degrees)", default: 0)
 #' - `hole` - Center hole size for donut chart (UI: "Center hole size", default: 0)
