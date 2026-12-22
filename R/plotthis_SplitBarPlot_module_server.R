@@ -22,7 +22,7 @@
 #' @import plotly
 #' @importFrom shinyjs hide show delay
 #' @importFrom stats na.omit setNames
-#' @importFrom ggplot2 sym .data element_text element_line theme unit
+#' @importFrom ggplot2 aes sym .data element_text element_line stage theme unit
 #' @importFrom plotthis SplitBarPlot
 #'
 #' @export
@@ -82,7 +82,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             if (isTRUE(input$label.on.y.axis)) {
                 hide_input(session, "text.position")
             } else {
-                show_input(session, "text.position")
+                show_input(session, setdiff("text.position", hide.inputs))
             }
         })
 
@@ -117,14 +117,12 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             }
 
             fill_col <- input$fill.by
-            y_col <- input$y.data
 
-            if (!is.null(fill_col) && nzchar(fill_col) && fill_col %in% names(df)) {
+            if (nz_value(fill_col) && fill_col %in% names(df)) {
                 unique(na.omit(as.character(df[[fill_col]])))
-            } else if (!is.null(y_col) && nzchar(y_col) && y_col %in% names(df)) {
-                unique(na.omit(as.character(df[[y_col]])))
             } else {
-                character(0)
+                # Without a fill column plotthis colours the bars by direction.
+                c("positive", "negative")
             }
         })
 
@@ -289,7 +287,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
 
             # Aesthetics
             update_viz_select(session, "alpha.by",
-                selected = get_default(defaults, "alpha.by", "", function(x) x == "" || x %in% char.choices)
+                selected = get_default(defaults, "alpha.by", "", function(x) x == "" || x %in% num.choices)
             )
             updateMaterialSwitch(session, "alpha.reverse",
                 value = get_default(defaults, "alpha.reverse", FALSE, is.logical)
@@ -341,8 +339,9 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             reset_lines_inputs(session, defaults = defaults)
         })
 
-        # Update x-axis range when data columns, fill.by, or facet.by change (when auto-update is off)
-        observeEvent(list(input$x.data, input$y.data, input$fill.by, input$facet.by), {
+        # Update x-axis range when data columns, fill.by, facet.by, or the scale factor
+        # change (when auto-update is off)
+        observeEvent(list(input$x.data, input$y.data, input$fill.by, input$facet.by, input$axis.scale.factor), {
             req(input$x.data, input$y.data)
             req(input$x.data %in% names(data()))
             req(input$y.data %in% names(data()))
@@ -365,7 +364,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
         observeEvent(list(input$fill.by, data()), {
             fill.scale.inputs <- c("lower.quantile", "upper.quantile", "lower.cutoff", "upper.cutoff")
             if (fill_by_is_numeric()) {
-                show_input(session, fill.scale.inputs)
+                show_input(session, setdiff(fill.scale.inputs, hide.inputs))
             } else {
                 hide_input(session, fill.scale.inputs)
             }
@@ -429,13 +428,14 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
             theme_args$panel.spacing.y <- unit(isolate_fn(input$subplot.margin.y), "pt")
 
             # bar Plot
+            facet <- .plotthis_facet(data(), facet.by)
             p <- SplitBarPlot(
-                data(),
+                facet$data,
                 x = isolate_fn(input$x.data),
                 y = isolate_fn(input$y.data),
                 flip = isolate_fn(input$rotate),
                 fill_by = fill.by,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -450,12 +450,16 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
                 alpha_by = alpha.by,
                 alpha_reverse = isolate_fn(input$alpha.reverse),
                 alpha_name = isolate_fn(input$alpha.name),
-                bar_height = isolate_fn(input$bar.height),
-                lower_quantile = isolate_fn(input$lower.quantile),
-                upper_quantile = isolate_fn(input$upper.quantile),
+                bar_height = .box_num(isolate_fn(input$bar.height), 0.9),
+                lower_quantile = .box_num(isolate_fn(input$lower.quantile), 0),
+                upper_quantile = .box_num(isolate_fn(input$upper.quantile), 1),
                 lower_cutoff = na_to_null(isolate_fn(input$lower.cutoff)),
                 upper_cutoff = na_to_null(isolate_fn(input$upper.cutoff))
             )
+
+            if (!is.null(alpha.by)) {
+                p <- .bake_bar_alpha(p)
+            }
 
             y <- isolate_fn(input$y.data)
             x <- isolate_fn(input$x.data)
@@ -544,7 +548,8 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
                     p <- p + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
                 }
             }
-            fig <- ggplotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,
@@ -601,6 +606,32 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
 
         return(plot_source_reactive)
     })
+}
+
+
+#' Fold a bar layer's alpha into its fill colours
+#'
+#' `ggplotly()` draws the bars sharing a fill as one trace, and fails when they
+#' differ in alpha. Applying the scaled alpha to the scaled fill gives each bar its
+#' own translucent colour instead, which it takes as is.
+#'
+#' @param p A ggplot whose bar layer maps `fill` and `alpha`.
+#' @return `p`, its bars drawn as before.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_bake_bar_alpha
+#' @keywords internal
+.bake_bar_alpha <- function(p) {
+    for (layer in p$layers) {
+        if (inherits(layer$geom, "GeomBar")) {
+            mapped <- layer$mapping
+            layer$mapping$fill <- aes(
+                fill = stage(start = !!mapped$fill, after_scale = ggplot2::alpha(.data$fill, .data$alpha))
+            )$fill
+            layer$mapping$alpha <- aes(alpha = stage(start = !!mapped$alpha, after_scale = 1))$alpha
+        }
+    }
+    p
 }
 
 

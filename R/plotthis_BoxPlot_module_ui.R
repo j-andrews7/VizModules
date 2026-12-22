@@ -152,7 +152,8 @@
 #' - `x.order` - Order of the X groups (UI: "X Order", drag and drop, default: the column's factor level order,
 #'   else sorted). As a default, a character vector of levels of `x.data`; levels it leaves out follow in their
 #'   default order. Ignored while `sort_x` is set, and not shown for an X with more than 20 groups
-#' - `show.outliers` - Show outlier points (UI: "Show Outliers", default: TRUE)
+#' - `show.outliers` - Show outlier points beyond the whiskers (UI: "Show Outliers", default: TRUE). Ignored while
+#'   points are added, which include them. Without outlier points, plotly runs the whiskers to the minimum and maximum.
 #' - `axis.title.font.size` - Axis title font size (UI: "Axis title size", default: 18)
 #' - `title.font.size` - Plot title font size (UI: "Title Size", default: 26)
 #' - `title.font.family` - Font family for title text (UI: "Title Font", default: "Arial")

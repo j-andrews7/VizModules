@@ -69,6 +69,7 @@ compute_pairwise_stats <- function(df, x, y,
     # A tibble's `[rows, y]` is a tibble rather than a vector, and a row with no
     # group belongs to no comparison.
     df <- .drop_ungrouped(as.data.frame(df), x, group.by)
+    sig.threshold <- .box_num(sig.threshold, 0.05)
 
     .compute_for_subset <- function(sub_df, facet_level = NA_character_) {
         if (test %in% .omnibus_tests) {
@@ -341,7 +342,8 @@ compute_pairwise_stats <- function(df, x, y,
 #'   values otherwise.
 #' @param font.size Numeric; size of annotation text. Default 12.
 #' @param step.increase Numeric; fraction of y-range for spacing between
-#'   successive brackets. Default 0.06.
+#'   successive brackets. Default 0.06. As for the other numeric arguments, `NA`
+#'   (a blank input) uses the default.
 #' @param text.bump Numeric; fraction of y-range for vertical distance of
 #'   text above the bracket line. Default 0.04.
 #' @param bracket.inset Numeric; fixed amount to inset each bracket endpoint
@@ -419,6 +421,12 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
                                      free.y = FALSE) {
     display <- match.arg(display, c("p.adj", "p.value", "symbol"))
     bracket.style <- match.arg(bracket.style, c("capped", "flat"))
+    # The modules pass their numeric controls straight in, and a blank one is NA.
+    sig.threshold <- .box_num(sig.threshold, 0.05)
+    line.width <- .box_num(line.width, 1)
+    step.increase <- .box_num(step.increase, 0.06)
+    text.bump <- .box_num(text.bump, 0.04)
+    bracket.inset <- .box_num(bracket.inset, 0.025)
 
     empty_result <- list(annotations = list(), shapes = list(), y.max = NULL)
 

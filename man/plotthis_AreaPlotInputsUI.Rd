@@ -147,6 +147,7 @@ data's extent at each end (UI: "Y Axis Padding", default: NA = the plot's own). 
 \item \code{palette.colours} - Named character vector mapping group levels to colors, e.g.
 \code{c(A = "#FF0000", B = "blue")} (UI: "Plot colors"). Seeds the picker; unnamed groups fall
 back to the default palette and user edits take precedence.
+\item \code{single.fill.color} - Fill color used when no grouping is set (UI: "Fill color")
 }
 }
 

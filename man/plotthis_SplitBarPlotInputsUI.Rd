@@ -174,7 +174,8 @@ data's extent at each end (UI: "Y Axis Padding", default: NA = the plot's own). 
 \item \code{abline.opacities} - Opacities for diagonal lines (UI: "Opacities (0-1)", default: "1")
 \item \code{palette.colours} - Named character vector mapping group levels to colors, e.g.
 \code{c(A = "#FF0000", B = "blue")} (UI: "Plot colors"). Seeds the picker; unnamed groups fall
-back to the default palette and user edits take precedence.
+back to the default palette and user edits take precedence. Without a Fill By column, the
+groups are \code{positive} and \code{negative}.
 \item \code{gradient.palette} - Gradient palette used when \code{fill_by} is numeric (UI: "Color palette", default: "Spectral")
 }
 }

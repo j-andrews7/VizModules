@@ -23,7 +23,7 @@
 #' @import plotly
 #' @importFrom plotthis Histogram
 #' @importFrom colourpicker updateColourInput colourInput
-#' @importFrom ggplot2 unit
+#' @importFrom ggplot2 theme unit
 #' @importFrom stats na.omit
 #'
 #' @export
@@ -99,16 +99,8 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
             groups <- palette_groups()
             if (length(groups) == 0) {
                 # No grouping - show single color picker for fill color
-                initial_color <- isolate(input$single.fill.color)
-                if (is.null(initial_color) || !nzchar(initial_color)) {
-                    initial_color <- get_default(
-                        defaults, "single.fill.color", default_palette_values[1], is.character
-                    )
-                }
-                return(colourInput(
-                    ns("single.fill.color"),
-                    label = "Fill color",
-                    value = initial_color
+                return(.single_fill_input(
+                    isolate(input$single.fill.color), defaults, default_palette_values[1], ns
                 ))
             }
 
@@ -238,10 +230,9 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
                 palcolor_arg <- as.list(palette_values)
             } else {
                 # No grouping - use single fill color
-                single_color <- isolate_fn(input$single.fill.color)
-                if (!is.null(single_color) && nzchar(single_color)) {
-                    palcolor_arg <- single_color
-                }
+                palcolor_arg <- list(.single_fill_color(
+                    isolate_fn(input$single.fill.color), defaults, default_palette_values[1]
+                ))
             }
 
             # Facet rows and columns na to null
@@ -252,11 +243,12 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
             theme_args$panel.spacing.x <- unit(isolate_fn(input$subplot.margin.x), "pt")
             theme_args$panel.spacing.y <- unit(isolate_fn(input$subplot.margin.y), "pt")
 
+            facet <- .plotthis_facet(data(), facet.by)
             p <- Histogram(
-                data = data(),
+                data = facet$data,
                 x = isolate_fn(input$x.data),
                 group_by = group.by,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -282,7 +274,8 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
             )
 
 
-            fig <- ggplotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
 
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(

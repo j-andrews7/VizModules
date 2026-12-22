@@ -70,7 +70,8 @@ values otherwise.}
 \item{font.size}{Numeric; size of annotation text. Default 12.}
 
 \item{step.increase}{Numeric; fraction of y-range for spacing between
-successive brackets. Default 0.06.}
+successive brackets. Default 0.06. As for the other numeric arguments, \code{NA}
+(a blank input) uses the default.}
 
 \item{text.bump}{Numeric; fraction of y-range for vertical distance of
 text above the bracket line. Default 0.04.}

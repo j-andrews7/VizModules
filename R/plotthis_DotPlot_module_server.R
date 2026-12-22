@@ -165,7 +165,7 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         observeEvent(input$fill.by, {
             fill.scale.inputs <- c("lower.quantile", "upper.quantile", "lower.cutoff", "upper.cutoff")
             if (nz_value(input$fill.by)) {
-                show_input(session, fill.scale.inputs)
+                show_input(session, setdiff(fill.scale.inputs, hide.inputs))
             } else {
                 hide_input(session, fill.scale.inputs)
             }
@@ -227,8 +227,9 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 .size_limits(data()[[size.by]], isolate_fn(input$size.scale.min), isolate_fn(input$size.scale.max))
             }
 
+            facet <- .plotthis_facet(data(), facet.by)
             p <- DotPlot(
-                data(),
+                facet$data,
                 x = isolate_fn(input$x.data),
                 y = isolate_fn(input$y.data),
                 flip = isolate_fn(input$rotate),
@@ -237,7 +238,7 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 fill_cutoff = fill.cutoff,
                 size_min = size.range[1],
                 size_max = size.range[2],
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -249,8 +250,8 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 alpha = isolate_fn(input$alpha),
                 border_color = isolate_fn(input$border.color),
                 border_size = isolate_fn(input$border.size),
-                lower_quantile = isolate_fn(input$lower.quantile),
-                upper_quantile = isolate_fn(input$upper.quantile),
+                lower_quantile = .box_num(isolate_fn(input$lower.quantile), 0),
+                upper_quantile = .box_num(isolate_fn(input$upper.quantile), 1),
                 lower_cutoff = na_to_null(isolate_fn(input$lower.cutoff)),
                 upper_cutoff = na_to_null(isolate_fn(input$upper.cutoff))
             )
@@ -259,7 +260,8 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             if (!is.null(size.limits)) {
                 p <- suppressMessages(p + .size_scale(size.range, size.limits))
             }
-            fig <- ggplotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             # The colorbar (half the plot's height) hangs from the top of the plot,
             # as a legend does, so the size legend can sit beneath it (Size Legend Y
             # Position 0.5) rather than across its middle.

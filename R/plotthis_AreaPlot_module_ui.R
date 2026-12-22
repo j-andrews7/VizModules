@@ -116,6 +116,7 @@
 #' - `palette.colours` - Named character vector mapping group levels to colors, e.g.
 #'   `c(A = "#FF0000", B = "blue")` (UI: "Plot colors"). Seeds the picker; unnamed groups fall
 #'   back to the default palette and user edits take precedence.
+#' - `single.fill.color` - Fill color used when no grouping is set (UI: "Fill color")
 #'
 #' @param id The ID for the Shiny module.
 #' @param data The data frame used for plot generation.

@@ -24,7 +24,7 @@
 #' @importFrom plotthis BoxPlot
 #' @importFrom shinyjs hide show delay
 #' @importFrom shinyWidgets updateMaterialSwitch
-#' @importFrom ggplot2 geom_boxplot
+#' @importFrom ggplot2 coord_cartesian coord_flip
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -370,8 +370,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             if (!is.null(group.by) && is.numeric(df[[group.by]])) {
                 group.by <- NULL
             }
+            facet <- .plotthis_facet(df, facet.by)
             p <- BoxPlot(
-                data = df,
+                data = facet$data,
                 x = x.col,
                 y = isolate_fn(input$y.data),
                 flip = isolate_fn(input$rotate),
@@ -382,10 +383,10 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 add_point = isolate_fn(input$add.points),
                 pt_size = isolate_fn(input$pt.size),
                 pt_alpha = isolate_fn(input$pt.alpha),
-                jitter_width = isolate_fn(input$jitter.width),
+                jitter_width = .box_num(isolate_fn(input$jitter.width), 0.3),
                 pt_color = isolate_fn(input$pt.color),
                 palcolor = palcolor_arg,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -397,11 +398,20 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 highlight_alpha = isolate_fn(input$highlight.alpha)
             )
 
-            # Remove outliers if jitter points are shown or if user explicitly disabled outliers
-            if (isolate_fn(input$add.points) || !isolate_fn(input$show.outliers)) {
-                p <- p + geom_boxplot(outlier.shape = NA)
+            # plotthis only raises the top of the value axis to y_max; a limit below
+            # the data's maximum has to be set on the plot. Under a free scale it sets
+            # no limits at all.
+            top <- .box_num(y.limits$max, NULL)
+            limits <- p$coordinates$limits$y
+            if (!is.null(top) && !is.null(limits)) {
+                set_limits <- if (isTRUE(isolate_fn(input$rotate))) coord_flip else coord_cartesian
+                p <- suppressMessages(p + set_limits(ylim = c(limits[1], top)))
             }
             fig <- ggplotly(p)
+            # plotthis never draws outliers. They would repeat points already shown.
+            if (isTRUE(isolate_fn(input$show.outliers)) && !isTRUE(isolate_fn(input$add.points))) {
+                fig <- .show_box_outliers(fig)
+            }
             # Put the boxes back on the coordinates ggplot dodged them to, which is
             # where the jitter points already are.
             fig <- .align_box_positions(
@@ -535,6 +545,31 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
         return(plot_source_reactive)
     })
+}
+
+
+#' Draw the outlier points of a figure's boxes
+#'
+#' With `boxpoints` off, plotly also runs the whiskers to the extremes; turning it
+#' on stops them at 1.5 times the interquartile range. The points take the box's
+#' line colour, as ggplot2 draws them.
+#'
+#' @param fig A plotly figure.
+#' @return `fig` with outliers on its box traces.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_show_box_outliers
+#' @keywords internal
+.show_box_outliers <- function(fig) {
+    fig$x$data <- lapply(fig$x$data, function(tr) {
+        if (identical(tr$type, "box")) {
+            tr$boxpoints <- "outliers"
+            tr$marker$color <- tr$line$color
+            tr$marker$opacity <- 1
+        }
+        tr
+    })
+    fig
 }
 
 
