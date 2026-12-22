@@ -23,7 +23,7 @@
 #' @import plotly
 #' @importFrom plotthis Histogram
 #' @importFrom colourpicker updateColourInput colourInput
-#' @importFrom ggplot2 unit
+#' @importFrom ggplot2 theme unit
 #' @importFrom stats na.omit
 #'
 #' @export
@@ -274,7 +274,8 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
             )
 
 
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
 
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(

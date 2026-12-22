@@ -260,7 +260,8 @@ plotthis_DotPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             if (!is.null(size.limits)) {
                 p <- suppressMessages(p + .size_scale(size.range, size.limits))
             }
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             # The colorbar (half the plot's height) hangs from the top of the plot,
             # as a legend does, so the size legend can sit beneath it (Size Legend Y
             # Position 0.5) rather than across its middle.

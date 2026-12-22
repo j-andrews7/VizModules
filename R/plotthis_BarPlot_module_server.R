@@ -22,7 +22,7 @@
 #' @importFrom colourpicker updateColourInput
 #' @importFrom plotthis BarPlot
 #' @importFrom stats na.omit
-#' @importFrom ggplot2 unit
+#' @importFrom ggplot2 theme unit
 #' @importFrom shinyjs hide delay
 #' @importFrom shinyWidgets updateMaterialSwitch
 #'
@@ -396,7 +396,8 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 upper_cutoff = na_to_null(isolate_fn(input$upper.cutoff))
             )
 
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,
