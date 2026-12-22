@@ -166,10 +166,6 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             updateMaterialSwitch(session, "scale.y", value = get_default(defaults, "scale.y", FALSE, is.logical))
 
             # Axes
-            updateNumericInput(session, "axis.title.font.size",
-                value = get_default(defaults, "axis.title.font.size", 18, is.numeric))
-            updateNumericInput(session, "title.font.size",
-                value = get_default(defaults, "title.font.size", 26, is.numeric))
             reset_axes_inputs(session, defaults)
 
             # Plotly

@@ -848,7 +848,8 @@ rows.use = safe_eval_filter(isolate_fn(input$rows.use), data())
 ```
 
 Returns a logical vector (same length as `nrow(data)`), or `NULL` if the input is
-empty, unparseable, or contains disallowed operations.
+empty, unparseable, contains disallowed operations, or does not give one logical
+value per row.
 
 ### `validate_expression(expr_text, col_names)`
 Use when a module **passes** a user-typed expression string through to a

@@ -283,7 +283,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
         # Observer to add selected data to selected.data
         observeEvent(
-            event_data("plotly_selected", source = plot_source),
+            .drawn_event_data("plotly_selected", plot_source, edit_store$drawn),
             {
                 selected <- event_data("plotly_selected", source = plot_source)
                 selected.full <- rbind(selected.data(), selected)
@@ -936,7 +936,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                         user_model <- do.call(.safe_build_model, c(
                             list(formula_text = formula_text,
                                  data         = model_df,
-                                 fit_fn_name  = row$model_type),
+                                 fit_fn_name  = row$model_type,
+                                 y.col        = isolate_fn(input$y.by),
+                                 x.col        = isolate_fn(input$x.by)),
                             extra_args
                         ))
                         if (!is.null(user_model)) {
@@ -957,8 +959,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                         } else {
                             notes <- c(notes, list(.structure_note(
                                 paste0(
-                                    "Model '", row_name, "' was rejected. Use only ",
-                                    "data columns and basic math/transform terms ",
+                                    "Model '", row_name, "' was rejected. Put '", isolate_fn(input$y.by),
+                                    "' alone on the left and '", isolate_fn(input$x.by), "' on the right, with ",
+                                    "only data columns and basic math/transform terms ",
                                     "(e.g. '", isolate_fn(input$y.by), " ~ poly(",
                                     isolate_fn(input$x.by), ", 2)')."
                                 ),

@@ -21,7 +21,7 @@ test_that("safe_eval_filter evaluates allowed expressions to the right mask", {
         "x + y > 30" = c(FALSE, FALSE, TRUE, TRUE, TRUE),
         "!group == 'A'" = c(FALSE, FALSE, TRUE, TRUE, TRUE),
         "x == 3" = c(FALSE, FALSE, TRUE, FALSE, FALSE),
-        "TRUE" = TRUE
+        "TRUE" = rep(TRUE, 5)
     )
     for (expr in names(cases)) {
         expect_equal(safe_eval_filter(expr, test_df), cases[[expr]], info = expr)
@@ -348,4 +348,24 @@ test_that(".expr_check_node takes the allowlist as an argument", {
 test_that(".formula_allowed_calls is a formula-shaped vocabulary", {
     # Its purity is checked with the other vocabularies, against `impure_calls`.
     expect_true(all(c("~", "+", "I", "poly", "log") %in% .formula_allowed_calls()))
+})
+
+test_that("safe_eval_filter returns one logical value per row or nothing (#393)", {
+    df <- data.frame(x = 1:4)
+    for (expr in c("x", "-1", "x * 2", "c(TRUE, FALSE)", "is.na(NULL)", "is.null(x)")) {
+        expect_warning(expect_null(safe_eval_filter(expr, df), info = expr))
+    }
+    expect_identical(safe_eval_filter("TRUE", df), rep(TRUE, 4))
+    expect_identical(safe_eval_filter("x > 2", df[0, , drop = FALSE]), logical(0))
+})
+
+test_that("only a single string is read as typed text (#393)", {
+    expect_warning(expect_null(safe_eval_filter(c("x > 1", "x < 3"), data.frame(x = 1:4))), "single string")
+    expect_warning(expect_null(validate_expression(c("x > 1", "x < 3"), "x")), "single string")
+    expect_warning(expect_null(safe_resolve_adj_fxn(c("log2", "sqrt"))), "single string")
+    for (blank in list(NA_character_, character(0))) {
+        expect_silent(expect_null(safe_eval_filter(blank, data.frame(x = 1:4))))
+        expect_silent(expect_null(validate_expression(blank, "x")))
+        expect_silent(expect_null(safe_resolve_adj_fxn(blank)))
+    }
 })

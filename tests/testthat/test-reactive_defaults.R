@@ -194,3 +194,9 @@ test_that("a real module server accepts a reactive default without disturbing st
         }
     )
 })
+
+test_that("a reactive colour map is sent to its picker as hex (#413)", {
+    sent <- .input_sync_message(c(A = "orange", B = "#00ff00", C = "not a colour"))$value
+    expect_equal(vapply(sent, `[[`, "", "name"), c("A", "B", "C"))
+    expect_equal(vapply(sent, `[[`, "", "value"), c("#FFA500", "#00FF00", "not a colour"))
+})

@@ -236,7 +236,7 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         )
 
         observeEvent(
-            event_data("plotly_selected", source = plot_source),
+            .drawn_event_data("plotly_selected", plot_source, edit_store$drawn),
             {
                 selected <- event_data("plotly_selected", source = plot_source)
                 selected.full <- rbind(selected.data(), selected)

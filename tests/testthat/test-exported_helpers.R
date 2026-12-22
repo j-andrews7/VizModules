@@ -186,3 +186,46 @@ test_that("a selection is labelled when a trace's points share one hover string"
     expect_identical(labels[[1]]$text, "A")
     expect_equal(labels[[1]]$x, 3)
 })
+
+test_that("loading a file leaves the dataset on screen alone, and an empty one is rejected (#414)", {
+    builds <- 0
+    server_data <- NULL
+    app <- createModuleApp(
+        inputs_ui_fn = function(id, data) {
+            builds <<- builds + 1
+            shiny::tags$div("controls")
+        },
+        output_ui_fn = function(id) shiny::tags$div("plot"),
+        # The data argument may have any name.
+        server_fn = function(id, df_reactive) shiny::moduleServer(id, function(input, output, session) {
+            server_data <<- df_reactive
+        }),
+        data_list = list(iris = iris, mtcars = mtcars)
+    )
+    dir <- withr::local_tempdir()
+    upload <- function(name, lines) {
+        writeLines(lines, file.path(dir, name))
+        data.frame(name = name, size = 1, type = "text/csv", datapath = file.path(dir, name))
+    }
+    shiny::testServer(app, {
+        session$setInputs(plot_select = "iris")
+        output$plot_inputs_ui
+        session$setInputs(`table-table_rows_all` = 1:10)
+        expect_equal(nrow(server_data()), 10)
+
+        session$setInputs(file_upload = upload("cars.csv", c("speed,dist", "4,2", "7,4")), load_data = 1)
+        output$plot_inputs_ui
+        expect_equal(names(datasets), c("iris", "mtcars", "cars"))
+        expect_equal(builds, 1)
+        expect_equal(nrow(server_data()), 10)
+
+        session$setInputs(file_upload = upload("empty.csv", "a,b,c"), load_data = 2)
+        expect_false("empty" %in% names(datasets))
+
+        # Replacing the dataset on screen does rebuild its controls.
+        session$setInputs(file_upload = upload("iris.csv", c("a,b", "1,2")), load_data = 3)
+        output$plot_inputs_ui
+        expect_equal(builds, 2)
+        expect_named(server_data(), c("a", "b"))
+    })
+})

@@ -1011,7 +1011,9 @@ nz_value <- function(x) {
 #' operations (comparisons, logical operators, column references, and
 #' literals), then evaluates it in a restricted environment containing
 #' only the data frame columns. Returns a logical vector suitable for
-#' row subsetting, or `NULL` if the input is empty or invalid.
+#' row subsetting, or `NULL` if the input is empty or invalid. An expression
+#' that is not a test of each row (`x`, `-1`, `is.null(x)`) is invalid, while
+#' a bare `TRUE` or `FALSE` applies to every row.
 #'
 #' **Use this function any time a module evaluates a user-typed expression
 #' directly** (e.g., a row-filter text input). Never call `eval(str2expression())`
@@ -1021,7 +1023,9 @@ nz_value <- function(x) {
 #'   (e.g., `"Sepal.Length > 5 & Species == 'setosa'"`).
 #' @param data A `data.frame` whose columns are made available for the expression.
 #' @return A logical vector the same length as `nrow(data)`, or `NULL` if the
-#'   input is empty, unparseable, or contains disallowed operations.
+#'   input is empty, or (with a warning) if it is not a single string, is
+#'   unparseable, contains disallowed operations, or does not give one logical
+#'   value per row.
 #'
 #' @export
 #' @author Jared Andrews
@@ -1031,7 +1035,7 @@ nz_value <- function(x) {
 #' safe_eval_filter("", iris) # NULL
 #' safe_eval_filter("system('echo pwned')", iris) # NULL + warning
 safe_eval_filter <- function(expr_text, data) {
-    if (is.null(expr_text) || !nzchar(trimws(expr_text))) {
+    if (!.typed_text(expr_text, "Filter expression")) {
         return(NULL)
     }
 
@@ -1064,14 +1068,53 @@ safe_eval_filter <- function(expr_text, data) {
 
     # Evaluate in a restricted environment with only data columns
     env <- list2env(as.list(data), parent = baseenv())
-    tryCatch(
+    keep <- tryCatch(
         eval(expr, envir = env),
         error = function(e) {
             warning("Filter expression error: ", e$message)
             NULL
         }
     )
+    if (is.null(keep)) {
+        return(NULL)
+    }
+
+    # A bare TRUE or FALSE means every row. Any other single value comes from an
+    # expression that tests something else than the rows (`is.null(x)`).
+    if (is.logical(expr) && length(expr) == 1L) {
+        keep <- rep(keep, nrow(data))
+    }
+    # Anything else would reorder, drop, or recycle rows when subsetted with.
+    if (!is.logical(keep) || length(keep) != nrow(data)) {
+        warning("Filter expression must be TRUE or FALSE for each row.")
+        return(NULL)
+    }
+    keep
 }
+
+
+#' Is a user-typed value a single, non-blank string?
+#'
+#' The first check of the functions taking text a user typed. Nothing typed
+#' (`NULL`, zero-length, `NA`, or blank) is quietly `FALSE`, and more than one
+#' string is `FALSE` with a warning.
+#'
+#' @param x The value.
+#' @param what What it is, for the warning.
+#'
+#' @return `TRUE` or `FALSE`.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_typed_text
+#' @keywords internal
+.typed_text <- function(x, what) {
+    if (length(x) > 1L) {
+        warning(what, " must be a single string.")
+        return(FALSE)
+    }
+    .has_value(x) && nzchar(trimws(x))
+}
+
 
 # Adjustment functions a user may pick by name. This is the allowlist
 # safe_resolve_adj_fxn() enforces, and the module UIs offer exactly these, so a
@@ -1102,7 +1145,7 @@ safe_eval_filter <- function(expr_text, data) {
 #' safe_resolve_adj_fxn("") # NULL
 #' safe_resolve_adj_fxn("system") # warning + NULL
 safe_resolve_adj_fxn <- function(fn_name) {
-    if (is.null(fn_name) || !nzchar(trimws(fn_name))) {
+    if (!.typed_text(fn_name, "Adjustment function name")) {
         return(NULL)
     }
 
@@ -1164,8 +1207,7 @@ validate_expression <- function(expr_text, col_names) {
 #' @rdname INTERNAL_validate_expression_with
 #' @keywords internal
 .validate_expression_with <- function(expr_text, col_names, allowed) {
-    if (is.null(expr_text) || length(expr_text) != 1L || is.na(expr_text) ||
-        !nzchar(trimws(expr_text))) {
+    if (!.typed_text(expr_text, "Expression")) {
         return(NULL)
     }
 

@@ -175,3 +175,15 @@ test_that("the scatter plot's sales show one clear slope per product line", {
     # Distinct slopes, so the per-group fit lines visibly fan out.
     expect_gt(min(diff(sort(slopes))), 0.1)
 })
+
+test_that("looking up an example does not load the heatmap packages (#419)", {
+    # Other tests load them, so check that nothing here would.
+    calls <- all.names(body(.heatmap_available))
+    expect_false(any(c("requireNamespace", "loadNamespace", "::") %in% calls))
+})
+
+test_that("a caller's list-valued default replaces the example's (#420)", {
+    example <- list(a = list(c1 = 1, c2 = 2), b = "x", c = 3)
+    expect_equal(.merge_defaults(example, list(a = list(c1 = 9), b = NULL)), list(a = list(c1 = 9), c = 3))
+    expect_equal(.merge_defaults(example, NULL), example)
+})

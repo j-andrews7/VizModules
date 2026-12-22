@@ -913,6 +913,8 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 #'     \item{`rendered_fig`}{A [shiny::reactiveVal()] holding the
 #'       most recently rendered figure, used to map relayout annotation indices to
 #'       stable, rebuild-proof keys.}
+#'     \item{`drawn`}{A [shiny::reactiveVal()] that turns `TRUE` at the first
+#'       render, when the figure's plotly events are registered.}
 #'     \item{`sent`}{An environment recording the figure last sent to the
 #'       browser, so a render that changes only its layout sends just that.}
 #'     \item{`refresh`}{A [shiny::reactiveVal()] the browser bumps, through the
@@ -951,8 +953,11 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 setup_manual_edits <- function(input, session, plot_source) {
     edits <- reactiveValues(legend = NULL, annotations = list(), colorbar = NULL, title = NULL)
     rendered_fig <- reactiveVal(NULL)
+    # Set once, so what waits on it does not re-run with every new figure.
+    drawn <- reactiveVal(FALSE)
+    observeEvent(rendered_fig(), drawn(TRUE), once = TRUE)
 
-    observeEvent(event_data("plotly_relayout", source = plot_source), {
+    observeEvent(.drawn_event_data("plotly_relayout", plot_source, drawn), {
         rl <- event_data("plotly_relayout", source = plot_source)
         new <- .capture_manual_edits(reactiveValuesToList(edits), rl, rendered_fig())
         edits$legend <- new$legend
@@ -982,7 +987,26 @@ setup_manual_edits <- function(input, session, plot_source) {
         refresh(isolate(refresh()) + 1)
     })
 
-    list(edits = edits, rendered_fig = rendered_fig, sent = sent, refresh = refresh)
+    list(edits = edits, rendered_fig = rendered_fig, drawn = drawn, sent = sent, refresh = refresh)
+}
+
+
+#' Read a plotly event once its plot has been drawn
+#'
+#' A figure's events are registered as it is rendered, and [plotly::event_data()]
+#' warns when it is asked for one that is not, so an observer reading it directly
+#' warns at startup.
+#'
+#' @param event,plot_source The event and source id, as for [plotly::event_data()].
+#' @param drawn The `drawn` entry of the edit store from [setup_manual_edits()].
+#'
+#' @return The event's data, or `NULL` before the first render.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_drawn_event_data
+.drawn_event_data <- function(event, plot_source, drawn) {
+    if (drawn()) event_data(event, source = plot_source)
 }
 
 

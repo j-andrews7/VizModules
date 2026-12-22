@@ -557,3 +557,28 @@ test_that("faceted and multi-column line plots export every panel's rows", {
         expect_true(all(c("wt", "mpg", "gear") %in% names(rows)))
     }
 })
+
+test_that("the archive holds only the plot, its data, and any inputs (#408)", {
+    skip_if_not_installed("rmarkdown")
+    skip_if_not(rmarkdown::pandoc_available())
+    fig <- plotly::plot_ly(mtcars, x = ~mpg, y = ~hp, type = "scatter", mode = "markers")
+    src <- collect_source_data(function() fig)
+    expect_null(src$inputs)
+    f <- withr::local_tempfile(fileext = ".zip")
+    .write_source_zip(f, src)
+    expect_setequal(zip::zip_list(f)$filename, c("Data_plot.html", "Data_plot_data.csv"))
+})
+
+test_that("a plot whose html cannot be written leaves nothing of it in the archive (#408)", {
+    local_mocked_bindings(saveWidget = function(widget, file, ...) {
+        writeLines("half", file)
+        dir.create(sub("\\.html$", "_files", file))
+        stop("no pandoc")
+    })
+    f <- withr::local_tempfile(fileext = ".zip")
+    expect_warning(
+        .write_source_zip(f, list(plot = plotly::plot_ly(), plot_data = data.frame(a = 1))),
+        "needs pandoc"
+    )
+    expect_equal(zip::zip_list(f)$filename, "Data_plot_data.csv")
+})

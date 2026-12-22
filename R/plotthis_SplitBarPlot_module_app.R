@@ -40,7 +40,7 @@ plotthis_SplitBarPlotApp <- function(data_list = NULL, defaults = NULL, hide.inp
     if (is.null(data_list)) {
         example <- .module_example("splitbar")
         data_list <- example$data_list
-        defaults <- utils::modifyList(example$defaults, defaults %||% list())
+        defaults <- .merge_defaults(example$defaults, defaults)
     }
     createModuleApp(
         inputs_ui_fn = plotthis_SplitBarPlotInputsUI,
