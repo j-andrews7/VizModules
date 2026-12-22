@@ -96,7 +96,7 @@ adjusted_values <- function(values, adjustment = NULL, adj.fxn = NULL) {
 #' fn(c(1, 10, 100))
 #' adjustment_fn()
 adjustment_fn <- function(adjustment = NULL, adj.fxn = NULL) {
-    fxn <- if (nz_value(adj.fxn)) safe_resolve_adj_fxn(adj.fxn) else NULL
+    fxn <- if (is.function(adj.fxn)) adj.fxn else if (nz_value(adj.fxn)) safe_resolve_adj_fxn(adj.fxn)
     if (!nz_value(adjustment) && is.null(fxn)) {
         return(NULL)
     }
@@ -432,7 +432,9 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #'   `title` (typically `reactiveValuesToList()` of the module's edit store).
 #' @param relayout The named list returned by `event_data("plotly_relayout")`.
 #' @param fig The most recently rendered plotly figure, used to map annotation
-#'   indices in the event to stable keys.
+#'   indices in the event to stable keys. The keys [.reapply_manual_edits()]
+#'   recorded on it are used, since an edited text no longer gives its
+#'   annotation's key.
 #'
 #' @return The updated `edits` list.
 #'
@@ -486,7 +488,10 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
     # Annotation moves/edits, e.g. "annotations[0].x", "annotations[1].text"
     ann_keys <- grep("^annotations\\[[0-9]+\\]\\.", keys, value = TRUE)
     anns <- if (!is.null(fig)) fig$x$layout$annotations else NULL
-    edit_keys <- .annotation_edit_keys(anns)
+    edit_keys <- fig$x$.vizmodules_annotation_keys
+    if (length(edit_keys) != length(anns)) {
+        edit_keys <- .annotation_edit_keys(anns)
+    }
 
     for (k in ann_keys) {
         m <- regmatches(k, regexec("^annotations\\[([0-9]+)\\]\\.([a-zA-Z]+)$", k))[[1]]
@@ -534,7 +539,9 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #' Merges legend position, colorbar position, annotation position/text, and
 #' main title text edits (captured by [.capture_manual_edits()]) into a rebuilt
 #' figure so manual layout tweaks persist across re-renders. Annotations are
-#' matched by stable key, so edits are preserved even if their order changed.
+#' matched by stable key, so edits are preserved even if their order changed. The
+#' keys are recorded in `fig$x$.vizmodules_annotation_keys`, as drawn, so later
+#' edits of an annotation whose text has been edited are stored under the same one.
 #'
 #' @param fig A plotly figure object.
 #' @param edits A list with components `legend`, `annotations`, `colorbar`, and
@@ -599,6 +606,7 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
     anns <- fig$x$layout$annotations
     if (!is.null(anns) && length(edits$annotations) > 0) {
         edit_keys <- .annotation_edit_keys(anns)
+        fig$x$.vizmodules_annotation_keys <- edit_keys
 
         for (i in seq_along(anns)) {
             group <- .annotation_group_key(anns[[i]])
@@ -644,15 +652,22 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #' @keywords internal
 #' @rdname INTERNAL_ensure_built
 .ensure_built <- function(fig) {
-    x <- fig$x
-    queued <- length(x$layoutAttrs) > 0 ||
-        !all(vapply(x$attrs, inherits, logical(1), what = "plotly_eval"))
-    if (isTRUE(x$.vizmodules_built) && !queued) {
+    if (isTRUE(fig$x$.vizmodules_built) && !.has_queued(fig)) {
         return(fig)
     }
     fig <- plotly::plotly_build(fig)
     fig$x$.vizmodules_built <- TRUE
     fig
+}
+
+# Whether a figure has traces not evaluated yet, which its `fig$x$data` lacks.
+.has_unevaluated_traces <- function(fig) {
+    !all(vapply(fig$x$attrs, inherits, logical(1), what = "plotly_eval"))
+}
+
+# Whether building a figure would add anything to its data or layout.
+.has_queued <- function(fig) {
+    length(fig$x$layoutAttrs) > 0 || .has_unevaluated_traces(fig)
 }
 
 
@@ -729,13 +744,28 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
         fig$x$data[[i]]$type <- "scattergl"
         # ggplotly sets it; scattergl has no such attribute and plotly warns.
         fig$x$data[[i]]$hoveron <- NULL
-        # A WebGL layer whose hover text is a single string (a background or
-        # "others" layer) has nothing to show and breaks hovering on the rest.
-        if (length(fig$x$data[[i]]$text) == 1) {
+        if (.shares_hover_text(fig$x$data[[i]])) {
             fig$x$data[[i]]$hoverinfo <- "skip"
         }
     }
     fig
+}
+
+
+#' Do all of a trace's points share one hover string?
+#'
+#' A WebGL layer of many points whose hover text is a single string (a background
+#' or "others" layer) has nothing to show and breaks hovering on the rest, so its
+#' hover is skipped. A trace of one point has one string of its own.
+#'
+#' @param trace A plotly trace.
+#' @return A logical scalar.
+#'
+#' @author Jared Andrews
+#' @keywords internal
+#' @rdname INTERNAL_shares_hover_text
+.shares_hover_text <- function(trace) {
+    length(trace$text) == 1 && length(trace$x %||% trace$y) > 1
 }
 
 
@@ -1290,8 +1320,11 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
     sent <- store$sent
     id <- getCurrentOutputInfo(session)$name
     rest <- fig
-    # The room the titles need only feeds the layout's margins.
-    rest$x[c("layout", "layoutAttrs", "visdat", "cur_data", "attrs", ".vizmodules_room")] <- NULL
+    # The room the titles need only feeds the layout's margins, and the annotations'
+    # keys only the server's record of their edits.
+    rest$x[c(
+        "layout", "layoutAttrs", "visdat", "cur_data", "attrs", ".vizmodules_room", ".vizmodules_annotation_keys"
+    )] <- NULL
     rest$preRenderHook <- NULL
     layout <- fig$x$layout
     # A figure with no uirevision of its own (one not drawn through
@@ -1719,7 +1752,7 @@ reset_axis_title_text <- function(store, keys = c("axis:x", "axis:y")) {
 #' This function creates an empty ggplot2 or plotly plot and places a user-provided text
 #' string in the middle of the plot.
 #'
-#' @param text Character scalar to show in plot area.
+#' @param text Character scalar to show in plot area. `NULL` (the default) leaves it blank.
 #' @param plotly Boolean indicating whether to return a plotly object.
 #' @return Either a ggplot object or a plotly object if `plotly = TRUE`.
 #'
@@ -1734,6 +1767,7 @@ reset_axis_title_text <- function(store, keys = c("axis:x", "axis:y")) {
 #' library(VizModules)
 #' empty_plot("No data to display")
 empty_plot <- function(text = NULL, plotly = FALSE) {
+    text <- text %||% ""
     if (length(text) > 1) {
         text <- paste(text, collapse = "\n")
     }

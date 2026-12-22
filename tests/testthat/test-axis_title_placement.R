@@ -278,3 +278,46 @@ test_that("missing values do not make a numeric axis categorical (#395)", {
         expect_equal(labels(d), complete)
     }
 })
+
+test_that("the row strips of a facet grid take the facet title font, and room on the right (#398)", {
+    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        ggplot2::facet_grid(am ~ cyl)
+    out <- .styled(p, facet.title.font.size = 30, facet.title.font.color = "#FF0000", facet.by = c("am", "cyl"))
+    strips <- Filter(function(a) a$text %in% c("0", "1", "4", "6", "8"), out$x$layout$annotations)
+    expect_length(strips, 5)
+    expect_true(all(vapply(strips, function(a) a$font$size == 30 && a$font$color == "#FF0000", NA)))
+    expect_gt(out$x$.vizmodules_room$r, 30)
+})
+
+test_that("string titles of a native figure survive the styling (#394)", {
+    native <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")
+    axis_titles <- function(out) {
+        anns <- Filter(function(a) identical(a$annotationType, "axis"), out$x$layout$annotations)
+        vapply(anns, function(a) a$text, "")
+    }
+    # Default axis titles, then ones queued with layout(), then ones already built.
+    expect_setequal(axis_titles(.styled(native)), c("wt", "mpg"))
+    titled <- plotly::layout(native, title = "Main", xaxis = list(title = "Weight"), yaxis = list(title = "MPG"))
+    for (fig in list(titled, plotly::plotly_build(titled))) {
+        out <- plotly::plotly_build(.styled(fig, title.font.size = 31))
+        expect_identical(out$x$layout$title$text, "Main")
+        expect_equal(out$x$layout$title$font$size, 31)
+        expect_setequal(axis_titles(out), c("Weight", "MPG"))
+    }
+
+    # The axis styling step keeps them on its own too.
+    alone <- apply_subplot_axis_styling(titled, list(title = list(font = list(size = 9))), list())
+    expect_identical(plotly::plotly_build(alone)$x$layout$xaxis$title$text, "Weight")
+})
+
+test_that("a facet grid's blank axis titles take no margin room when styled (#394)", {
+    p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        ggplot2::facet_wrap(~cyl)
+    layout <- plotly::plotly_build(.styled(p, facet.by = "cyl"))$x$layout
+    # plotly reserves room for a title whose text is "", but not for one without text.
+    for (axis in grep("^[xy]axis", names(layout), value = TRUE)) {
+        expect_null(layout[[axis]]$title$text, info = axis)
+    }
+})

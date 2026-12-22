@@ -55,6 +55,11 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A reactive `palette.colours` default that changes to R color names draws those colors, where every group used to turn black (#413).
 * `*App(defaults = )` replaces a list-valued default of the example (annotation rows, model rows) with yours, where it used to keep the example's other rows (#420).
 * The first `*App()` of a session opens a few seconds faster, as it no longer loads ComplexHeatmap and its dependencies to open another module (#419).
+* **Scientific Notation Ticks** and **X Axis Padding** treat groups named 1 to n (cluster IDs, for example) as categories, so their labels are left alone and the outer boxes and bars are no longer cut off. `apply_tick_notation()` and `apply_axis_padding()` now go by the type of the plotted variable (#396).
+* An annotation, such as a facet title, dragged or edited again after its text was edited keeps that change when the plot is redrawn (#399).
+* A group with a single observation keeps its hover text once the points switch to WebGL (#397).
+* Diagonal reference lines work with a categorical X (`linePlot`), where they were an error, and span the whole of a plotly log axis or an unbuilt figure. In `add_ablines()`, slopes and intercepts are in data units, so a line on a log axis is drawn as a curve (#388).
+* The **Facet Title** font inputs style the row strips of a plot split by two variables as well as the column strips, and the right margin makes room for them (#398).
 
 ### Module gallery and Figure Builder
 
@@ -119,6 +124,14 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * An ungrouped plot opens in the color its Fill color input shows, rather than changing to it when that input's tab is first opened (#442).
 
+### `DotPlot` and `scatterPlot`
+
+* The size legend shows a single entry when the size column holds one value, and never repeats a label (#391).
+
+### `DotPlot`, `linePlot`, and `scatterPlot`
+
+* The modules draw when a wrapper leaves out the Fill Cutoff, Group By, Order By, or Legend Breaks input, where they gave an error (#405).
+
 ### `dumbbellPlot`
 
 * An X adjustment leaves the legend entries and a named palette's colors alone, and is named in the X axis title. Coloring by Y no longer reorders the Y axis (#430).
@@ -181,6 +194,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A numeric Color By made categorical with the `as.factor` adjustment function is drawn, with a color, legend entry, and fit line for each group, rather than giving an error (#451).
 * Plot Order "increasing" and "decreasing" no longer give an error without a Color By, and "randomize" keeps the same order between redraws (#452).
 
+### `scatterPlot` and `yPlot`
+
+* **Highlight Points** and point labels read the right hover field when the **Annotate By** name is part of another field's name or value, and keep values containing `": "` whole (#389).
+
 ### `SplitBarPlot`
 
 * Alpha By works with any Fill By and Facet By, where most combinations failed with an error (#439).
@@ -203,6 +220,12 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `createModuleApp()` also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server function that takes them through `...` (#412).
 * A `multiDynamicInput()` row that leaves out a field with no default shows it blank, where a text field used to read "[object Object]" (#415).
 * `setup_axis_range()` no longer returns to a control's previous limits when the headroom changes before the browser has reported the new ones (#461).
+* `apply_uniform_styling()`, `apply_title_layout()`, and `apply_subplot_axis_styling()` keep the main and axis titles of a native `plotly::plot_ly()` figure, which they dropped when the titles were plain strings (#394).
+* `apply_axis_padding()` fits bars and areas that plotly stacks itself to the height of the stacks rather than cutting them off (#402).
+* `apply_facet_subplot_spacing()` keeps the height of ggplotly's strip backgrounds and moves them with their panels (#400).
+* `apply_highlight_styling()` keeps the other points visible on a trace with no marker size (#390).
+* `create_axis_styles()`, `create_ggplot_axis_style()`, and `resolve_facet_sharing()` accept missing (`NULL`) inputs, `adjustment_fn()` accepts a function, `empty_plot()` can be drawn without text, and `organize_inputs()` accepts an empty tag list (#401, #404, #405, #406).
+* `add_reference_lines()` keeps shapes queued with `plotly::layout()` on a figure that is not built yet, instead of losing its own lines to them (#388).
 
 ## Documentation
 

@@ -30,6 +30,11 @@ axis as it stands, so a property written to the figure's layout after this
 call (such as a range raised by \code{\link[=apply_stat_annotations]{apply_stat_annotations()}}) is not reverted
 at build time.
 
+When the styling holds a title font, axis titles given as plain strings become
+\code{list(text = )}, so the merge adds the font to them instead of replacing them.
+plotly names an axis after its variable only when it builds the figure, so
+build a figure relying on that before styling it.
+
 Axes recorded as belonging to overlay panels drawn beside the plot, such as
 the marginal distributions \code{\link[=add_marginal_plots]{add_marginal_plots()}} adds, are left alone.
 }

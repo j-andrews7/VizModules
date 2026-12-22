@@ -271,7 +271,7 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
 
             group.by <- NULL
             show_legend <- FALSE
-            if (isolate_fn(input$group.by) != "" && length(x_input) == 1 && length(y_input) == 1) {
+            if (nz_value(isolate_fn(input$group.by)) && length(x_input) == 1 && length(y_input) == 1) {
                 group.by <- isolate_fn(input$group.by)
                 show_legend <- TRUE
             } else if (length(x_input) > 1 || length(y_input) > 1) {
@@ -287,7 +287,7 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
 
             # Order by selected axis
             order_by <- x_input
-            if (isolate_fn(input$order.by)) {
+            if (isTRUE(isolate_fn(input$order.by))) {
                 order_by <- y_input
             }
 

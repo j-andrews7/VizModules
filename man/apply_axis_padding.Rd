@@ -24,9 +24,9 @@ Sets each x and y axis range to the extent of the data drawn on it, widened
 at each end by a fraction of that extent: \code{0} makes the data fill the plot
 area, \code{0.05} matches ggplot2's default expansion. The extent is read from the
 figure's traces as drawn: points and lines, bars from their base, error bars,
-and fills down to zero. A categorical axis (as \code{\link[plotly:ggplotly]{plotly::ggplotly()}} draws one)
-spans its categories' bands, each one unit wide, so \code{0} puts the outer bands'
-edges on the plot area's.
+fills down to zero, and the totals of bars and areas plotly stacks. A
+categorical axis (as \code{\link[plotly:ggplotly]{plotly::ggplotly()}} draws one) spans its categories'
+bands, each one unit wide, so \code{0} puts the outer bands' edges on the plot area's.
 }
 \details{
 Axes that share a scale (matched axes, or the identical ranges of a faceted

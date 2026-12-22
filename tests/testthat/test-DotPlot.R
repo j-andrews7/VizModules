@@ -70,3 +70,8 @@ test_that("the colorbar hangs from the top of the plot, and the size legend sits
     # The right margin is widened to hold it.
     expect_gt(fig$x$.vizmodules_room$r, 30)
 })
+
+test_that("the module draws without the Fill Cutoff input (#405)", {
+    inputs <- .dot_inputs()
+    expect_s3_class(.dot_figure(example_markers, inputs[setdiff(names(inputs), "fill.cutoff")]), "plotly")
+})

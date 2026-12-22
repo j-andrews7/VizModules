@@ -148,3 +148,34 @@ test_that("apply_uniform_styling applies the padding and notation inputs", {
     expect_false(isTRUE(all.equal(kept$x$layout$yaxis$range, c(0, 3e5))))
     expect_equal(kept$x$layout$xaxis$range, c(0.5, 2.5))
 })
+
+test_that("categories named for their own positions are still categories (#396)", {
+    df <- data.frame(cluster = factor(rep(1:4, each = 5)), v = rep(c(1.5, 2, 3, 4, 4.5), 4))
+    base <- ggplot2::ggplot(df, ggplot2::aes(cluster, v)) + ggplot2::geom_boxplot()
+    # The categorical axis, and the numeric one whose labels are the same numbers.
+    check <- function(p, categorical, numeric) {
+        fig <- plotly::ggplotly(p)
+        sci <- apply_tick_notation(fig, TRUE)$x$layout
+        expect_identical(sci[[categorical]]$ticktext, as.character(1:4))
+        expect_match(sci[[numeric]]$ticktext, "<sup>", fixed = TRUE)
+        padded <- apply_axis_padding(fig, x = 0, y = 0)$x$layout
+        expect_equal(padded[[categorical]]$range, c(0.5, 4.5))
+        expect_equal(padded[[numeric]]$range, c(1.5, 4.5))
+    }
+    check(base, "xaxis", "yaxis")
+    check(base + ggplot2::coord_flip(), "yaxis", "xaxis")
+    check(ggplot2::ggplot(df, ggplot2::aes(v, cluster)) + ggplot2::geom_boxplot(), "yaxis", "xaxis")
+})
+
+test_that("apply_axis_padding spans the totals plotly stacks (#402)", {
+    df <- data.frame(x = rep(c("a", "b"), 2), y = c(3, -4, 5, 6), g = rep(c("g1", "g2"), each = 2))
+    range_of <- function(fig) apply_axis_padding(fig, y = 0)$x$layout$yaxis$range
+    bars <- plotly::plot_ly(df, x = ~x, y = ~y, color = ~g, colors = c("red", "blue"), type = "bar")
+    expect_equal(range_of(plotly::layout(bars, barmode = "group")), c(-4, 6))
+    expect_equal(range_of(plotly::layout(bars, barmode = "stack")), c(-4, 8))
+    expect_equal(range_of(plotly::layout(bars, barmode = "relative")), c(-4, 8))
+
+    area <- plotly::plot_ly(x = 1:2, y = c(3, 4), type = "scatter", mode = "lines", stackgroup = "one") |>
+        plotly::add_trace(y = c(5, 6))
+    expect_equal(range_of(area), c(0, 10))
+})

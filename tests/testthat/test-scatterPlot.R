@@ -703,3 +703,12 @@ test_that("a point selection is dropped when the traces or rows it indexes chang
         }))
     }
 })
+
+test_that("the scatterPlot module draws without the Legend Breaks input (#405)", {
+    inputs <- .scatter_inputs(x.by = "units", y.by = "revenue")
+    inputs$legend.color.breaks <- NULL
+    shiny::testServer(dittoViz_scatterPlotServer, args = list(data = shiny::reactive(example_sales)), {
+        do.call(session$setInputs, inputs)
+        expect_s3_class(suppressWarnings(generate_scatterPlot()), "plotly")
+    })
+})

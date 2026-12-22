@@ -19,6 +19,11 @@
 #' call (such as a range raised by [apply_stat_annotations()]) is not reverted
 #' at build time.
 #'
+#' When the styling holds a title font, axis titles given as plain strings become
+#' `list(text = )`, so the merge adds the font to them instead of replacing them.
+#' plotly names an axis after its variable only when it builds the figure, so
+#' build a figure relying on that before styling it.
+#'
 #' Axes recorded as belonging to overlay panels drawn beside the plot, such as
 #' the marginal distributions [add_marginal_plots()] adds, are left alone.
 #'
@@ -35,6 +40,9 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
     # Extract the layout to determine how many subplots exist
     if (is.null(fig) || is.null(fig$x) || is.null(fig$x$layout)) {
         return(fig)
+    }
+    if (is.list(xaxis_style$title) || is.list(yaxis_style$title)) {
+        fig <- .titles_as_lists(fig)
     }
 
     layout_names <- names(fig$x$layout)
@@ -101,6 +109,42 @@ apply_subplot_axis_styling <- function(fig, xaxis_style, yaxis_style) {
 
     fig
 }
+
+#' Rewrite a figure's plain string titles as title lists
+#'
+#' plotly merges queued [plotly::layout()] updates with `modifyList()`, under
+#' which a title font (`title = list(font = )`) replaces a title held as a string
+#' outright. Held as `list(text = )`, the title keeps its text. This rewrites the
+#' main and axis titles, both those in the layout and those still queued. Blank
+#' titles are left for the font to replace: plotly keeps margin room for a title
+#' whose text is `""`, and none for one without text.
+#'
+#' @param fig A plotly figure.
+#' @return The figure.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_titles_as_lists
+#' @keywords internal
+.titles_as_lists <- function(fig) {
+    is_text <- function(title) is.character(title) && any(nzchar(title))
+    convert <- function(layout) {
+        if (is_text(layout$title)) {
+            layout$title <- list(text = layout$title)
+        }
+        for (a in grep("^[xy]axis[0-9]*$", names(layout), value = TRUE)) {
+            if (is.list(layout[[a]]) && is_text(layout[[a]]$title)) {
+                layout[[a]]$title <- list(text = layout[[a]]$title)
+            }
+        }
+        layout
+    }
+    fig$x$layout <- convert(fig$x$layout)
+    if (length(fig$x$layoutAttrs)) {
+        fig$x$layoutAttrs <- lapply(fig$x$layoutAttrs, convert)
+    }
+    fig
+}
+
 
 #' Convert native cartesian axis titles to draggable annotations
 #'
@@ -480,7 +524,8 @@ axis_titles_as_annotations <- function(fig) {
 #' tick labels there (see `.tick_label_extent()`). They are centred on the panels,
 #' leaving out overlay panels (see [mark_overlay_axes()]). A main title anchored
 #' to the top of the plot area (`yref = "paper"`, `yanchor = "bottom"`) is raised
-#' above the top row's facet strip titles. Placing a figure twice gives the same
+#' above the top row's facet strip titles. The titles of a facet grid's row strips
+#' stay where they are, and the room they need on the right is recorded. Placing a figure twice gives the same
 #' result as placing it once.
 #'
 #' The room each side of the figure needs to show these (`l`, `b`, `t`, in
@@ -606,6 +651,14 @@ axis_titles_as_annotations <- function(fig) {
         room$t <- strip_height + 4
     }
 
+    # Row strip titles run down the right of the plot, one line of text deep.
+    row_strips <- Filter(.is_row_strip, anns)
+    if (length(row_strips)) {
+        fig <- .add_room(fig, r = 4 + max(vapply(row_strips, function(a) {
+            .text_height_px(a$text, a$font$size)
+        }, numeric(1))))
+    }
+
     # These sides are this function's to set, so a second placement replaces them;
     # the room other elements recorded (a size legend's, on the right) is kept.
     kept <- fig$x$.vizmodules_room %||% list()
@@ -717,7 +770,9 @@ adjusted_axis_label <- function(base, adjustment = NULL, adj.fxn = NULL) {
 #'   suitable for use as an axis specification in Plotly layouts. The
 #'   tick angle and gridline visibility are chosen based on the value
 #'   of `axis_side`. If gridline inputs are not present in the
-#'   input object, defaults to showing gridlines.
+#'   input object, defaults to showing gridlines. Any other input that is
+#'   missing is `NULL` in the list, which [apply_subplot_axis_styling()] takes
+#'   as "leave this as it is".
 #'
 #' @author Jacob Martin
 #' @export
@@ -737,17 +792,16 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
     axis_side <- match.arg(axis_side)
 
     # Determine gridline visibility based on axis side
-    # Use defaults if inputs are not present (for backwards compatibility)
-    show_grid <- ifelse(axis_side == "x",
-        isolate_fn(input$show.grid.x),
-        isolate_fn(input$show.grid.y)
-    )
     # Each axis has its own tick label size and color; a caller passing the
     # shared keys styles both axes alike.
     if (axis_side == "x") {
+        show_grid <- isolate_fn(input$show.grid.x)
+        tick_angle <- isolate_fn(input$axis.tickangle.x)
         tick_size <- isolate_fn(input$axis.tickfont.size.x)
         tick_color <- isolate_fn(input$axis.tickfont.color.x)
     } else {
+        show_grid <- isolate_fn(input$show.grid.y)
+        tick_angle <- isolate_fn(input$axis.tickangle.y)
         tick_size <- isolate_fn(input$axis.tickfont.size.y)
         tick_color <- isolate_fn(input$axis.tickfont.color.y)
     }
@@ -764,15 +818,13 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
             color  = tick_color %||% isolate_fn(input$axis.tickfont.color),
             family = isolate_fn(input$axis.tickfont.family)
         ),
-        tickangle = ifelse(axis_side == "x",
-            isolate_fn(input$axis.tickangle.x),
-            isolate_fn(input$axis.tickangle.y)
-        ),
+        tickangle = tick_angle,
         ticks = isolate_fn(input$axis.ticks),
         tickcolor = isolate_fn(input$axis.tickcolor),
         ticklen = isolate_fn(input$axis.ticklen),
         tickwidth = isolate_fn(input$axis.tickwidth),
-        showgrid = show_grid,
+        # Shown unless switched off, for a module without the gridline inputs.
+        showgrid = show_grid %||% TRUE,
         gridcolor = isolate_fn(input$grid.color)
     )
     if (!ggplot.axis.styling) {
@@ -798,6 +850,8 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
 #' - If only axis.showline is TRUE: Axis lines on x and y axes only
 #' - Otherwise: No borders
 #'
+#' An input that is missing counts as `FALSE`.
+#'
 #' @param input Shiny input object containing axis styling parameters.
 #' @param isolate_fn Function to use for isolating reactive values (default: isolate).
 #'
@@ -814,7 +868,9 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
 #' )
 #' create_ggplot_axis_style(input, isolate_fn = identity)
 create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
-    if (isolate_fn(input$axis.showline) && isolate_fn(input$axis.mirror)) {
+    show_line <- isTRUE(isolate_fn(input$axis.showline))
+    mirror <- isTRUE(isolate_fn(input$axis.mirror))
+    if (show_line && mirror) {
         # Return full axis border when both show line and mirror are on
         theme_args <- list(
             panel.border = ggplot2::element_rect(
@@ -825,7 +881,7 @@ create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
             axis.line = element_blank(),
             axis.ticks = element_blank()
         )
-    } else if (isolate_fn(input$axis.showline) && !isolate_fn(input$axis.mirror)) {
+    } else if (show_line) {
         # Set it so the axis line is only shown on x and y axis
         theme_args <- list(
             axis.line = ggplot2::element_line(
@@ -851,7 +907,8 @@ create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
 #' When ggplotly converts a faceted ggplot, shared axis titles become
 #' annotations rather than axis title properties. This function finds
 #' those shared title annotations and applies the user's axis title
-#' font settings to them.
+#' font settings to them, and the facet title font settings to the facet
+#' strip titles (both the column strips and the row strips of a grid).
 #'
 #' @param fig A plotly figure object.
 #' @param input Shiny input object containing axis title font fields.
@@ -913,12 +970,20 @@ apply_axis_title_to_annotations <- function(fig, input, isolate_fn = isolate) {
         # identical(): an annotation without an xanchor is not a facet title,
         # and `NULL == "center"` would make this condition an error.
         is_facet_title <- is.null(ann$annotationType) && identical(ann$xanchor, "center")
-        if (is_facet_title){
+        if (is_facet_title || .is_row_strip(ann)) {
             fig$x$layout$annotations[[i]]$font <- facet_font
         }
     }
 
     fig
+}
+
+
+# Whether an annotation is the title of a facet grid's row strip, which ggplotly
+# draws turned on its side just right of the plot area.
+.is_row_strip <- function(ann) {
+    is.null(ann$annotationType) && identical(ann$xref, "paper") && identical(ann$yref, "paper") &&
+        identical(ann$xanchor, "left") && isTRUE(ann$textangle == 90)
 }
 
 
@@ -965,7 +1030,9 @@ apply_title_layout <- function(plot, input, isolate_fn, title_y = NULL, title_x 
     } else {
         list(y = title_y, yanchor = "top")
     })
-    ggplotly(plot) |> layout(title = title)
+    ggplotly(plot) |>
+        .titles_as_lists() |>
+        layout(title = title)
 }
 
 
@@ -1074,7 +1141,7 @@ apply_tick_notation <- function(fig, scientific = FALSE) {
     for (name in .styled_axis_names(fig)) {
         ax <- fig$x$layout[[name]]
         if (length(ax$ticktext)) {
-            nums <- .numeric_tick_labels(ax$ticktext, ax$tickvals)
+            nums <- .numeric_tick_labels(fig, name)
             if (is.null(nums)) {
                 next
             }
@@ -1098,9 +1165,9 @@ apply_tick_notation <- function(fig, scientific = FALSE) {
 #' at each end by a fraction of that extent: `0` makes the data fill the plot
 #' area, `0.05` matches ggplot2's default expansion. The extent is read from the
 #' figure's traces as drawn: points and lines, bars from their base, error bars,
-#' and fills down to zero. A categorical axis (as [plotly::ggplotly()] draws one)
-#' spans its categories' bands, each one unit wide, so `0` puts the outer bands'
-#' edges on the plot area's.
+#' fills down to zero, and the totals of bars and areas plotly stacks. A
+#' categorical axis (as [plotly::ggplotly()] draws one) spans its categories'
+#' bands, each one unit wide, so `0` puts the outer bands' edges on the plot area's.
 #'
 #' Axes that share a scale (matched axes, or the identical ranges of a faceted
 #' plot's fixed scales) get the same range, so they still line up. Reversed axes
@@ -1215,16 +1282,48 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
 
 # Tick labels as numbers, when every label is one and they label the tick positions
 # themselves (or 10, 2, or e raised to them, on a log scale); NULL otherwise, as for
-# a categorical axis whose categories merely look like numbers.
-.numeric_tick_labels <- function(ticktext, tickvals) {
-    txt <- gsub("\u2212", "-", trimws(as.character(unlist(ticktext))), fixed = TRUE)
+# a categorical axis whose categories merely look like numbers, including those
+# named for their own positions (clusters 1, 2, 3, ...).
+.numeric_tick_labels <- function(fig, name) {
+    ax <- fig$x$layout[[name]]
+    txt <- gsub("\u2212", "-", trimws(as.character(unlist(ax$ticktext))), fixed = TRUE)
     nums <- suppressWarnings(as.numeric(txt))
-    vals <- suppressWarnings(as.numeric(unlist(tickvals)))
+    vals <- suppressWarnings(as.numeric(unlist(ax$tickvals)))
     if (!length(nums) || anyNA(nums) || length(vals) != length(nums) || anyNA(vals)) {
         return(NULL)
     }
     same <- function(a) isTRUE(all.equal(nums, a, tolerance = 1e-6, check.attributes = FALSE))
-    if (same(vals) || same(10^vals) || same(2^vals) || same(exp(vals))) nums else NULL
+    numeric <- same(vals) || same(10^vals) || same(2^vals) || same(exp(vals))
+    if (numeric && !substr(name, 1, 1) %in% .ggplot_discrete_axis(fig)) nums
+}
+
+
+# The axes ("x" or "y") a ggplotly figure drew a categorical variable on.
+# ggplotly draws a discrete scale as a linear axis and does not say so in the
+# layout, but keeps each layer's mapping (`attrs`) and data (`visdat`), which show
+# whether the variable on x or y was numeric. coord_flip() swaps the axes without
+# swapping the mapping; horizontal bars or boxes of a variable mapped to x show it.
+.ggplot_discrete_axis <- function(fig) {
+    discrete <- function(letter) {
+        for (id in names(fig$x$attrs)) {
+            mapped <- fig$x$attrs[[id]][[letter]]
+            layer <- fig$x$visdat[[id]]
+            if (!inherits(mapped, "formula") || !is.function(layer)) {
+                next
+            }
+            # A computed mapping (after_stat()) cannot be evaluated, and is numeric.
+            value <- tryCatch(rlang::eval_tidy(rlang::f_rhs(mapped), layer()), error = function(e) NULL)
+            if (is.factor(value) || is.character(value) || is.logical(value)) {
+                return(TRUE)
+            }
+        }
+        FALSE
+    }
+    on <- c("x", "y")[c(discrete("x"), discrete("y"))]
+    flipped <- identical(on, "x") && any(vapply(fig$x$data, function(tr) {
+        isTRUE(tr$type %in% c("bar", "box")) && identical(tr$orientation, "h")
+    }, logical(1)))
+    if (flipped) "y" else on
 }
 
 
@@ -1256,10 +1355,11 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
 
 # Whether an axis is categorical as ggplotly draws one: labels that are not the
 # numbers at their positions, at consecutive whole-number positions.
-.is_band_axis <- function(ax) {
+.is_band_axis <- function(fig, name) {
+    ax <- fig$x$layout[[name]]
     vals <- suppressWarnings(as.numeric(unlist(ax$tickvals)))
     length(ax$ticktext) > 0 && length(vals) > 0 && !anyNA(vals) &&
-        is.null(.numeric_tick_labels(ax$ticktext, ax$tickvals)) &&
+        is.null(.numeric_tick_labels(fig, name)) &&
         all(vals == round(vals)) && (length(vals) == 1 || all(diff(sort(vals)) == 1))
 }
 
@@ -1282,7 +1382,7 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
             bad <- c(bad, a)
         } else if (identical(ax$type, "category")) {
             categories[[a]] <- .axis_categories(fig, a)
-        } else if (.is_band_axis(ax)) {
+        } else if (.is_band_axis(fig, a)) {
             ext[[a]] <- range(as.numeric(unlist(ax$tickvals))) + c(-0.5, 0.5)
             done <- c(done, a)
         }
@@ -1324,6 +1424,18 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
         c(centre + plus, centre - minus)
     }
 
+    # Bars and areas plotly stacks itself, by the stack they belong to. Bars given
+    # their own base (as ggplotly's are) are drawn from it, not stacked.
+    stacks <- list()
+    stack_onto <- function(key, axis, pos, val, by_sign = FALSE) {
+        old <- stacks[[key]]
+        stacks[[key]] <<- list(
+            axis = axis, by_sign = by_sign,
+            pos = c(old$pos, as.character(pos)), val = c(old$val, val)
+        )
+    }
+    stacked_bars <- isTRUE(layout$barmode %in% c("stack", "relative"))
+
     for (tr in fig$x$data) {
         if (isFALSE(tr$visible)) {
             next
@@ -1344,9 +1456,28 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
                 pos <- match(as.character(pos), categories[[pos_axis]]) - 1
             }
             add(pos_axis, if (is.numeric(pos)) c(pos - width / 2, pos + width / 2) else pos)
-            if (length(val)) {
+            if (stacked_bars && is.null(tr$base) && length(pos) == length(val)) {
+                if (nz_value(layout$barnorm)) {
+                    bad <- c(bad, val_axis)
+                }
+                stack_onto(paste("bar", xa, ya, tr$offsetgroup), val_axis, pos, val,
+                    by_sign = identical(layout$barmode, "relative")
+                )
+            } else if (length(val)) {
                 add(val_axis, c(base, base + val))
             }
+        } else if (identical(type, "scatter") && nz_value(tr$stackgroup)) {
+            horizontal <- identical(tr$orientation, "h")
+            val_axis <- if (horizontal) xa else ya
+            pos <- unlist(if (horizontal) tr$y else tr$x, use.names = FALSE)
+            add(if (horizontal) ya else xa, pos)
+            if (nz_value(tr$groupnorm)) {
+                bad <- c(bad, val_axis)
+            }
+            stack_onto(
+                paste("area", xa, ya, tr$stackgroup), val_axis, pos,
+                suppressWarnings(as.numeric(unlist(if (horizontal) tr$x else tr$y)))
+            )
         } else if (type %in% c("scatter", "scattergl", "box", "violin")) {
             add(xa, tr$x)
             add(ya, tr$y)
@@ -1359,6 +1490,12 @@ apply_axis_padding <- function(fig, x = NULL, y = NULL, swap = FALSE) {
             # is not in the trace, so their axes are left alone.
             bad <- c(bad, setdiff(c(xa, ya), done))
         }
+    }
+    for (s in stacks) {
+        s$val[!is.finite(s$val)] <- 0
+        # "relative" bars stack upwards and downwards apart; anything else is one pile.
+        pile <- if (s$by_sign) paste(s$pos, s$val < 0) else s$pos
+        add(s$axis, c(0, unlist(lapply(split(s$val, pile), cumsum))))
     }
     ext[setdiff(names(ext), bad)]
 }
