@@ -251,7 +251,7 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
             isolate_fn <- setup_auto_update_logic(input, params)
 
             d <- data_reactive()
-            .require_rows(d)
+            validate(need(nrow(d) > 0, "There are no rows to plot."))
 
             x_input <- isolate_fn(input$x.value)
             y_input <- isolate_fn(input$y.value)

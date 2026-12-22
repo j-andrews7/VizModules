@@ -25,7 +25,8 @@
 .setup_point_selection <- function(input, source, drawn, data, layout) {
     selected.data <- reactiveVal()
 
-    observeEvent(.drawn_event_data("plotly_selected", source, drawn), {
+    # plotly warns about an event read before the figure registering it is drawn.
+    observeEvent(if (drawn()) event_data("plotly_selected", source = source), {
         selected.full <- rbind(selected.data(), event_data("plotly_selected", source = source))
         keep <- selected.full[!duplicated(selected.full), ]
         selected.data(if (nrow(keep) == 0) NULL else keep)

@@ -186,12 +186,13 @@ radarPlot <- function(df, theta, r,
             fallback_palette[1]
         }
 
+        # as.name(), as a column name such as `Cell Type` would not parse in a formula.
         fig <- fig |>
             add_trace(
                 type = "scatterpolar",
                 data = closed_polygon(df),
-                r = .column_formula(r),
-                theta = .column_formula(theta),
+                r = rlang::new_formula(NULL, as.name(r)),
+                theta = rlang::new_formula(NULL, as.name(theta)),
                 mode = "lines+markers",
                 fill = fill,
                 fillcolor = colour_value,
@@ -239,10 +240,10 @@ radarPlot <- function(df, theta, r,
                 add_trace(
                     type = "scatterpolar",
                     data = closed_polygon(group_data),
-                    r = .column_formula(r),
-                    theta = .column_formula(theta),
+                    r = rlang::new_formula(NULL, as.name(r)),
+                    theta = rlang::new_formula(NULL, as.name(theta)),
                     name = as.character(group_val),
-                    legendgroup = .column_formula(group),
+                    legendgroup = rlang::new_formula(NULL, as.name(group)),
                     mode = "lines+markers",
                     fill = fill,
                     fillcolor = colour_vector[i],

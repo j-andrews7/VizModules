@@ -198,7 +198,7 @@ linePlot <- function(data, x, y, palette.selection,
     }
 
     if (nrow(data) == 0) {
-        return(empty_plot(.no_rows_message, plotly = TRUE))
+        return(empty_plot("There are no rows to plot.", plotly = TRUE))
     }
 
     axis_title_font <- list(size = axis.title.font.size, color = axis.title.font.color, family = axis.title.font.family)
@@ -250,13 +250,13 @@ linePlot <- function(data, x, y, palette.selection,
     x_names <- x
     y_names <- y
 
-    if (.has_adjustment(x.adjustment)) {
+    if (is.function(x.adjustment) || nz_value(x.adjustment)) {
         data <- adjust_column_values(df = data, x.col = x, x.adj.fun = x.adjustment)
         x <- adjusted_cols(x)
     }
 
     # The bounds are on y's scale, so they take y's adjustment too.
-    if (.has_adjustment(y.adjustment)) {
+    if (is.function(y.adjustment) || nz_value(y.adjustment)) {
         data <- adjust_column_values(df = data, y.col = c(y, bound_cols), y.adj.fun = y.adjustment)
         y <- adjusted_cols(y)
         if (!is.null(bound_cols)) {
@@ -264,7 +264,7 @@ linePlot <- function(data, x, y, palette.selection,
         }
     }
 
-    if (.has_adjustment(color.adjustment) && nz_value(colour.group.by)) {
+    if ((is.function(color.adjustment) || nz_value(color.adjustment)) && nz_value(colour.group.by)) {
         data <- adjust_column_values(df = data, color.col = colour.group.by, color.adj.fun = color.adjustment)
         adj_name <- paste(colour.group.by, "adj", sep = ".")
 
@@ -399,7 +399,8 @@ linePlot <- function(data, x, y, palette.selection,
     }
 
     if (nz_value(colour.group.by)) {
-        color <- .column_formula(colour.group.by)
+        # as.name(), as a column name such as `Cell Type` would not parse in a formula.
+        color <- rlang::new_formula(NULL, as.name(colour.group.by))
         palette.selection <- .level_palette(plot_data[[colour.group.by]], palette.selection)
     } else {
         color <- NULL
@@ -428,8 +429,8 @@ linePlot <- function(data, x, y, palette.selection,
 
         line_params <- list(
             data = panel_data,
-            x = .column_formula(x),
-            y = .column_formula(y),
+            x = rlang::new_formula(NULL, as.name(x)),
+            y = rlang::new_formula(NULL, as.name(y)),
             type = "scatter",
             mode = plot.mode,
             color = color,
@@ -691,8 +692,8 @@ linePlot <- function(data, x, y, palette.selection,
     params <- list(
         fig,
         data = dplyr::group_by(ribbon, dplyr::across(dplyr::all_of(".ribbon_part"))),
-        x = .column_formula(x),
-        y = .column_formula(y),
+        x = rlang::new_formula(NULL, as.name(x)),
+        y = rlang::new_formula(NULL, as.name(y)),
         type = "scatter",
         mode = "lines",
         fill = "toself",

@@ -131,11 +131,12 @@ piePlot <- function(df, labels, values,
 
     hole <- min(max(hole, 0), 0.99)
 
+    # as.name(), as a column name such as `Cell Type` would not parse in a formula.
     fig <- plot_ly(
         data = df,
         type = "pie",
-        labels = .column_formula(labels),
-        values = .column_formula(values),
+        labels = rlang::new_formula(NULL, as.name(labels)),
+        values = rlang::new_formula(NULL, as.name(values)),
         hole = hole,
         sort = sort,
         direction = direction,

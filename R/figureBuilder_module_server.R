@@ -107,27 +107,6 @@
 }
 
 
-#' Give every column of an uploaded table a usable, distinct name
-#'
-#' A blank header (what `write.csv()` writes over row names) becomes `X` and a
-#' repeated one gets a suffix, as [utils::read.csv()] does by default. Names that
-#' are neither, spaces and all, are kept as they are in the file.
-#'
-#' @param df A data frame.
-#'
-#' @return `df` with its names repaired.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_repair_column_names
-#' @keywords internal
-.repair_column_names <- function(df) {
-    nms <- names(df)
-    nms[is.na(nms) | !nzchar(trimws(nms))] <- "X"
-    names(df) <- make.unique(nms)
-    df
-}
-
-
 #' Server logic for the Figure Builder module
 #'
 #' Powers the multi-panel **Figure Builder** module rendered by
@@ -304,7 +283,9 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
                 return(invisible(NULL))
             }
 
-            df <- .repair_column_names(df)
+            # As read.csv() does: a blank header becomes "X", and a repeated one gets a suffix.
+            names(df)[is.na(names(df)) | !nzchar(trimws(names(df)))] <- "X"
+            names(df) <- make.unique(names(df))
 
             nm <- trimws(input$pb_data_name)
 

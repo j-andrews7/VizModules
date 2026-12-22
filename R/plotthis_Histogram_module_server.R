@@ -99,8 +99,10 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
             groups <- palette_groups()
             if (length(groups) == 0) {
                 # No grouping - show single color picker for fill color
-                return(.single_fill_input(
-                    isolate(input$single.fill.color), defaults, default_palette_values[1], ns
+                return(colourInput(ns("single.fill.color"),
+                    label = "Fill color",
+                    value = isolate(input$single.fill.color) %||%
+                        get_default(defaults, "single.fill.color", default_palette_values[1], is.character)
                 ))
             }
 
@@ -230,9 +232,9 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
                 palcolor_arg <- as.list(palette_values)
             } else {
                 # No grouping - use single fill color
-                palcolor_arg <- list(.single_fill_color(
-                    isolate_fn(input$single.fill.color), defaults, default_palette_values[1]
-                ))
+                # The input is only built when its tab is first opened.
+                palcolor_arg <- list(isolate_fn(input$single.fill.color) %||%
+                    get_default(defaults, "single.fill.color", default_palette_values[1], is.character))
             }
 
             # Facet rows and columns na to null

@@ -89,8 +89,10 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         output$palette.selection <- renderUI({
             groups <- palette_groups()
             if (length(groups) == 0) {
-                return(.single_fill_input(
-                    isolate(input$single.fill.color), defaults, default_palette_values[1], ns
+                return(colourInput(ns("single.fill.color"),
+                    label = "Fill color",
+                    value = isolate(input$single.fill.color) %||%
+                        get_default(defaults, "single.fill.color", default_palette_values[1], is.character)
                 ))
             }
 
@@ -218,9 +220,9 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             if (!is.null(palette_values) && length(palette_values) > 0) {
                 palcolor_arg <- as.list(palette_values)
             } else {
-                palcolor_arg <- list(.single_fill_color(
-                    isolate_fn(input$single.fill.color), defaults, default_palette_values[1]
-                ))
+                # The input is only built when its tab is first opened.
+                palcolor_arg <- list(isolate_fn(input$single.fill.color) %||%
+                    get_default(defaults, "single.fill.color", default_palette_values[1], is.character))
             }
 
             theme_args <- create_ggplot_axis_style(input, isolate_fn = isolate_fn)

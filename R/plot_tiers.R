@@ -279,7 +279,8 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
     data_hash <- reactive(rlang::hash(data()))
 
     reactive({
-        .require_rows(data())
+        # Not every module's data is a data frame, and `nrow()` of anything else is NULL.
+        validate(need(!identical(nrow(data()), 0L), "There are no rows to plot."))
         isolate_fn <- setup_auto_update_logic(input, params, track = track)
         if (isFALSE(getOption("VizModules.cache", TRUE))) {
             return(numbered(build(isolate_fn)))
@@ -316,23 +317,6 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
 }
 
 
-#' Stop a plot with a message when its data has no rows
-#'
-#' Filtering can leave a module with nothing to draw, which most plot functions
-#' meet with an error of their own.
-#'
-#' @param df The module's data.
-#' @return `NULL`, invisibly.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_require_rows
-#' @keywords internal
-.require_rows <- function(df) {
-    validate(need(!is.data.frame(df) || nrow(df) > 0, .no_rows_message))
-    invisible(NULL)
-}
-
-.no_rows_message <- "There are no rows to plot."
 
 
 #' A reactive that only invalidates when its value changes

@@ -1,37 +1,6 @@
 # Shared pieces of the plots built directly with plotly: linePlot(), dumbbellPlot(),
 # piePlot(), and radarPlot().
 
-#' A plotly mapping to one column
-#'
-#' Unlike [stats::reformulate()], this never parses the name, so a column called
-#' `Cell Type` or `% mito` works.
-#'
-#' @param col Name of the column.
-#'
-#' @return A one-sided formula naming it.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_column_formula
-#' @keywords internal
-.column_formula <- function(col) {
-    rlang::new_formula(NULL, as.name(col))
-}
-
-
-#' Whether an adjustment argument asks for a transform
-#'
-#' @param adjustment A function, the name of one, or `NULL`/`""` for none.
-#'
-#' @return `TRUE` or `FALSE`.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_has_adjustment
-#' @keywords internal
-.has_adjustment <- function(adjustment) {
-    is.function(adjustment) || nz_value(adjustment)
-}
-
-
 #' The rows of each facet panel
 #'
 #' Panels follow a factor's level order, and sorted order for any other column, as

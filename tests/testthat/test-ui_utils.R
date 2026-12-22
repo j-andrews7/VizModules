@@ -427,15 +427,18 @@ test_that("every plotly module says when its data has no rows (#433)", {
         shiny::testServer(getExportedValue("VizModules", server),
             args = list(data = shiny::reactive(example_demographics[0, ])), {
             session$setInputs(auto.update = TRUE)
-            expect_error(get(modules[[server]])(), .no_rows_message, class = "validation", info = server)
+            expect_error(get(modules[[server]])(), "There are no rows to plot.", class = "validation", info = server)
         })
     }
 })
 
 test_that("linePlot and dumbbellPlot draw a message for data with no rows (#433)", {
     text <- function(fig) unlist(lapply(plotly::plotly_build(fig)$x$data, `[[`, "text"))
-    expect_equal(text(linePlot(example_sales[0, ], "month", "revenue")), .no_rows_message)
-    expect_equal(text(dumbbellPlot(example_school_earnings[0, ], c("Women", "Men"), "School")), .no_rows_message)
+    expect_equal(text(linePlot(example_sales[0, ], "month", "revenue")), "There are no rows to plot.")
+    expect_equal(
+        text(dumbbellPlot(example_school_earnings[0, ], c("Women", "Men"), "School")),
+        "There are no rows to plot."
+    )
 })
 
 test_that("organize_inputs lays out an empty list as an empty grid (#406)", {

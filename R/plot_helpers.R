@@ -744,28 +744,13 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
         fig$x$data[[i]]$type <- "scattergl"
         # ggplotly sets it; scattergl has no such attribute and plotly warns.
         fig$x$data[[i]]$hoveron <- NULL
-        if (.shares_hover_text(fig$x$data[[i]])) {
+        # Many points sharing one hover string (a background or "others" layer) have
+        # nothing to show, and break hovering on the rest. A lone point has its own.
+        if (length(traces[[i]]$text) == 1 && length(traces[[i]]$x %||% traces[[i]]$y) > 1) {
             fig$x$data[[i]]$hoverinfo <- "skip"
         }
     }
     fig
-}
-
-
-#' Do all of a trace's points share one hover string?
-#'
-#' A WebGL layer of many points whose hover text is a single string (a background
-#' or "others" layer) has nothing to show and breaks hovering on the rest, so its
-#' hover is skipped. A trace of one point has one string of its own.
-#'
-#' @param trace A plotly trace.
-#' @return A logical scalar.
-#'
-#' @author Jared Andrews
-#' @keywords internal
-#' @rdname INTERNAL_shares_hover_text
-.shares_hover_text <- function(trace) {
-    length(trace$text) == 1 && length(trace$x %||% trace$y) > 1
 }
 
 
@@ -987,7 +972,8 @@ setup_manual_edits <- function(input, session, plot_source) {
     drawn <- reactiveVal(FALSE)
     observeEvent(rendered_fig(), drawn(TRUE), once = TRUE)
 
-    observeEvent(.drawn_event_data("plotly_relayout", plot_source, drawn), {
+    # plotly warns about an event read before the figure registering it is drawn.
+    observeEvent(if (drawn()) event_data("plotly_relayout", source = plot_source), {
         rl <- event_data("plotly_relayout", source = plot_source)
         new <- .capture_manual_edits(reactiveValuesToList(edits), rl, rendered_fig())
         edits$legend <- new$legend
@@ -1018,25 +1004,6 @@ setup_manual_edits <- function(input, session, plot_source) {
     })
 
     list(edits = edits, rendered_fig = rendered_fig, drawn = drawn, sent = sent, refresh = refresh)
-}
-
-
-#' Read a plotly event once its plot has been drawn
-#'
-#' A figure's events are registered as it is rendered, and [plotly::event_data()]
-#' warns when it is asked for one that is not, so an observer reading it directly
-#' warns at startup.
-#'
-#' @param event,plot_source The event and source id, as for [plotly::event_data()].
-#' @param drawn The `drawn` entry of the edit store from [setup_manual_edits()].
-#'
-#' @return The event's data, or `NULL` before the first render.
-#'
-#' @author Jared Andrews
-#' @keywords internal
-#' @rdname INTERNAL_drawn_event_data
-.drawn_event_data <- function(event, plot_source, drawn) {
-    if (drawn()) event_data(event, source = plot_source)
 }
 
 

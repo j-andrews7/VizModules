@@ -635,7 +635,7 @@ ComplexHeatmap_HeatmapOutputUI <- function(id, resizable = TRUE, fit.width = TRU
     }
     dots <- list(...)
     tagList(
-        .heatmap_message_output(ns),
+        div(class = "text-danger", role = "status", textOutput(ns("HeatmapMessage"))),
         .heatmap_float_output(
             .heatmap_fit_width(
                 InteractiveComplexHeatmap::InteractiveComplexHeatmapOutput(ns("Heatmap"), ...),
@@ -649,22 +649,6 @@ ComplexHeatmap_HeatmapOutputUI <- function(id, resizable = TRUE, fit.width = TRU
             enable = isTRUE(dots$compact) || isTRUE(dots$output_ui_float)
         )
     )
-}
-
-
-#' Where the interactive heatmap's messages are shown
-#'
-#' The text the server gives when the current settings cannot be drawn (a filter
-#' matching no rows, say). It takes no room while there is none.
-#'
-#' @param ns The module's namespace function.
-#' @return A Shiny tag.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_heatmap_message_output
-#' @keywords internal
-.heatmap_message_output <- function(ns) {
-    div(class = "text-danger", role = "status", textOutput(ns("HeatmapMessage")))
 }
 
 
@@ -717,7 +701,7 @@ ComplexHeatmap_HeatmapMainOutputUI <- function(id, title = NULL, width = 450, he
         )
     }
     tagList(
-        .heatmap_message_output(ns),
+        div(class = "text-danger", role = "status", textOutput(ns("HeatmapMessage"))),
         .heatmap_fit_width(
             InteractiveComplexHeatmap::originalHeatmapOutput(
                 ns("Heatmap"),

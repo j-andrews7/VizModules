@@ -194,7 +194,7 @@ parallelCoordinatesPlotServer <- function(id, data, hide.inputs = NULL, hide.tab
             from_edits <- edit_defaults(isolate_fn)
 
             d <- data_reactive()
-            .require_rows(d)
+            validate(need(nrow(d) > 0, "There are no rows to plot."))
 
             dims <- isolate_fn(input$dimensions)
 

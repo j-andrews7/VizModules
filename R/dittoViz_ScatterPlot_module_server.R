@@ -829,7 +829,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 # converted to WebGL, so we skip hover info for them.
                 if (!is.null(fig$x) && !is.null(fig$x$data)) {
                     for (i in seq_along(fig$x$data)) {
-                        if (.shares_hover_text(fig$x$data[[i]])) {
+                        tr <- fig$x$data[[i]]
+                        if (length(tr$text) == 1 && length(tr$x %||% tr$y) > 1) {
                             fig$x$data[[i]]$hoverinfo <- "skip"
                         }
                     }

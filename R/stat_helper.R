@@ -68,11 +68,12 @@ compute_pairwise_stats <- function(df, x, y,
                                     sig.levels = c("****" = 0.0001, "***" = 0.001, "**" = 0.01)) {
     # A tibble's `[rows, y]` is a tibble rather than a vector, and a row with no
     # group belongs to no comparison.
-    df <- .drop_ungrouped(as.data.frame(df), x, group.by)
+    df <- as.data.frame(df)
+    df <- df[stats::complete.cases(df[intersect(c(x, group.by), names(df))]), , drop = FALSE]
     sig.threshold <- .box_num(sig.threshold, 0.05)
 
     .compute_for_subset <- function(sub_df, facet_level = NA_character_) {
-        if (test %in% .omnibus_tests) {
+        if (test %in% c("kruskal.test", "anova")) {
             return(.compute_omnibus(sub_df, x, y, test, group.by, facet_level))
         }
         .compute_pairwise(sub_df, x, y, test, paired, pairs, group.by, facet_level)
@@ -107,21 +108,11 @@ compute_pairwise_stats <- function(df, x, y,
 
 # --- Internal helpers for compute_pairwise_stats -----------------------------
 
-# Tests giving one result over all the groups, rather than one per pair.
-.omnibus_tests <- c("kruskal.test", "anova")
-
 #' The levels of a grouping column that are present, in order of appearance
 #' @noRd
 .group_levels <- function(col) {
     lv <- unique(as.character(col))
     lv[!is.na(lv)]
-}
-
-#' Rows that belong to a group, for every grouping column given
-#' @noRd
-.drop_ungrouped <- function(df, x, group.by = NULL) {
-    cols <- intersect(c(x, group.by), names(df))
-    df[stats::complete.cases(df[, cols, drop = FALSE]), , drop = FALSE]
 }
 
 #' Run a single pairwise test on two numeric vectors
@@ -443,7 +434,7 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     }
 
     # Separate omnibus from pairwise results
-    is_omnibus <- stats_df$test %in% .omnibus_tests
+    is_omnibus <- stats_df$test %in% c("kruskal.test", "anova")
     omnibus_df <- stats_df[is_omnibus, ]
     pairwise_df <- stats_df[!is_omnibus, ]
 
@@ -503,7 +494,7 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     draw <- function(rows, panel_df, geom, xref, yref) {
         axis <- x_axes[[xref]]
         rows <- .assign_bracket_levels(
-            rows, x.order %||% axis$levels %||% .drawn_levels(df[[x]]), group.by,
+            rows, x.order %||% axis$levels %||% levels(factor(df[[x]])), group.by,
             panel_df, bracket.inset,
             x = x, dodge.width = dodge.width
         )
@@ -589,15 +580,6 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
     df[which(as.character(df[[facet.by]]) == facet_level), , drop = FALSE]
 }
 
-#' The levels of a column in the order ggplot2 draws them on a discrete axis
-#'
-#' A factor's levels that have data, or the sorted values of anything else.
-#'
-#' @noRd
-.drawn_levels <- function(col) {
-    levels(factor(col))
-}
-
 #' The categorical x-axes of a figure
 #'
 #' Reads the categories off the axes themselves, since each plot function has its
@@ -631,13 +613,13 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
 
 #' Group levels present at one x category, in the order ggplot2 dodges them
 #'
-#' `ggplot2` dodges only the levels actually present at that x position; see
-#' `.drawn_levels()` for their order.
+#' `ggplot2` dodges only the levels actually present at that x position,
+#' in the order of a factor's levels, or sorted for anything else.
 #'
 #' @noRd
 .groups_at_x <- function(df, x, group.by, x_level) {
     col <- df[[group.by]]
-    lv <- .drawn_levels(col)
+    lv <- levels(factor(col))
     if (is.null(x) || length(x) != 1 || is.na(x) || !x %in% names(df)) {
         return(lv)
     }
@@ -1022,7 +1004,7 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
         return(NULL)
     }
     # Omnibus tests produce a single caption, not brackets.
-    if (length(test) == 1 && test %in% .omnibus_tests) {
+    if (length(test) == 1 && test %in% c("kruskal.test", "anova")) {
         return(NULL)
     }
 
@@ -1102,7 +1084,7 @@ stat_bracket_y_max <- function(df, x, y, pairs = NULL, group.by = NULL,
         return(0L)
     }
 
-    x.order <- .drawn_levels(df[[x]])
+    x.order <- levels(factor(df[[x]]))
 
     max_level <- 0L
     for (flev in unique(rows$facet_level)) {

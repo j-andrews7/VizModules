@@ -121,7 +121,7 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
                         x.adjustment = NULL, order.by = NULL) {
     
     if (nrow(data) == 0) {
-        return(empty_plot(.no_rows_message, plotly = TRUE))
+        return(empty_plot("There are no rows to plot.", plotly = TRUE))
     }
 
     # Ensure max 2 x values
@@ -174,7 +174,7 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
 
     # Making axis adjustments if the parameters are not NULL
     x_names <- x
-    if (.has_adjustment(x.adjustment)) {
+    if (is.function(x.adjustment) || nz_value(x.adjustment)) {
         data <- adjust_column_values(df = data, x.col = x, x.adj.fun = x.adjustment)
         x.new <- x
         for (i in seq_along(x)) {

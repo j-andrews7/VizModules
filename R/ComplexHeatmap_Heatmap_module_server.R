@@ -151,7 +151,7 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
         filtered_matrix_data <- reactive({
             df <- matrix_data()
             req(df)
-            .require_rows(df)
+            validate(need(nrow(df) > 0, "There are no rows to plot."))
 
             isolate_fn <- setup_auto_update_logic(input, params)
             res <- .heatmap_apply_filter(isolate_fn(row_filter_text()), df, nrow(df))
@@ -591,7 +591,7 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
         }
 
         # The interactive widget has no way to show why there is no new heatmap, so
-        # .heatmap_message_output() above it does. The widget keeps its last one.
+        # the text output above it does. The widget keeps its last one.
         output$HeatmapMessage <- renderText({
             tryCatch(
                 {
