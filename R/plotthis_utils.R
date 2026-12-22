@@ -1,21 +1,5 @@
 # Shared by the modules built on plotthis.
 
-#' Convert a plotthis plot to plotly
-#'
-#' plotthis fixes most of its plots' aspect ratio in the theme. plotly has no
-#' equivalent, and `ggplotly()` warns about it on every call, so it is dropped.
-#'
-#' @param p A ggplot from a plotthis plot function.
-#' @return A plotly figure.
-#'
-#' @author Jared Andrews
-#' @rdname INTERNAL_plotthis_to_plotly
-#' @keywords internal
-.plotthis_to_plotly <- function(p) {
-    ggplotly(p + theme(aspect.ratio = NULL))
-}
-
-
 #' Give a plotthis plot a facet column it can use
 #'
 #' plotthis hands the facet column's name to [ggplot2::facet_wrap()], which parses
