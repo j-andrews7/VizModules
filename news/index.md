@@ -90,6 +90,26 @@ tests cover hostile calls nested inside allowed ones.
 
 ### Bug Fixes
 
+#### `BoxPlot`, `freqPlot`, and `yPlot`
+
+- Significance brackets are drawn over the groups they compare when the
+  x-axis column is a character column, a factor with unused levels, or
+  has its own categories in each facet panel. Previously, the p-values
+  were right but the brackets could sit over other groups
+  ([\#380](https://github.com/j-andrews7/VizModules/issues/380)).
+- A missing value in a grouping column no longer breaks the statistics
+  or shifts which observations a paired test pairs, which gave a wrong
+  p-value. Rows with no group take no part in the tests
+  ([\#381](https://github.com/j-andrews7/VizModules/issues/381),
+  [\#383](https://github.com/j-andrews7/VizModules/issues/383)).
+- A result above **Significance Threshold** is always labelled `ns`,
+  where it could be starred if the threshold was below one of the star
+  cut-offs
+  ([\#384](https://github.com/j-andrews7/VizModules/issues/384)).
+- Groups named `all`, or with `vs` in their name, are now compared and
+  labelled like any other
+  ([\#385](https://github.com/j-andrews7/VizModules/issues/385)).
+
 #### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
 
 - **Reset** now restores the starting heatmap border, dumbbell X
@@ -110,6 +130,19 @@ tests cover hostile calls nested inside allowed ones.
 
 #### Helpers and exported functions
 
+- [`compute_pairwise_stats()`](https://j-andrews7.github.io/VizModules/reference/compute_pairwise_stats.md)
+  accepts a tibble, which gave `NA` for every pairwise p-value
+  ([\#382](https://github.com/j-andrews7/VizModules/issues/382)).
+- [`create_stat_annotations()`](https://j-andrews7.github.io/VizModules/reference/create_stat_annotations.md)
+  reads the category positions from the figure, so brackets are no
+  longer one category to the right on a
+  [`plot_ly()`](https://rdrr.io/pkg/plotly/man/plot_ly.html) figure
+  ([\#387](https://github.com/j-andrews7/VizModules/issues/387)), and it
+  rejects an unknown `display` or `bracket.style`
+  ([\#386](https://github.com/j-andrews7/VizModules/issues/386)).
+- [`parse_pair_strings()`](https://j-andrews7.github.io/VizModules/reference/parse_pair_strings.md)
+  gains `levels`, for group names that contain `vs`
+  ([\#385](https://github.com/j-andrews7/VizModules/issues/385)).
 - [`axis_titles_as_annotations()`](https://j-andrews7.github.io/VizModules/reference/axis_titles_as_annotations.md)
   now places every axis title beside its tick labels, faceted figures’
   shared titles included, and records the room each side of the figure

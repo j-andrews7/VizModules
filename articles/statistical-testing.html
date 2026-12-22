@@ -264,10 +264,6 @@ figure.</li>
 <span>    p.adjust.method <span class="op">=</span> <span class="st">"holm"</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Build the figure with ggplot2 + ggplotly(), matching how the plot modules</span></span>
-<span><span class="co"># construct their figures. This matters for bracket placement: ggplotly()</span></span>
-<span><span class="co"># categorical axes are 1-based (the first factor level sits at x = 1), which</span></span>
-<span><span class="co"># is the convention create_stat_annotations() expects.</span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot</a></span><span class="op">(</span><span class="va">example_iris</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html" class="external-link">aes</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">Species</span>, y <span class="op">=</span> <span class="va">Sepal.Length</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
 <span>    <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/geom_boxplot.html" class="external-link">geom_boxplot</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">fig</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span></span>
@@ -284,14 +280,11 @@ figure.</li>
 <span><span class="fu"><a href="../reference/apply_stat_annotations.html">apply_stat_annotations</a></span><span class="op">(</span><span class="va">fig</span>, <span class="va">stat_result</span><span class="op">)</span></span></code></pre></div>
 <blockquote>
 <p><strong>Axis coordinates.</strong>
-<code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code> positions brackets using 1-based
-categorical x-coordinates, matching figures built with
-<code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code> (as every VizModules plot module does). If you
-build the figure with a raw <code>plot_ly(type = "box")</code> call
-instead, plotly uses 0-based category positions and the brackets will
-appear shifted one category to the right — prefer
-<code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code> for a <code>ggplot</code> object to stay
-consistent with the modules.</p>
+<code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code> reads the order and the positions
+of the categories from the x-axis of <code>fig</code>, so it works with
+both <code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code> and <code><a href="https://rdrr.io/pkg/plotly/man/plot_ly.html" class="external-link">plot_ly()</a></code> figures. With
+<code>fig = NULL</code> it assumes the order ggplot2 draws, with the
+first category at 1.</p>
 </blockquote>
 <div class="section level3">
 <h3 id="restricting-comparisons">Restricting comparisons<a class="anchor" aria-label="anchor" href="#restricting-comparisons"></a>
@@ -312,6 +305,9 @@ UI’s <code>"A vs B"</code> strings with
 <span>    test  <span class="op">=</span> <span class="st">"wilcox.test"</span>,</span>
 <span>    pairs <span class="op">=</span> <span class="va">pairs</span></span>
 <span><span class="op">)</span></span></code></pre></div>
+<p>If the group names may contain <code>" vs "</code> themselves
+(contrast names, say), give <code><a href="../reference/parse_pair_strings.html">parse_pair_strings()</a></code> the names
+as <code>levels</code> so it knows where to split.</p>
 </div>
 <div class="section level3">
 <h3 id="faceted-plots-and-nested-grouping">Faceted plots and nested grouping<a class="anchor" aria-label="anchor" href="#faceted-plots-and-nested-grouping"></a>
@@ -373,7 +369,8 @@ dittoViz’s transforms:</p>
 <td>
 <code>group1</code>, <code>group2</code>
 </td>
-<td>Groups compared (<code>"all"</code> for omnibus)</td>
+<td>Groups compared (<code>"all"</code> for omnibus tests, which
+<code>test</code> identifies)</td>
 </tr>
 <tr class="even">
 <td>

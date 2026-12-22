@@ -99,8 +99,10 @@ create_stat_annotations(
 
 - x.order:
 
-  Character vector; order of x-axis categories. If NULL, derived from
-  unique values of `x` column.
+  Character vector; order of x-axis categories. If NULL, read from the
+  axes of `fig`, or, when it has no categorical x-axis, taken as the
+  order ggplot2 draws `x` in: its levels that have data for a factor,
+  sorted values otherwise.
 
 - font.size:
 

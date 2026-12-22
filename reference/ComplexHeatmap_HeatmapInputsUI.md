@@ -113,7 +113,7 @@ parameters can be accessed via UI inputs and/or the `defaults` argument:
 - `show_heatmap_legend` - Show the heatmap legend (UI: "Show Legend",
   default: TRUE)
 
-- `border` - Draw heatmap border (UI: "Border", default: FALSE)
+- `border` - Draw heatmap border (UI: "Border", default: TRUE)
 
 - `cluster_rows` - Cluster rows (UI: "Cluster Rows", default: TRUE)
 

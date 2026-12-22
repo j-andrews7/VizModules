@@ -95,6 +95,15 @@
 <div class="section level3">
 <h3 id="bug-fixes-0-7-0">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-7-0"></a></h3>
 <div class="section level4">
+<h4 id="boxplot-freqplot-and-yplot-0-7-0">
+<code>BoxPlot</code>, <code>freqPlot</code>, and <code>yPlot</code>
+<a class="anchor" aria-label="anchor" href="#boxplot-freqplot-and-yplot-0-7-0"></a></h4>
+<ul><li>Significance brackets are drawn over the groups they compare when the x-axis column is a character column, a factor with unused levels, or has its own categories in each facet panel. Previously, the p-values were right but the brackets could sit over other groups (<a href="https://github.com/j-andrews7/VizModules/issues/380" class="external-link">#380</a>).</li>
+<li>A missing value in a grouping column no longer breaks the statistics or shifts which observations a paired test pairs, which gave a wrong p-value. Rows with no group take no part in the tests (<a href="https://github.com/j-andrews7/VizModules/issues/381" class="external-link">#381</a>, <a href="https://github.com/j-andrews7/VizModules/issues/383" class="external-link">#383</a>).</li>
+<li>A result above <strong>Significance Threshold</strong> is always labelled <code>ns</code>, where it could be starred if the threshold was below one of the star cut-offs (<a href="https://github.com/j-andrews7/VizModules/issues/384" class="external-link">#384</a>).</li>
+<li>Groups named <code>all</code>, or with <code>vs</code> in their name, are now compared and labelled like any other (<a href="https://github.com/j-andrews7/VizModules/issues/385" class="external-link">#385</a>).</li>
+</ul></div>
+<div class="section level4">
 <h4 id="complexheatmap-dumbbellplot-and-pieplot-0-7-0">
 <code>ComplexHeatmap</code>, <code>dumbbellPlot</code>, and <code>piePlot</code>
 <a class="anchor" aria-label="anchor" href="#complexheatmap-dumbbellplot-and-pieplot-0-7-0"></a></h4>
@@ -117,6 +126,12 @@
 <div class="section level4">
 <h4 id="helpers-and-exported-functions-0-7-0-1">Helpers and exported functions<a class="anchor" aria-label="anchor" href="#helpers-and-exported-functions-0-7-0-1"></a></h4>
 <ul><li>
+<code><a href="../reference/compute_pairwise_stats.html">compute_pairwise_stats()</a></code> accepts a tibble, which gave <code>NA</code> for every pairwise p-value (<a href="https://github.com/j-andrews7/VizModules/issues/382" class="external-link">#382</a>).</li>
+<li>
+<code><a href="../reference/create_stat_annotations.html">create_stat_annotations()</a></code> reads the category positions from the figure, so brackets are no longer one category to the right on a <code><a href="https://rdrr.io/pkg/plotly/man/plot_ly.html" class="external-link">plot_ly()</a></code> figure (<a href="https://github.com/j-andrews7/VizModules/issues/387" class="external-link">#387</a>), and it rejects an unknown <code>display</code> or <code>bracket.style</code> (<a href="https://github.com/j-andrews7/VizModules/issues/386" class="external-link">#386</a>).</li>
+<li>
+<code><a href="../reference/parse_pair_strings.html">parse_pair_strings()</a></code> gains <code>levels</code>, for group names that contain <code>vs</code> (<a href="https://github.com/j-andrews7/VizModules/issues/385" class="external-link">#385</a>).</li>
+<li>
 <code><a href="../reference/axis_titles_as_annotations.html">axis_titles_as_annotations()</a></code> now places every axis title beside its tick labels, faceted figures’ shared titles included, and records the room each side of the figure needs. <code><a href="../reference/apply_title_layout.html">apply_title_layout()</a></code> and <code><a href="../reference/apply_uniform_styling.html">apply_uniform_styling()</a></code> take <code>title_y = NULL</code> by default, putting the main title just above the plot area.</li>
 </ul></div>
 </div>

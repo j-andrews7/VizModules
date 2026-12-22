@@ -151,8 +151,10 @@ vertical ticks, or <code>"flat"</code> for a single horizontal line. Default <co
 
 
 <dt id="arg-x-order">x.order<a class="anchor" aria-label="anchor" href="#arg-x-order"></a></dt>
-<dd><p>Character vector; order of x-axis categories. If NULL, derived
-from unique values of <code>x</code> column.</p></dd>
+<dd><p>Character vector; order of x-axis categories. If NULL, read
+from the axes of <code>fig</code>, or, when it has no categorical x-axis, taken as the
+order ggplot2 draws <code>x</code> in: its levels that have data for a factor, sorted
+values otherwise.</p></dd>
 
 
 <dt id="arg-font-size">font.size<a class="anchor" aria-label="anchor" href="#arg-font-size"></a></dt>

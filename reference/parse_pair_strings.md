@@ -7,7 +7,7 @@ back into a list of length-2 character vectors for
 ## Usage
 
 ``` r
-parse_pair_strings(pair_strings)
+parse_pair_strings(pair_strings, levels = NULL)
 ```
 
 ## Arguments
@@ -15,6 +15,12 @@ parse_pair_strings(pair_strings)
 - pair_strings:
 
   Character vector of pair strings from UI input.
+
+- levels:
+
+  Optional character vector of the group levels the pairs are between.
+  Needed when a level may itself contain `" vs "`, as contrast names
+  often do: the string is then split where both halves are levels.
 
 ## Value
 
@@ -33,5 +39,10 @@ parse_pair_strings(c("setosa vs versicolor", "versicolor vs virginica"))
 #> 
 #> [[2]]
 #> [1] "versicolor" "virginica" 
+#> 
+
+parse_pair_strings("KO vs WT vs Het vs WT", levels = c("KO vs WT", "Het vs WT"))
+#> [[1]]
+#> [1] "KO vs WT"  "Het vs WT"
 #> 
 ```
