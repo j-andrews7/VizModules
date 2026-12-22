@@ -48,6 +48,8 @@
 #' - `rename.shape.groups` - Rename shape groups (not implemented)
 #' - `add.trajectory.curves` - Add trajectory curves from coordinate matrices
 #'   (not implemented; use `add.trajectory.by.groups` instead)
+#' - `rows.use` - Row subset to plot (use the app's data table filter instead)
+#' - `multivar.split.dir` - Facet direction for several `color.by` columns (the module colors by one)
 #' - `do.raster` - Rasterize the point layer (not implemented; use `webgl` for performance instead)
 #' - `raster.dpi` - Rasterization DPI (not applicable without `do.raster`)
 #' - `show.grid.lines` - Toggle grid lines (managed via the Axes tab gridline controls)
@@ -59,12 +61,11 @@
 #' @section Plot parameters and defaults:
 #' The following [dittoViz::scatterPlot()] parameters can be accessed via UI inputs and/or the `defaults` argument:
 #'
-#' - `x.by` - X-axis variable (UI: "X Data", default: 2nd column)
-#' - `y.by` - Y-axis variable (UI: "Y Data", default: 3rd column)
+#' - `x.by` - X-axis variable (UI: "X Data", default: 1st column)
+#' - `y.by` - Y-axis variable (UI: "Y Data", default: 2nd column)
 #' - `color.by` - Coloring variable (UI: "Color By", default: "")
 #' - `shape.by` - Shape variable (UI: "Shape By", default: "")
 #' - `split.by` - Faceting variable (UI: "Split By", default: "")
-#' - `rows.use` - Row filter expression (UI: "Rows Filter", default: "")
 #' - `x.adjustment` - X-axis adjustment (UI: "X Adjustment", default: "")
 #' - `y.adjustment` - Y-axis adjustment (UI: "Y Adjustment", default: "")
 #' - `color.adjustment` - Color adjustment (UI: "Color Adjustment", default: "")
@@ -85,9 +86,10 @@
 #'   (UI: "Size Scale Max", default: NA = the column's maximum); larger values are drawn at the maximum size.
 #'   Shown while `size.by` is set
 #' - `opacity` - Point opacity (UI: "Point Opacity", default: 1)
-#' - `show.others` - Show others (UI: "Show Others", default: TRUE)
-#' - `split.show.all.others` - Show split others (UI: "Show Split Others", default: TRUE)
-#' - `plot.order` - Plot order (UI: "Plot Order", default: "unordered")
+#' - `show.others`, `split.show.all.others` - Draw the points of the other facets in gray behind each
+#'   panel of a split plot, when both are on (UI: "Show Others" and "Show Split Others", default: TRUE)
+#' - `plot.order` - Order the points are drawn in, by their color value (UI: "Plot Order", default:
+#'   "unordered"); "increasing" and "decreasing" have no effect while `color.by` is unset
 #' - `shape.panel` - Shape panel values (UI: "Shape Panel", default: "16, 15, 17, 23, 25, 8")
 #' - `min.color` - Minimum color (UI: "Min Color", default: "#F0E442")
 #' - `max.color` - Maximum color (UI: "Max Color", default: "#0072B2")
@@ -99,7 +101,6 @@
 #' - `single.point.color` - Point color used when `color.by` is unset (UI: "Point color", default: "#000000")
 #' - `split.nrow` - Number of split rows (UI: "Rows", default: NA)
 #' - `split.ncol` - Number of split columns (UI: "Columns", default: NA)
-#' - `multivar.split.dir` - Multivar split direction (UI: "Multivar Split Dir", default: "col")
 #' - `split.adjust.scales` - Facet scales (UI: "Facet Scales", default: "fixed")
 #' - `annotate.by` - Annotate by column (UI: "Annotate By", default: "")
 #' - `highlight.points` - Values from the `annotate.by` column to highlight (UI: "Points to Highlight",
@@ -300,12 +301,12 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
 
     selected <- list(
         c("x.by", "y.by"), "color.by", "shape.by", "split.by",
-        "rows.use", c("x.adjustment", "y.adjustment", "color.adjustment"),
+        c("x.adjustment", "y.adjustment", "color.adjustment"),
         c("x.adj.fxn", "y.adj.fxn", "color.adj.fxn"),
-        "size", "opacity", "show.others", "split.show.all.others",
+        "size", "opacity",
         "plot.order", "shape.panel",
         "min.color", "max.color", "contour.color", "contour.linetype",
-        c("split.nrow", "split.ncol"), "multivar.split.dir",
+        c("split.nrow", "split.ncol"),
         "do.ellipse", "do.contour",
         "hover.data", "hover.round.digits",
         c("legend.color.title", "legend.shape.title"),
@@ -325,6 +326,12 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
             documentParameters[[key]] <- trimws(paste(documentParameters[[key]], .adjustment_order_note(label)))
         }
     }
+
+    # The module takes no `rows.use`, which dittoViz's own descriptions are about.
+    others.tooltip <- paste(
+        "On a split plot, draws the points of the other facets in gray behind each panel.",
+        "Needs both 'Show Others' and 'Show Split Others'."
+    )
 
     # Create list of Shiny inputs for most scatterPlot parameters
     # Broken up by sensible categories (e.g. "Data", "Point Styling")
@@ -456,11 +463,11 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
             ), documentParameters$opacity, placement = "top", options = list(container = "body")),
             tipify(checkboxInput(ns("show.others"), "Show Others",
                 value = get_default(defaults, "show.others", TRUE, is.logical)
-            ), documentParameters$show.others, placement = "top", options = list(container = "body")),
+            ), others.tooltip, placement = "top", options = list(container = "body")),
             tipify(checkboxInput(ns("split.show.all.others"),
                 "Show Split Others",
                 value = get_default(defaults, "split.show.all.others", TRUE, is.logical)
-            ), documentParameters$split.show.all.others, placement = "top", options = list(container = "body")),
+            ), others.tooltip, placement = "top", options = list(container = "body")),
             tipify(viz_select_input(ns("plot.order"), "Plot Order",
                 choices = c("unordered", "increasing", "decreasing", "randomize"),
                 selected = get_default(
@@ -508,13 +515,6 @@ dittoViz_scatterPlotInputsUI <- function(id, data, defaults = NULL, title = NULL
                 step = 1, min = 0,
                 value = get_default(defaults, "split.ncol", NA, is.numeric)
             ), documentParameters$split.ncol, placement = "top", options = list(container = "body")),
-            tipify(viz_select_input(ns("multivar.split.dir"), "Multivar Split Dir",
-                choices = c("col", "row"),
-                selected = get_default(
-                    defaults, "multivar.split.dir", "col",
-                    function(x) x %in% c("col", "row")
-                )
-            ), documentParameters$multivar.split.dir, placement = "top", options = list(container = "body")),
             tipify(
                 viz_select_input(ns("split.adjust.scales"), "Facet Scales",
                     choices = c("fixed", "free", "free_x", "free_y"),

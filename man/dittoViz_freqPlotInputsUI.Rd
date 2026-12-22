@@ -68,6 +68,8 @@ The following \code{\link[dittoViz:freqPlot]{dittoViz::freqPlot()}} parameters a
 \item \code{split.by} - Not a parameter of \code{freqPlot()}; it always facets on the frequency
 variable's levels. Use \code{vars.use} ("Levels To Show") to choose which of those facets
 are drawn
+\item \code{do.raster}, \code{raster.dpi} - Rasterize the jitter points (ggplotly turns them back into
+markers; use \code{webgl} for performance instead)
 \item \code{rows.use} - Row subset to plot (use the app's data table filter instead)
 \item \code{data.out}, \code{data.only} - Return the summary rather than the plot (the module
 summarises internally; use the Source Download button for the table)
@@ -114,8 +116,6 @@ categorical variable that is constant within each sample)
 \item \code{split.nrow} - Number of facet rows (UI: "Rows", default: NA)
 \item \code{split.ncol} - Number of facet columns (UI: "Columns", default: NA)
 \item \code{split.adjust} - Facet scale behavior (UI: "Facet Scaling", default: "fixed")
-\item \code{do.raster} - Rasterize jitter points (UI: "Rasterize Jitter", default: FALSE)
-\item \code{raster.dpi} - DPI for rasterization (UI: "Raster DPI", default: 600)
 \item \code{hover.round.digits} - Hover value rounding (UI: "Hover Round Digits", default: 5)
 \item \code{jitter.size} - Jitter point size (UI: "Jitter Point Size", default: 1)
 \item \code{jitter.width} - Jitter width (UI: "Jitter Width", default: 0.2)

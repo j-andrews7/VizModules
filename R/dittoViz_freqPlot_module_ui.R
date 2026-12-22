@@ -139,6 +139,8 @@
 #' @param scale Either `"percent"` or `"count"`.
 #' @param max.normalize Logical; normalize each label to its maximum.
 #' @param vars.use Character vector of `var` levels to keep, or `NULL` for all.
+#' @param on.error Function called with the error `freqPlot()` raised, if any,
+#'   whose value is returned in place of the summary.
 #'
 #' @return The summary data frame, or `NULL` when it cannot be computed.
 #'
@@ -148,7 +150,8 @@
 #' @rdname INTERNAL_freq_summary
 #' @keywords internal
 .freq_summary <- function(data, var, sample.by = NULL, group.by, color.by = NULL,
-                          scale = "percent", max.normalize = FALSE, vars.use = NULL) {
+                          scale = "percent", max.normalize = FALSE, vars.use = NULL,
+                          on.error = function(e) NULL) {
     if (is.null(data) || is.null(var) || !nzchar(var) || !var %in% names(data)) {
         return(NULL)
     }
@@ -167,7 +170,7 @@
             max.normalize = max.normalize,
             data.only = TRUE
         ),
-        error = function(e) NULL
+        error = on.error
     )
 
     if (is.null(summary_df) || !"label" %in% names(summary_df)) {
@@ -229,6 +232,8 @@
 #' - `split.by` - Not a parameter of `freqPlot()`; it always facets on the frequency
 #'   variable's levels. Use `vars.use` ("Levels To Show") to choose which of those facets
 #'   are drawn
+#' - `do.raster`, `raster.dpi` - Rasterize the jitter points (ggplotly turns them back into
+#'   markers; use `webgl` for performance instead)
 #' - `rows.use` - Row subset to plot (use the app's data table filter instead)
 #' - `data.out`, `data.only` - Return the summary rather than the plot (the module
 #'   summarises internally; use the Source Download button for the table)
@@ -272,8 +277,6 @@
 #' - `split.nrow` - Number of facet rows (UI: "Rows", default: NA)
 #' - `split.ncol` - Number of facet columns (UI: "Columns", default: NA)
 #' - `split.adjust` - Facet scale behavior (UI: "Facet Scaling", default: "fixed")
-#' - `do.raster` - Rasterize jitter points (UI: "Rasterize Jitter", default: FALSE)
-#' - `raster.dpi` - DPI for rasterization (UI: "Raster DPI", default: 600)
 #' - `hover.round.digits` - Hover value rounding (UI: "Hover Round Digits", default: 5)
 #' - `jitter.size` - Jitter point size (UI: "Jitter Point Size", default: 1)
 #' - `jitter.width` - Jitter width (UI: "Jitter Width", default: 0.2)
@@ -454,7 +457,7 @@ dittoViz_freqPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, c
         "var", "sample.by", "group.by", "color.by", "vars.use",
         "scale", "max.normalize", "plots", c("min", "max"),
         c("split.nrow", "split.ncol"), "split.adjust",
-        "do.raster", "raster.dpi", "hover.round.digits",
+        "hover.round.digits",
         "jitter.size", "jitter.width", "jitter.color",
         "boxplot.show.outliers", "boxplot.color", "boxplot.fill", "boxplot.lineweight",
         "vlnplot.lineweight", "vlnplot.scaling",
@@ -609,22 +612,6 @@ dittoViz_freqPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, c
                     step = 1, min = 1
                 ),
                 documentParameters$hover.round.digits,
-                placement = "top", options = list(container = "body")
-            ),
-            tipify(
-                materialSwitch(ns("do.raster"), "Rasterize Jitter",
-                    value = get_default(defaults, "do.raster", FALSE, is.logical),
-                    status = "success"
-                ),
-                documentParameters$do.raster,
-                placement = "top", options = list(container = "body")
-            ),
-            tipify(
-                numericInput(ns("raster.dpi"), "Raster DPI",
-                    value = get_default(defaults, "raster.dpi", 600, is.numeric),
-                    min = 100, max = 1200
-                ),
-                documentParameters$raster.dpi,
                 placement = "top", options = list(container = "body")
             )
         ),
@@ -784,8 +771,7 @@ dittoViz_freqPlotInputsUI <- function(id, data, defaults = NULL, title = NULL, c
         "Annotations" = uniform_annotation_inputs_ui(ns, defaults, choices,
             annotate.note = paste(
                 "Points are samples. Only the sample and color columns are carried in the",
-                "hover text, so only those can be annotated; include 'jitter' in Plots and",
-                "leave 'Rasterize Jitter' off"
+                "hover text, so only those can be annotated; include 'jitter' in Plots"
             )
         ),
         "Legend" = uniform_legend_inputs_ui(ns, defaults),

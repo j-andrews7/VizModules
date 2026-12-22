@@ -29,7 +29,9 @@ if (length(pairs) > 0) {
 ```
 
 Freezing pauses every reader of that input until the real value arrives, so the
-intermediate render never happens. Keep the freeze in the same `if` branch as the update
+intermediate render never happens. Read the frozen input at the top of the plot reactive,
+before anything is drawn: a frozen read further down aborts a plot that was already built,
+and the echo builds it again. Keep the freeze in the same `if` branch as the update
 — a frozen input that never receives a value leaves the plot suspended forever. Does not
 apply to a reset observer, where a burst of updates is expected.
 
@@ -79,7 +81,7 @@ that tab is opened, so the render can be deferred well past startup.
 y_range_store <- setup_axis_range(input, session, min_key = "y.min", max_key = "y.max",
                                   headroom = NULL, params = params)
 
-observeEvent(c(input$y.data, input$y.adj.fxn), {
+observeEvent(list(input$y.data, input$y.adj.fxn, data()), {
     # The limits are in the units plotted: if the plot transforms the column, so must this.
     plotted <- adjust_column_values(data(), y.col = input$y.data, y.adj.fun = input$y.adj.fxn)
     y.col <- if (paste0(input$y.data, ".adj") %in% names(plotted)) paste0(input$y.data, ".adj") else input$y.data
@@ -87,17 +89,19 @@ observeEvent(c(input$y.data, input$y.adj.fxn), {
     values <- values[is.finite(values)]
     if (length(values) > 0) {
         y_range <- list(min = min(values), max = max(values) + abs(max(values)) * 0.1)
+        # With `headroom`, raise y_range$max to it here, or the plot draws twice.
         y_range_store(y_range)
         updateNumericInput(session, "y.min", value = y_range$min)
         updateNumericInput(session, "y.max", value = y_range$max)
     }
-})
+}, priority = 999) # after setup_axis_range()'s own observer, before the render
 
 # Then read isolate_fn(y_range_store()) instead of isolate_fn(input$y.min) / input$y.max.
 ```
 
 Seed the store beside **every** update that sets the limits — the y-data observer and the
-Reset button both.
+Reset button both. Leave `data()` out of the event only if the limits should stay put when
+rows are filtered or the data are replaced.
 
 If the plot draws significance brackets, pass `headroom` too. Brackets stack above the
 data, so the limit must clear them or they draw clipped. `stat_bracket_y_max()` works out

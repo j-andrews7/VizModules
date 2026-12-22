@@ -581,3 +581,37 @@ test_that("the Group Order input sets the x order of every freqPlot panel", {
         }
     )
 })
+
+test_that("Group By and Color By offer every column but the one in Frequency Of (#453)", {
+    sent <- list()
+    local_mocked_bindings(update_viz_select = function(session, inputId, choices = NULL, selected = NULL, ...) {
+        sent[[inputId]] <<- list(choices = choices, selected = selected)
+    })
+    shiny::testServer(
+        dittoViz_freqPlotServer,
+        args = list(id = "freq", data = shiny::reactive(example_composition)),
+        {
+            suppressWarnings(do.call(session$setInputs, .freq_inputs(var = "condition", group.by = "cell_type")))
+            suppressWarnings(session$setInputs(var = "cell_type"))
+            # The group that is now the frequency variable has to move.
+            expect_setequal(sent$group.by$choices, c("condition", "sample", "batch"))
+            expect_true(sent$group.by$selected %in% sent$group.by$choices)
+            expect_setequal(sent$color.by$choices, c("", "condition", "sample", "batch"))
+
+            # A Reset sends its own selection, which the echo of `var` leaves alone.
+            suppressWarnings(session$setInputs(reset = 1))
+            sent <<- list()
+            suppressWarnings(session$setInputs(var = "sample", group.by = "condition"))
+            expect_null(sent$group.by)
+        }
+    )
+})
+
+test_that("an NA in the grouping column is reported rather than leaving the plot blank (#454)", {
+    d <- example_composition
+    d$condition[d$sample == "P01"] <- NA
+    shiny::testServer(dittoViz_freqPlotServer, args = list(id = "freq", data = shiny::reactive(d)), {
+        suppressWarnings(do.call(session$setInputs, .freq_inputs()))
+        expect_error(suppressWarnings(generate_freqPlot()), "NAs. Offending column: condition")
+    })
+})

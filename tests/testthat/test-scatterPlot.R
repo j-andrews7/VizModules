@@ -650,3 +650,56 @@ test_that("Reset restores several default Hover Data or Split By columns (#449)"
         })
     }
 })
+
+test_that("a numeric Color By an adjustment makes categorical is colored by group (#451)", {
+    shiny::testServer(dittoViz_scatterPlotServer, args = list(id = "s", data = shiny::reactive(example_mtcars)), {
+        suppressWarnings(do.call(session$setInputs, .scatter_inputs(
+            x.by = "wt", y.by = "mpg", color.by = "carb", color.adj.fxn = "as.factor", linear.model = TRUE
+        )))
+        carbs <- as.character(sort(unique(example_mtcars$carb)))
+        expect_equal(color_levels(), carbs)
+        fig <- suppressWarnings(plotly::plotly_build(generate_scatterPlot()))
+        points <- Filter(function(tr) identical(tr$mode, "markers"), fig$x$data)
+        expect_length(unique(vapply(points, function(tr) tr$marker$color[1], character(1))), length(carbs))
+        # One fit line per group, not one for the whole gradient.
+        expect_gt(sum(vapply(fig$x$data, function(tr) identical(tr$mode, "lines"), logical(1))), 1)
+    })
+})
+
+test_that("Plot Order draws with no Color By to order by (#452)", {
+    shiny::testServer(dittoViz_scatterPlotServer, args = list(id = "s", data = shiny::reactive(example_sales)), {
+        for (order in c("increasing", "decreasing")) {
+            suppressWarnings(do.call(session$setInputs, .scatter_inputs(plot.order = order)))
+            expect_s3_class(suppressWarnings(generate_scatterPlot()), "plotly")
+        }
+    })
+})
+
+test_that("a point selection is dropped when the traces or rows it indexes change (#457)", {
+    cases <- list(
+        list(dittoViz_scatterPlotServer, .scatter_inputs(), example_sales, list(color.by = "product_line")),
+        list(dittoViz_yPlotServer, .yplot_inputs(), example_demographics, list(color.by = "department")),
+        list(dittoViz_freqPlotServer, .freq_inputs(), example_composition, list(scale = "count"))
+    )
+    picked <- data.frame(curveNumber = 0, pointNumber = 4:5, x = 0, y = 0)
+    for (case in cases) {
+        rows <- shiny::reactiveVal(case[[3]])
+        shiny::testServer(case[[1]], args = list(id = "m", data = shiny::reactive(rows())), suppressWarnings({
+            do.call(session$setInputs, case[[2]])
+            selected.data(picked)
+            # Neither a styling input nor the same rows reported again move a point.
+            session$setInputs(title.font.size = 20)
+            rows(as.data.frame(as.list(case[[3]]), stringsAsFactors = FALSE))
+            session$flushReact()
+            expect_equal(selected.data(), picked)
+
+            do.call(session$setInputs, case[[4]])
+            expect_null(selected.data())
+
+            selected.data(picked)
+            rows(case[[3]][-(1:3), ])
+            session$flushReact()
+            expect_null(selected.data())
+        }))
+    }
+})

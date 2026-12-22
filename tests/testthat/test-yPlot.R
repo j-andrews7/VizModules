@@ -656,3 +656,27 @@ test_that("the Group Order input sets the x order of the yPlot and its brackets"
         }
     )
 })
+
+test_that("no bracket headroom is reserved in a layout the statistics do not support (#458)", {
+    top <- vapply(c(FALSE, TRUE), function(stats) {
+        out <- NULL
+        shiny::testServer(
+            dittoViz_yPlotServer,
+            args = list(id = "y", data = shiny::reactive(example_demographics)),
+            {
+                suppressWarnings(do.call(session$setInputs, .yplot_inputs(
+                    var = c("satisfaction", "performance"), multivar.aes = "group", stats.enabled = stats
+                )))
+                out <<- y_range_store()$max
+            }
+        )
+        out
+    }, numeric(1))
+    expect_equal(top[2], top[1])
+
+    vars <- c("a", "b")
+    expect_true(.yplot_stats_supported("", vars, "split"))
+    expect_true(.yplot_stats_supported("region", "a", "group"))
+    expect_false(.yplot_stats_supported("region", vars, "split"))
+    expect_false(.yplot_stats_supported(NULL, vars, "color"))
+})

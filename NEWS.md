@@ -32,6 +32,16 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `create_axis_styles()` reads each axis's tick label size and color from `axis.tickfont.size.x`, `axis.tickfont.color.y`, and so on, falling back on `axis.tickfont.size` and `axis.tickfont.color` if not defined for each axis separately. `linePlot()` and `dumbbellPlot()` take the same per-axis arguments, defaulting to the shared ones.
 * `adjust_column_values()` accepts functions as well as function names (#431).
 
+## Deprecations and Removals
+
+### `freqPlot` and `yPlot`
+
+* Removed the Rasterize Jitter and Raster DPI inputs (`do.raster`, `raster.dpi`). plotly draws the points as ordinary markers either way, and the switch turned off highlights and labels and needed the `ggrastr` package (#459).
+
+### `scatterPlot`
+
+* Removed the Multivar Split Dir input (`multivar.split.dir`), which had no effect as Color By takes one column (#460).
+
 ## Bug Fixes
 
 ### All modules
@@ -65,6 +75,14 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * Clearing Lower or Upper Quantile, Bar Height, or Jitter Width uses its default rather than replacing the plot with an error (#447).
 
+### `BarPlot`, `BoxPlot`, `freqPlot`, and `yPlot`
+
+* The value axis is refitted when the data change under the same columns, rather than keeping the old limits and clipping the new values. A limit typed by the user and limits given in `defaults` stay as they are (#441).
+
+### `BarPlot`, `BoxPlot`, `freqPlot`, `SplitBarPlot`, and `yPlot`
+
+* Reset brings back axis limits given in `defaults` after the plotted columns have changed (#455).
+
 ### `BarPlot`, `DotPlot`, and `SplitBarPlot`
 
 * Color scale and label position controls named in `hide.inputs` stay hidden when the fill column or a switch changes (#445).
@@ -81,6 +99,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A missing value in a grouping column no longer breaks the statistics or shifts which observations a paired test pairs, which gave a wrong p-value. Rows with no group take no part in the tests (#381, #383).
 * A result above **Significance Threshold** is always labelled `ns`, where it could be starred if the threshold was below one of the star cut-offs (#384).
 * Groups named `all`, or with ` vs ` in their name, are now compared and labelled like any other (#385).
+* With statistics on, the figure is drawn once at startup and once for a new column or scale, with room for the brackets, rather than twice (#461, #462).
 
 ### `ComplexHeatmap`
 
@@ -112,6 +131,16 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * Facet panels follow factor level order, or sorted order for other columns, and rows with no facet value get an "NA" panel rather than an error or being dropped (#427).
 * The source download of a faceted plot, or of a line plot with several X or Y columns, holds the plotted rows, where it was empty (#407).
 * `dumbbellPlot()` and `linePlot()` accept functions as adjustments, and `linePlot()` a formula as `colour.group.by`, as documented (#431).
+
+### `freqPlot`
+
+* `y.min` and `y.max` given in `defaults` are kept at startup, as in `yPlot` (#456).
+* Group By and Color By offer every categorical column except the current Frequency Of one after it changes. A selection that has become the frequency variable moves to the first group (#453).
+* An `NA` in the Group By, Color By, or Sample column shows a message naming the column rather than a blank plot (#454).
+
+### `freqPlot`, `scatterPlot`, and `yPlot`
+
+* Points selected with the lasso or box are cleared when the data, or an input that regroups the points, change. Their labels used to move to other points (#457).
 
 ### `linePlot`
 
@@ -149,12 +178,19 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 * **Reset** no longer ends the session when `defaults` gives several **Hover Data** or **Split By** columns (#449).
 * A custom model formula must have the plotted Y column alone on its left and use the plotted X column on its right. Others, such as `log(mpg) ~ wt`, used to be drawn in the wrong units and are now rejected with a note (#392).
+* A numeric Color By made categorical with the `as.factor` adjustment function is drawn, with a color, legend entry, and fit line for each group, rather than giving an error (#451).
+* Plot Order "increasing" and "decreasing" no longer give an error without a Color By, and "randomize" keeps the same order between redraws (#452).
 
 ### `SplitBarPlot`
 
 * Alpha By works with any Fill By and Facet By, where most combinations failed with an error (#439).
 * Axis Scale Factor takes effect on Update when Auto Update is off (#444).
 * Reset restores an Alpha By default instead of clearing it (#446).
+
+### `yPlot`
+
+* Reset returns Group By to the column it started on, rather than to one it does not offer, which gave an error (#450).
+* No room for significance brackets is added in multi-variable layouts where no tests are run (#458).
 
 ### Helpers and exported functions
 
@@ -166,9 +202,11 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * In `createModuleApp()` and the `*App()` functions, loading a file no longer resets the controls and table filter of the dataset on screen, a file with no rows is rejected, and replacing a dataset of the same name shows a warning (#414).
 * `createModuleApp()` also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server function that takes them through `...` (#412).
 * A `multiDynamicInput()` row that leaves out a field with no default shows it blank, where a text field used to read "[object Object]" (#415).
+* `setup_axis_range()` no longer returns to a control's previous limits when the headroom changes before the browser has reported the new ones (#461).
 
 ## Documentation
 
+* The `scatterPlot` documentation gives the right default columns and no longer lists a `rows.use` input (#460).
 * The first `linePlot()` example colors its lines by a categorical column, and the `piePlot` documentation names its `sort.slices` defaults key (#432, #435).
 * Fixed the `setup_reactive_defaults()` example, and restored the `register_model_backend()` example, which had been commented out and so ran nothing.
 * New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.

@@ -82,15 +82,7 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
         # Conditionally show/hide Stats tab based on plot type and Y data selection
         observeEvent(c(input$plots, input$var, input$multivar.aes, input$split.by), {
             ridge.only <- length(input$plots) == 1 && input$plots == "ridgeplot"
-            # With several Y variables the comparisons offered here only describe what
-            # is drawn when the variables are the sole faceting dimension: the "group"
-            # and "color" aesthetics replace the x-axis groups with the variable names,
-            # and an additional split.by facets on two dimensions at once, which the
-            # significance brackets cannot be placed against.
-            multivar.reshaped <- length(input$var) > 1 &&
-                (!identical(input$multivar.aes, "split") ||
-                    (!is.null(input$split.by) && any(nzchar(input$split.by))))
-            if (ridge.only || multivar.reshaped) {
+            if (ridge.only || !.yplot_stats_supported(input$split.by, input$var, input$multivar.aes)) {
                 hideTab(inputId = "yPlotTabsetPanel", target = "Stats")
             } else {
                 showTab(inputId = "yPlotTabsetPanel", target = "Stats")
@@ -99,6 +91,9 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
 
         # The comparisons on offer for the current group.by and color.by.
         pair_choices <- function() {
+            if (!isTRUE(input$group.by %in% names(data()))) {
+                return(character(0))
+            }
             color_by <- if (!is.null(input$color.by) && nzchar(input$color.by)) input$color.by else NULL
             generate_pair_strings(data(), input$group.by, color_by)
         }
@@ -133,40 +128,13 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
         last_axis_vars <- reactiveVal(NULL)
 
 
-        # Points gathered from box/lasso selections, accumulated across selections
-        selected.data <- reactiveVal()
-
-        observeEvent(
-            .drawn_event_data("plotly_selected", plot_source, edit_store$drawn),
-            {
-                selected <- event_data("plotly_selected", source = plot_source)
-                selected.full <- rbind(selected.data(), selected)
-                keep <- selected.full[!duplicated(selected.full), ]
-
-                if (nrow(keep) == 0) {
-                    selected.data(NULL)
-                } else {
-                    selected.data(keep)
-                }
-            }
-        )
-
-        observeEvent(input$annotation.clear, {
-            selected.data(NULL)
+        # Points gathered from box/lasso selections, until the traces they index change
+        selected.data <- .setup_point_selection(input, plot_source, edit_store$drawn, data, layout = function() {
+            list(
+                input$var, input$group.by, input$color.by, input$shape.by, input$split.by, input$plots,
+                input$multivar.aes, input$multivar.split.dir, input$var.adj.fxn, x_order()
+            )
         })
-
-        # Selections are held as trace/point indices, which only describe the layout
-        # they were made on, so they are dropped when that layout changes.
-        observeEvent(
-            c(
-                input$var, input$group.by, input$color.by, input$shape.by,
-                input$split.by, input$plots
-            ),
-            {
-                selected.data(NULL)
-            },
-            ignoreInit = TRUE
-        )
 
         default_palette_name <- "dittoColors"
         palette_lookup <- flatten_palette_options(default_palettes()[["choices"]])
@@ -266,6 +234,8 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             char.choices <- c("", names(data())[vapply(data(), function(x) !is.numeric(x), logical(1))])
             num.choices <- c("", names(data())[vapply(data(), is.numeric, logical(1))])
             choices <- c("", names(data()))
+            # The capped pool the UI offers (see dittoViz_yPlotInputsUI()).
+            group.choices <- c("", discrete_choices(data(), keep = get_default(defaults, "group.by", NULL)))
 
             # `var` may hold several columns; the reset limits must span all of them.
             default.var <- get_default(defaults, "var", num.choices[2], function(x) all(x %in% num.choices))
@@ -279,15 +249,13 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
                 data_col_y = default.var,
                 axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
             )
-            max.y <- if (!is.null(y.range)) y.range$max else 1
-            min.y <- if (!is.null(y.range)) y.range$min else 0
 
             # Data
             update_viz_select(session, "var",
                 choices = num.choices[nzchar(num.choices)],
                 selected = default.var)
             update_viz_select(session, "group.by",
-                selected = get_default(defaults, "group.by", char.choices[2], function(x) x %in% char.choices))
+                selected = get_default(defaults, "group.by", group.choices[2], function(x) x %in% group.choices))
             update_viz_select(session, "color.by",
                 selected = get_default(defaults, "color.by", "", function(x) x == "" || x %in% char.choices))
             update_viz_select(session, "shape.by",
@@ -301,13 +269,10 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             # Adjustments
             update_viz_select(session, "var.adjustment", selected = default.adjustment)
             update_viz_select(session, "var.adj.fxn", selected = default.adj.fxn)
-            reset.y.min <- get_default(defaults, "y.min", min.y, is.numeric)
-            reset.y.max <- get_default(defaults, "y.max", max.y, is.numeric)
-            y_range_store(list(min = reset.y.min, max = reset.y.max))
-            updateNumericInput(session, "y.min", value = reset.y.min)
-            updateNumericInput(session, "y.max", value = reset.y.max)
-            updateMaterialSwitch(session, "do.raster", value = get_default(defaults, "do.raster", FALSE, is.logical))
-            updateNumericInput(session, "raster.dpi", value = get_default(defaults, "raster.dpi", 600, is.numeric))
+            y_limits$reset(
+                y.range %||% list(min = 0, max = 1),
+                list(default.var, blank_to_null(default.adjustment), blank_to_null(default.adj.fxn))
+            )
 
             # Jitter
             updateNumericInput(session, "jitter.size", value = get_default(defaults, "jitter.size", 1, is.numeric))
@@ -400,9 +365,11 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             if (!isTRUE(input$stats.enabled)) {
                 return(NULL)
             }
-            # No brackets are drawn with the values on the x-axis, and a free scale
-            # gives each panel its own range, which one shared limit cannot reserve.
+            # No brackets are drawn with the values on the x-axis or in a layout the
+            # tests do not support, and a free scale gives each panel its own range,
+            # which one shared limit cannot reserve.
             if ("ridgeplot" %in% input$plots ||
+                !.yplot_stats_supported(input$split.by, input$var, input$multivar.aes) ||
                 .yplot_free_y(input$split.by, input$var, input$multivar.aes, input$split.adjust)) {
                 return(NULL)
             }
@@ -433,31 +400,23 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
         # What the plot actually draws with. The limits are pushed into the y.min and
         # y.max controls below, which is a client round-trip; reading the store rather
         # than the raw inputs means the echo of a limit just set costs no rebuild.
-        y_range_store <- setup_axis_range(
-            input, session,
-            headroom = stat_headroom, params = params
+        # They are refitted, in the units plotted, when var, its adjustment, or the
+        # data change. Limits given as y.min/y.max defaults stand until var or its
+        # adjustment first changes.
+        y_limits <- .setup_fitted_range(
+            input, session, data,
+            fit = function() {
+                .calculate_range(
+                    df = as_plotted(data(), req(input$var), input$var.adjustment, input$var.adj.fxn),
+                    data_col_y = input$var, axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
+                )
+            },
+            key = function() {
+                list(input$var, blank_to_null(input$var.adjustment), blank_to_null(input$var.adj.fxn))
+            },
+            defaults = defaults, headroom = stat_headroom, params = params
         )
-
-        # Update y-axis range when var (y data) column or its adjustment is changed:
-        # the limits are in the units plotted. Limits given as y.min/y.max defaults
-        # stand until one of those first changes.
-        seeded_limits <- .seed_axis_limits(defaults, "y.min", "y.max")
-        observeEvent(c(input$var, input$var.adjustment, input$var.adj.fxn), {
-            y_range <- .calculate_range(
-                df = as_plotted(data(), input$var, input$var.adjustment, input$var.adj.fxn),
-                data_col_y = input$var, axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
-            )
-            y_range <- seeded_limits(y_range, list(
-                input$var, blank_to_null(input$var.adjustment), blank_to_null(input$var.adj.fxn)
-            ))
-            if (!is.null(y_range)) {
-                y_range_store(list(min = y_range$min, max = y_range$max))
-                updateNumericInput(session, "y.max", value = y_range$max)
-                updateNumericInput(session, "y.min", value = y_range$min)
-            }
-            # Just after setup_axis_range()'s observer and before the render, so the
-            # plot draws once with the new column's limits rather than the old ones.
-        }, priority = 999)
+        y_range_store <- y_limits$store
 
         # Mirrors the facet.cols resolution in generate_yPlot(): several Y variables
         # split into panels of their own even with no split.by set.
@@ -476,6 +435,9 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
         # generate_yPlot().
         draw_yPlot <- function(isolate_fn) {
             req(isolate_fn(input$var))
+            # Frozen while its choices are updated, so read before anything is drawn:
+            # read later, it would abort a figure already built.
+            if (isTRUE(isolate_fn(input$stats.enabled))) isolate_fn(input$stat.pairs)
             notes <- list()
             stats_df <- NULL
 
@@ -651,8 +613,6 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
                 split.nrow = split.nrow,
                 split.ncol = split.ncol,
                 split.adjust = split.adjust,
-                do.raster = isolate_fn(input$do.raster),
-                raster.dpi = isolate_fn(input$raster.dpi),
                 jitter.size = isolate_fn(input$jitter.size),
                 jitter.width = isolate_fn(input$jitter.width),
                 jitter.color = isolate_fn(input$jitter.color),
@@ -703,10 +663,8 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
 
             # Statistical annotations. With several Y variables the tests are run per
             # variable against dittoViz's reshaped data, which only lines up with what
-            # is drawn while the variables are the sole faceting dimension (the "split"
-            # aesthetic with no split.by) and the x-axis groups are left intact. The
-            # Stats tab is hidden for the other multi-variable layouts.
-            stats.supported <- !multivar || identical(facet.cols, "var.which")
+            # is drawn in some multi-variable layouts. The Stats tab is hidden for the rest.
+            stats.supported <- .yplot_stats_supported(split.by, y.vars, multivar.aes)
 
             # The values as plotted, which is what is tested and what the brackets
             # are measured against (NULL when the adjustment leaves them non-numeric).
@@ -767,10 +725,8 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
                 )
             }
 
-            # Highlight and label individual jitter points. Rasterized jitter is drawn
-            # as a single image, so there are no points left to match against.
-            jitter.drawn <- "jitter" %in% isolate_fn(input$plots) &&
-                !isTRUE(isolate_fn(input$do.raster))
+            # Highlight and label individual jitter points.
+            jitter.drawn <- "jitter" %in% isolate_fn(input$plots)
             annos <- NULL
 
             if (jitter.drawn && !is.null(annotate.by)) {
@@ -1016,6 +972,26 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
     }
 
     list(df = plotted, y = y, facet.by = facet.by, per.facet = per.facet)
+}
+
+#' Can a yPlot's comparisons be tested and drawn in this layout?
+#'
+#' With several Y variables, the comparisons only describe what is drawn when the
+#' variables are the sole faceting dimension. The `"group"` and `"color"` aesthetics
+#' replace the x-axis groups with the variable names, and an additional `split.by`
+#' facets on two dimensions at once, which the significance brackets cannot be placed
+#' against.
+#'
+#' @param split.by,vars,multivar.aes The module's inputs of the same names.
+#'
+#' @return `TRUE` when they can.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_yplot_stats_supported
+#' @keywords internal
+.yplot_stats_supported <- function(split.by, vars, multivar.aes) {
+    length(vars) <= 1 ||
+        ((!nz_value(multivar.aes) || identical(multivar.aes, "split")) && !any(nzchar(split.by)))
 }
 
 #' Does a yPlot give each facet panel its own y scale?

@@ -61,8 +61,13 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         plot_source <- session$ns("freq")
         edit_store <- setup_manual_edits(input, session, plot_source)
 
-        # Points gathered from box/lasso selections, accumulated across selections
-        selected.data <- reactiveVal()
+        # Points gathered from box/lasso selections, until the traces they index change
+        selected.data <- .setup_point_selection(input, plot_source, edit_store$drawn, data, layout = function() {
+            list(
+                input$var, input$sample.by, input$group.by, input$color.by,
+                input$vars.use, input$plots, input$scale, input$max.normalize, x_order()
+            )
+        })
 
         # Axis-defining variables at the last build; when they change we drop any
         # persisted manual axis-title text so the title regenerates.
@@ -128,24 +133,39 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             }
             update_viz_select(session, "var", choices = cat.choices, selected = var.sel)
 
-            group.choices <- setdiff(cat.choices, var.sel)
+            update_group_choices(setdiff(cat.choices, var.sel))
+        }, ignoreNULL = TRUE, priority = 998)
+
+        # Group By and Color By offer every usable column but the one in Frequency Of.
+        # A selection that has stopped being on offer moves to the first group, or
+        # to no color. `group_choices` is what the controls were last given.
+        group_choices <- NULL
+        update_group_choices <- function(choices) {
+            group_choices <<- choices
             group.current <- isolate(input$group.by)
-            if (!is.null(group.current) && !group.current %in% group.choices) {
+            if (!is.null(group.current) && !group.current %in% choices) {
                 freezeReactiveValue(input, "group.by")
-                update_viz_select(session, "group.by", choices = group.choices,
-                    selected = if (length(group.choices)) group.choices[1] else "")
-            } else {
-                update_viz_select(session, "group.by", choices = group.choices, selected = group.current)
+                group.current <- if (length(choices)) choices[1] else ""
             }
+            update_viz_select(session, "group.by", choices = choices, selected = group.current)
 
             color.current <- isolate(input$color.by)
-            if (!is.null(color.current) && nzchar(color.current) && !color.current %in% group.choices) {
+            if (nz_value(color.current) && !color.current %in% choices) {
                 freezeReactiveValue(input, "color.by")
-                update_viz_select(session, "color.by", choices = c("", group.choices), selected = "")
-            } else {
-                update_viz_select(session, "color.by", choices = c("", group.choices), selected = color.current)
+                color.current <- ""
             }
-        }, ignoreNULL = TRUE, priority = 998)
+            update_viz_select(session, "color.by", choices = c("", choices), selected = color.current)
+        }
+        # Skipped when they already offer the right columns, as after a Reset, whose
+        # own selections must stand.
+        observeEvent(input$var, ignoreInit = TRUE, {
+            cat.choices <- req(cat_choice_cache())
+            req(input$var %in% cat.choices)
+            choices <- setdiff(cat.choices, input$var)
+            if (!identical(choices, group_choices)) {
+                update_group_choices(choices)
+            }
+        }, priority = 998)
 
         # The facets are the levels of `var`, so its levels are what can be chosen.
         observeEvent(input$var, ignoreInit = TRUE, {
@@ -221,38 +241,6 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                 selected = default_stat_pairs(defaults, pair_strings)
             )
         }, priority = 998)
-
-        # Selections are held as trace/point indices, which only describe the layout
-        # they were made on, so they are dropped when that layout changes.
-        observeEvent(
-            c(
-                input$var, input$sample.by, input$group.by, input$color.by,
-                input$vars.use, input$plots, input$scale, input$max.normalize
-            ),
-            {
-                selected.data(NULL)
-            },
-            ignoreInit = TRUE
-        )
-
-        observeEvent(
-            .drawn_event_data("plotly_selected", plot_source, edit_store$drawn),
-            {
-                selected <- event_data("plotly_selected", source = plot_source)
-                selected.full <- rbind(selected.data(), selected)
-                keep <- selected.full[!duplicated(selected.full), ]
-
-                if (nrow(keep) == 0) {
-                    selected.data(NULL)
-                } else {
-                    selected.data(keep)
-                }
-            }
-        )
-
-        observeEvent(input$annotation.clear, {
-            selected.data(NULL)
-        })
 
         # ---- Colour picker -------------------------------------------------------
         default_palette_name <- "dittoColors"
@@ -346,32 +334,26 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         # What the plot actually draws with. The limits are pushed into the y.min and
         # y.max controls below, which is a client round-trip; reading the store rather
         # than the raw inputs means the echo of a limit just set costs no rebuild.
-        y_range_store <- setup_axis_range(
-            input, session,
-            headroom = stat_headroom, params = params
-        )
-
-        observeEvent(
-            c(input$var, input$sample.by, input$group.by, input$color.by,
-              input$vars.use, input$scale, input$max.normalize),
-            {
-                summ <- summary_df()
-                req(summ)
-                y.col <- .freq_y_col(input$scale, input$max.normalize)
-                y_range <- .calculate_range(
-                    df = summ, data_col_y = y.col,
+        # They are refitted when an input the table depends on, or the data, change.
+        # Limits given as y.min/y.max defaults stand until one of those inputs does.
+        y_limits <- .setup_fitted_range(
+            input, session, data,
+            fit = function() {
+                .calculate_range(
+                    df = req(summary_df()), data_col_y = .freq_y_col(input$scale, input$max.normalize),
                     axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
                 )
-                if (!is.null(y_range)) {
-                    y_range_store(list(min = y_range$min, max = y_range$max))
-                    updateNumericInput(session, "y.max", value = y_range$max)
-                    updateNumericInput(session, "y.min", value = y_range$min)
-                }
             },
-            # Just after setup_axis_range()'s observer and before the render, so the
-            # plot draws once with the new limits rather than the old ones.
-            priority = 999
+            key = function() {
+                list(
+                    input$var, blank_to_null(input$group.by), blank_to_null(input$sample.by),
+                    blank_to_null(input$color.by), .freq_selected_vars(input$vars.use),
+                    input$scale, isTRUE(input$max.normalize)
+                )
+            },
+            defaults = defaults, headroom = stat_headroom, params = params
         )
+        y_range_store <- y_limits$store
 
         # ---- Reset ---------------------------------------------------------------
         observeEvent(input$reset, {
@@ -404,47 +386,42 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                 character(0)
             }
 
+            vars.use.default <- get_default(defaults, "vars.use", "",
+                function(x) all(x == "") || all(x %in% vars.use.choices))
+            scale.default <- get_default(defaults, "scale", "percent")
+            max.normalize.default <- get_default(defaults, "max.normalize", FALSE, is.logical)
+
             # Data
+            group_choices <<- group.choices
             update_viz_select(session, "var", choices = cat.choices, selected = var.default)
             update_viz_select(session, "group.by", choices = group.choices, selected = group.default)
             update_viz_select(session, "color.by", choices = c("", group.choices), selected = color.default)
             update_viz_select(session, "sample.by", choices = c("", sample.choices), selected = sample.default)
-            update_viz_select(session, "vars.use",
-                choices = vars.use.choices,
-                selected = get_default(defaults, "vars.use", "",
-                    function(x) all(x == "") || all(x %in% vars.use.choices))
-            )
+            update_viz_select(session, "vars.use", choices = vars.use.choices, selected = vars.use.default)
             update_viz_select(session, "plots",
                 selected = get_default(defaults, "plots", c("boxplot", "jitter")))
 
             # Scale
-            update_viz_select(session, "scale", selected = get_default(defaults, "scale", "percent"))
-            updateMaterialSwitch(session, "max.normalize",
-                value = get_default(defaults, "max.normalize", FALSE, is.logical))
+            update_viz_select(session, "scale", selected = scale.default)
+            updateMaterialSwitch(session, "max.normalize", value = max.normalize.default)
 
             reset.summary <- .freq_summary(
                 df, var = var.default, sample.by = blank_to_null(sample.default),
                 group.by = group.default, color.by = blank_to_null(color.default),
-                scale = get_default(defaults, "scale", "percent"),
-                max.normalize = get_default(defaults, "max.normalize", FALSE, is.logical)
+                scale = scale.default, max.normalize = max.normalize.default,
+                vars.use = .freq_selected_vars(vars.use.default)
             )
             reset.range <- if (!is.null(reset.summary)) {
                 .calculate_range(
-                    df = reset.summary,
-                    data_col_y = .freq_y_col(
-                        get_default(defaults, "scale", "percent"),
-                        get_default(defaults, "max.normalize", FALSE, is.logical)
-                    ),
+                    df = reset.summary, data_col_y = .freq_y_col(scale.default, max.normalize.default),
                     axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
                 )
-            } else {
-                NULL
             }
-            reset.y.min <- get_default(defaults, "y.min", if (!is.null(reset.range)) reset.range$min else 0)
-            reset.y.max <- get_default(defaults, "y.max", if (!is.null(reset.range)) reset.range$max else NA)
-            y_range_store(list(min = reset.y.min, max = reset.y.max))
-            updateNumericInput(session, "y.min", value = reset.y.min)
-            updateNumericInput(session, "y.max", value = reset.y.max)
+            y_limits$reset(reset.range %||% list(min = 0, max = NA), list(
+                var.default, blank_to_null(group.default), blank_to_null(sample.default),
+                blank_to_null(color.default), .freq_selected_vars(vars.use.default),
+                scale.default, isTRUE(max.normalize.default)
+            ))
 
             # Jitter
             updateNumericInput(session, "jitter.size", value = get_default(defaults, "jitter.size", 1, is.numeric))
@@ -452,8 +429,6 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             updateColourInput(session, "jitter.color", value = get_default(defaults, "jitter.color", "#000000"))
             updateNumericInput(session, "hover.round.digits",
                 value = get_default(defaults, "hover.round.digits", 5, is.numeric))
-            updateMaterialSwitch(session, "do.raster", value = get_default(defaults, "do.raster", FALSE, is.logical))
-            updateNumericInput(session, "raster.dpi", value = get_default(defaults, "raster.dpi", 600, is.numeric))
 
             # Box
             updateMaterialSwitch(session, "boxplot.show.outliers",
@@ -512,6 +487,9 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
         # no side effects; the styling inputs are applied in generate_freqPlot().
         draw_freqPlot <- function(isolate_fn) {
             req(isolate_fn(input$var), isolate_fn(input$group.by))
+            # Frozen while its choices are updated, so read before anything is drawn:
+            # read later, it would abort a figure already built.
+            if (isTRUE(isolate_fn(input$stats.enabled))) isolate_fn(input$stat.pairs)
             notes <- list()
             stats_df <- NULL
 
@@ -539,7 +517,9 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             summ <- .freq_summary(
                 df, var = var.col, sample.by = sample.col, group.by = group.col,
                 color.by = color.col, scale = scale.arg, max.normalize = max.normalize,
-                vars.use = vars.use
+                vars.use = vars.use,
+                # dittoViz says what is wrong with the columns, e.g. an NA group.
+                on.error = function(e) validate(need(FALSE, conditionMessage(e)))
             )
             req(summ, nrow(summ) > 0)
 
@@ -615,8 +595,6 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                 split.nrow = split.nrow,
                 split.ncol = split.ncol,
                 split.adjust = split.adjust,
-                do.raster = isolate_fn(input$do.raster),
-                raster.dpi = isolate_fn(input$raster.dpi),
                 jitter.size = isolate_fn(input$jitter.size),
                 jitter.width = isolate_fn(input$jitter.width),
                 jitter.color = isolate_fn(input$jitter.color),
@@ -714,11 +692,8 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             }
 
             # Highlight and label individual jitter points, which here are samples.
-            # Rasterized jitter is drawn as a single image, so there are no points
-            # left to match against.
             annotate.by <- na_to_null(isolate_fn(input$annotate.by))
-            jitter.drawn <- "jitter" %in% isolate_fn(input$plots) &&
-                !isTRUE(isolate_fn(input$do.raster))
+            jitter.drawn <- "jitter" %in% isolate_fn(input$plots)
             annos <- NULL
 
             if (jitter.drawn && !is.null(annotate.by)) {
