@@ -1,11 +1,11 @@
 # Launch the VizModules module gallery
 
-Builds the **VizModules Gallery**: one tab per plot module, each opening
-on a bundled example dataset with the module's main features already
-switched on (significance brackets, highlighted and labelled points, fit
-lines, reference lines, annotation tracks and splits, and so on), plus a
-**Figure Builder** tab for composing several modules into one
-multi-panel figure and exporting it as an editable SVG.
+Builds the **VizModules Gallery**: every plot module on its own tab,
+each opening on a bundled example dataset with the module's main
+features already switched on (significance brackets, highlighted and
+labelled points, fit lines, reference lines, annotation tracks and
+splits, and so on), plus a **Figure Builder** tab for composing several
+modules into one multi-panel figure and exporting it as an editable SVG.
 
 ## Usage
 
@@ -36,10 +36,15 @@ and `server`.
 
 ## Details
 
-Every tab carries the module's full set of controls and a filterable
-data table beneath the plot, so the gallery doubles as a tour of what
-each module can do. The example settings each tab opens on are the same
-ones the module's own `*App()` function (e.g.
+The **Overview** lists every module as a card that opens its tab, and
+the tabs sit in navbar menus under the same headings: Distributions,
+Comparisons, Relationships, and Composition. Every tab carries the
+module's full set of controls, a link to its reference page, and a
+filterable data table beneath the plot. A module starts the first time
+its tab is opened, so the gallery launches quickly.
+
+The example settings each tab opens on are the same ones the module's
+own `*App()` function (e.g.
 [`plotthis_BoxPlotApp()`](https://j-andrews7.github.io/VizModules/reference/plotthis_BoxPlotApp.md))
 and the Figure Builder start from, so any of them can be reproduced by
 passing the same `defaults` to the module in your own app.
@@ -69,10 +74,12 @@ Jared Andrews
 
 ``` r
 library(VizModules)
-app <- moduleGalleryApp()
-if (interactive()) runApp(app)
+# Interactive only, as building the Heatmap tab loads its Bioconductor packages.
+if (interactive()) {
+    runApp(moduleGalleryApp())
 
-# The UI and server separately, e.g. for a deployment app.R:
-parts <- moduleGalleryApp(return_components = TRUE)
-if (interactive()) shinyApp(parts$ui, parts$server)
+    # The UI and server separately, e.g. for a deployment app.R:
+    parts <- moduleGalleryApp(return_components = TRUE)
+    shinyApp(parts$ui, parts$server)
+}
 ```

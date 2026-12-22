@@ -33,6 +33,15 @@ tests cover hostile calls nested inside allowed ones.
   separately (**X Tick Label Size**, **Y Tick Label Size**, **X Tick
   Label Color**, **Y Tick Label Color**).
 
+#### Module gallery and Figure Builder
+
+- The gallery opens on an **Overview** in place of the About tab, with a
+  card for each module that shows a small drawing of the plot, says what
+  it is for, and opens its tab. Module tabs are grouped into menus under
+  the same headings, and each links to its reference page.
+- The gallery opens faster, as each module now starts the first time its
+  tab is opened.
+
 #### `DotPlot` and `scatterPlot`
 
 - The size legend now keeps its spacing at any plot size. Its title,
@@ -171,6 +180,8 @@ tests cover hostile calls nested inside allowed ones.
 
 #### Module gallery and Figure Builder
 
+- The Figure Builder’s canvas is a white page with light gridlines, as
+  intended, where it used to be plain grey.
 - The Figure Builder accepts uploaded files with blank or repeated
   column headers, naming them as
   [`read.csv()`](https://rdrr.io/r/utils/read.table.html) would

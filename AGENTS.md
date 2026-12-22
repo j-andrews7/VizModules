@@ -115,7 +115,10 @@ Each module also has one entry in `.module_showcase()`
 the Figure Builder, and the example every `*App()` opens on. Its
 `defaults` switch on the module’s main features, and the bundled data
 (`data-raw/generate_example_data.R`) is built so they have something to
-show; `tests/testthat/test-showcase.R` checks both.
+show; `tests/testthat/test-showcase.R` checks both. The entry’s `group`
+and `description`, plus a `vizmodules-glyph-<id>` symbol in
+`inst/src/moduleGalleryGlyphs.svg`, make its card on the gallery’s
+Overview.
 
 ### Critical Namespace Pattern for Wrapper Modules
 

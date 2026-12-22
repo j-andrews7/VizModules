@@ -780,8 +780,15 @@ That one entry gives it a tab in the gallery
 ([`moduleGalleryApp()`](https://j-andrews7.github.io/VizModules/reference/moduleGalleryApp.md)),
 a place in the Figure Builder, and the example its `*App()` opens on. It
 holds the module’s three functions, a `label` and a shorter `tab_label`,
-the `.example_datasets()` entry it is shown on, and the `defaults` it
-opens with.
+the `module` stem its functions share, the gallery `group` and
+one-sentence `description` its Overview card shows, the
+`.example_datasets()` entry it is shown on, and the `defaults` it opens
+with.
+
+Draw its mini-plot for the gallery’s Overview: a
+`<symbol id="vizmodules-glyph-<id>">` in
+`inst/src/moduleGalleryGlyphs.svg`, in the same colors and 120 x 64
+canvas as the others.
 
 Make those `defaults` show the module off: switch on its distinctive
 features (statistics, highlights, fit lines, annotations, splits), not

@@ -65,6 +65,11 @@
 <li>The Axes tab sets the tick label size and color of each axis separately (<strong>X Tick Label Size</strong>, <strong>Y Tick Label Size</strong>, <strong>X Tick Label Color</strong>, <strong>Y Tick Label Color</strong>).</li>
 </ul></div>
 <div class="section level4">
+<h4 id="module-gallery-and-figure-builder-0-7-0">Module gallery and Figure Builder<a class="anchor" aria-label="anchor" href="#module-gallery-and-figure-builder-0-7-0"></a></h4>
+<ul><li>The gallery opens on an <strong>Overview</strong> in place of the About tab, with a card for each module that shows a small drawing of the plot, says what it is for, and opens its tab. Module tabs are grouped into menus under the same headings, and each links to its reference page.</li>
+<li>The gallery opens faster, as each module now starts the first time its tab is opened.</li>
+</ul></div>
+<div class="section level4">
 <h4 id="dotplot-and-scatterplot-0-7-0">
 <code>DotPlot</code> and <code>scatterPlot</code>
 <a class="anchor" aria-label="anchor" href="#dotplot-and-scatterplot-0-7-0"></a></h4>
@@ -130,8 +135,9 @@
 <li>The <strong>Facet Title</strong> font inputs style the row strips of a plot split by two variables as well as the column strips, and the right margin makes room for them (<a href="https://github.com/j-andrews7/VizModules/issues/398" class="external-link">#398</a>).</li>
 </ul></div>
 <div class="section level4">
-<h4 id="module-gallery-and-figure-builder-0-7-0">Module gallery and Figure Builder<a class="anchor" aria-label="anchor" href="#module-gallery-and-figure-builder-0-7-0"></a></h4>
-<ul><li>The Figure Builder accepts uploaded files with blank or repeated column headers, naming them as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> would (<a href="https://github.com/j-andrews7/VizModules/issues/409" class="external-link">#409</a>).</li>
+<h4 id="module-gallery-and-figure-builder-0-7-0-1">Module gallery and Figure Builder<a class="anchor" aria-label="anchor" href="#module-gallery-and-figure-builder-0-7-0-1"></a></h4>
+<ul><li>The Figure Builder’s canvas is a white page with light gridlines, as intended, where it used to be plain grey.</li>
+<li>The Figure Builder accepts uploaded files with blank or repeated column headers, naming them as <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code> would (<a href="https://github.com/j-andrews7/VizModules/issues/409" class="external-link">#409</a>).</li>
 <li>A <code>module_registry</code> entry can use wrapper-module functions that take no <code>defaults</code> or <code>resizable</code> argument, or name their data argument differently, and can leave out <code>dataset</code>. The signatures are now documented (<a href="https://github.com/j-andrews7/VizModules/issues/412" class="external-link">#412</a>).</li>
 <li>Panel labels depend only on where the cards are, not on the order they were added (<a href="https://github.com/j-andrews7/VizModules/issues/416" class="external-link">#416</a>).</li>
 </ul></div>

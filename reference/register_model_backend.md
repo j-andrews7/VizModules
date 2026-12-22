@@ -55,7 +55,8 @@ Jacob Martin
 
 ``` r
 # Register a custom backend for dose-response curves (requires drc)
-if (requireNamespace("drc", quietly = TRUE)) {
+# Checked without loading it, which takes a second or so.
+if (nzchar(system.file(package = "drc"))) {
     register_model_backend("drm", list(
         fit = function(formula, data, drc_fct = "LL.4", ...) {
             fct_map <- list(
