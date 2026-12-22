@@ -603,9 +603,8 @@ test_that("each panel of a free x scale has its brackets on its own categories",
 })
 
 test_that("a tibble gives the results of the data frame it holds (#382)", {
-    skip_if_not_installed("tibble")
     expect_equal(
-        compute_pairwise_stats(tibble::as_tibble(iris), "Species", "Sepal.Length"),
+        compute_pairwise_stats(dplyr::as_tibble(iris), "Species", "Sepal.Length"),
         compute_pairwise_stats(iris, "Species", "Sepal.Length")
     )
 })
