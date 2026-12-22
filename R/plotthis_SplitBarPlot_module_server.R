@@ -541,7 +541,8 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
                     p <- p + theme(axis.text.y = element_blank(), axis.ticks.y = element_blank())
                 }
             }
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,

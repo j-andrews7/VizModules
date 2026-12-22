@@ -23,7 +23,7 @@
 #' @import plotly
 #' @importFrom plotthis DensityPlot
 #' @importFrom colourpicker updateColourInput
-#' @importFrom ggplot2 unit
+#' @importFrom ggplot2 theme unit
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -235,7 +235,8 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 position = isolate_fn(input$position)
             )
 
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
 
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
