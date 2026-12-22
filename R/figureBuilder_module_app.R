@@ -324,9 +324,24 @@ function pbEscapeXml(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 }
-// Order a canvas's cards the way a reader scans a figure: top-to-bottom by row,
-// then left-to-right within a row. Cards whose tops differ by less than half the
-// taller card's height are treated as the same row (the 'tol' tolerance below).
+// Order items ({x, y, h}) the way a reader scans a figure: top-to-bottom by row,
+// then left-to-right within a row. Going down the canvas, an item joins the
+// current row while its top is within half the taller one's height of the row's
+// first item, so the order depends only on the layout.
+function pbReadingOrder(items) {
+    var rows = [], row = null;
+    items.slice().sort(function(a, b) { return a.y - b.y || a.x - b.x; }).forEach(function(it) {
+        if (!row || it.y - row[0].y > Math.max(it.h, row[0].h) * 0.5) {
+            row = [];
+            rows.push(row);
+        }
+        row.push(it);
+    });
+    return Array.prototype.concat.apply([], rows.map(function(r) {
+        return r.sort(function(a, b) { return a.x - b.x; });
+    }));
+}
+// A canvas's cards in reading order.
 function pbOrderCards(canvas) {
     var canvasRect = canvas.getBoundingClientRect();
     var items = Array.prototype.map.call(
@@ -341,11 +356,7 @@ function pbOrderCards(canvas) {
             };
         }
     );
-    return items.sort(function(a, b) {
-        var tol = Math.max(a.h, b.h) * 0.5;
-        if (Math.abs(a.y - b.y) > tol) { return a.y - b.y; }
-        return a.x - b.x;
-    });
+    return pbReadingOrder(items);
 }
 // Fill in each card's on-screen panel label from the 'Panel labels' menu, so
 // selecting Upper/Lowercase gives immediate visual feedback (the labels also
@@ -467,15 +478,8 @@ function pbDownloadSVG(canvas) {
         metas.forEach(function(it) {
             if (!it.svg && it.pid && fromServer[it.pid]) { it.svg = fromServer[it.pid]; }
         });
-        // Order panels for labelling the way a reader scans a figure:
-        // top-to-bottom by row, then left-to-right within a row. A row
-        // tolerance groups panels whose tops are roughly aligned.
-        var ordered = metas.slice().sort(function(a, b) {
-            var tol = Math.max(a.h, b.h) * 0.5;
-            if (Math.abs(a.y - b.y) > tol) { return a.y - b.y; }
-            return a.x - b.x;
-        });
-        ordered.forEach(function(it, i) {
+        // Labelled in the same order as on screen.
+        pbReadingOrder(metas).forEach(function(it, i) {
             it.label = pbPanelLabel(i, labelMode);
         });
         var parts = [];

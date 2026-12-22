@@ -118,7 +118,8 @@
   };
 
   const setRowColor = (row, color, triggerChange = false) => {
-    const normalized = normalizeHex(color) || "#000000";
+    // A color that cannot be read leaves the row as it is.
+    const normalized = normalizeHex(color) || row.dataset.value || "#000000";
     const colorInput = row.querySelector(".mc-color-input");
     const textInput = row.querySelector(".mc-text-input");
     const opaqueHex = normalized.length === 9 ? `#${normalized.slice(1, 7)}` : normalized;

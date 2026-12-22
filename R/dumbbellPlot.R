@@ -15,7 +15,8 @@
 #'   the y categories in their order of appearance in `data`. Either way a category keeps its
 #'   colour in every facet.
 #' @param show.legend Logical, whether to display the legend. Default: TRUE.
-#' @param facet.by Optional character, column name to facet plots by. Creates subplots for each unique value. Default: NULL.
+#' @param facet.by Optional character, column name to facet plots by. Creates a subplot for each unique value,
+#'   in level order for a factor and sorted order otherwise, with a last one for missing values. Default: NULL.
 #' @param line.colour Character, hex color for the connecting lines between dumbbell points. Default: "gray80".
 #' @param point.size Numeric, diameter of the markers in pixels. Default: 12.
 #' @param facet.scales Character, controls axis scaling across facets. Options: "fixed" (same for all), "free" (independent),
@@ -59,8 +60,10 @@
 #' @param flip.x Logical, whether to reverse the x-axis direction. Default: FALSE.
 #' @param flip.y Logical, whether to reverse the y-axis direction. Default: FALSE.
 #' @param x.adjustment Optional character or function, transformation to apply to x values.
-#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.
-#' @param order.by Optional character vector, column name(s) to order data by before plotting. Default: NULL.
+#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.
+#' @param order.by Optional character, name of the column whose ascending values give the order of the y categories,
+#'   from the bottom of the axis up. An `x` column is ordered by its adjusted values. Default: `NULL`, the first `x`
+#'   column.
 #'
 #' @return A plotly object representing the interactive dumbbell plot.
 #'
@@ -117,6 +120,10 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
                         flip.x = FALSE, flip.y = FALSE,
                         x.adjustment = NULL, order.by = NULL) {
     
+    if (nrow(data) == 0) {
+        return(empty_plot("There are no rows to plot.", plotly = TRUE))
+    }
+
     # Ensure max 2 x values
     if (!is.null(x) && length(x) > 2) {
         x <- x[1:2]
@@ -166,7 +173,8 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
     }
 
     # Making axis adjustments if the parameters are not NULL
-    if (!is.null(x.adjustment) && x.adjustment != "") {
+    x_names <- x
+    if (is.function(x.adjustment) || nz_value(x.adjustment)) {
         data <- adjust_column_values(df = data, x.col = x, x.adj.fun = x.adjustment)
         x.new <- x
         for (i in seq_along(x)) {
@@ -186,7 +194,7 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
     colour.groups <- if (identical(colour.by, "Y variables")) {
         unique(stats::na.omit(as.character(data[[y]])))
     } else {
-        x
+        x_names
     }
     if (length(palette.selection) > 0 && length(colour.groups) > 0) {
         palette.selection <- resolve_palette(
@@ -195,17 +203,22 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
     }
 
     # Order data if needed
-    order.cols <- order.by
+    drawn <- match(order.by, x_names)
+    order.cols <- if (!is.null(order.by)) ifelse(is.na(drawn), order.by, x[drawn])
     if (is.null(order.cols) && !is.null(x) && length(x) > 0) {
         order.cols <- x[1]
     }
 
     plot_data <- data
     if (!is.null(order.cols) && length(order.cols) > 0 && order.cols[1] %in% names(data)) {
-        plot_data <- data[order(data[[order.cols[1]]]), ]
+        plot_data <- data[order(data[[order.cols[1]]]), , drop = FALSE]
     }
 
-    sharing <- resolve_facet_sharing(facet.scales)
+    # The y axis lists the categories in the order of the rows, in whatever order the
+    # traces are added.
+    if (!is.numeric(plot_data[[y]])) {
+        plot_data[[y]] <- factor(plot_data[[y]], levels = unique(as.character(plot_data[[y]])))
+    }
 
     # Clear per-axis titles when faceting - single titles added as annotations instead
     if (!is.null(facet.by) && facet.by != "") {
@@ -216,28 +229,24 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
     # Main plotting logic
     if (!is.null(facet.by) && facet.by != "") {
         # WITH FACETING
-        facet_levels <- unique(plot_data[[facet.by]])
-
-        plots <- list()
-        first <- TRUE # Ensure figure legend only added to the first subplot
-        for (level in facet_levels) {
-            facet_data <- plot_data[plot_data[[facet.by]] == level, ]
-            plots[[length(plots) + 1]] <- .create_dumbbell_plot(
-                facet_data, x, y, colour.by, palette.selection,
-                line.colour,
-                show.legend = show.legend && first,
-                point.size = point.size
+        panels <- .facet_rows(plot_data[[facet.by]])
+        plots <- lapply(panels, function(rows) {
+            facet_data <- plot_data[rows, , drop = FALSE]
+            if (!resolve_facet_sharing(facet.scales)$shareY) {
+                facet_data <- droplevels(facet_data)
+            }
+            .create_dumbbell_plot(
+                facet_data, x, y, colour.by, palette.selection, line.colour,
+                show.legend = show.legend, point.size = point.size, x.names = x_names
             )
-            first <- FALSE
-        }
-
-        fig <- subplot(
-            plots, nrows = 1, shareX = sharing$shareX, shareY = sharing$shareY,
-            titleX = FALSE, titleY = FALSE, margin = subplot_margin_sides
+        })
+        fig <- .facet_subplot(
+            unname(plots), plot_data, facet.by, nrows = 1, ncols = length(panels), facet.scales,
+            margin = subplot_margin_sides
         )
 
         annotations <- build_facet_annotations(
-            facet_levels, x.title = x.title, y.title = y.title,
+            names(panels), x.title = x.title, y.title = y.title,
             fig = fig, axis.title.font = axis_title_font,
             facet.title.font = list(
                 size = facet.title.font.size, color = facet.title.font.color, family = facet.title.font.family
@@ -247,10 +256,10 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
         # Shared axes leave later panels without a y axis of their own, so the
         # axis lines alone never frame them; draw each panel's border as a shape.
         borders <- build_facet_panel_borders(
-            fig, length(facet_levels),
+            fig, length(panels),
             showline = axis.showline, mirror = axis.mirror,
             linecolor = axis.linecolor, linewidth = axis.linewidth,
-            ncol = length(facet_levels), nrow = 1
+            ncol = length(panels), nrow = 1
         )
 
         fig <- fig |> layout(annotations = annotations)
@@ -261,7 +270,7 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
         # WITHOUT FACETING
         fig <- .create_dumbbell_plot(
             plot_data, x, y, colour.by, palette.selection, line.colour, show.legend,
-            point.size = point.size
+            point.size = point.size, x.names = x_names
         )
     }
 
@@ -306,22 +315,23 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
 #' @param line.colour Character, hex color for the connecting line between dumbbell points.
 #' @param show.legend Logical, whether to display the legend for this subplot.
 #' @param point.size Numeric, diameter of the markers in pixels.
+#' @param x.names Names the x variables are listed under in the legend and looked up under
+#'   in the palette, where `x` holds adjusted copies of them.
 #'
 #' @return A plotly object representing the dumbbell (or single dot) plot for the supplied data.
 #' 
-#' @importFrom stats reformulate
 #'
 #' @author Jacob Martin
 #' @rdname INTERNAL_create_dumbbell_plot
 #' @keywords internal
 .create_dumbbell_plot <- function(data, x, y, colour.by, palette.selection, line.colour, show.legend,
-                                  point.size = 12) {
+                                  point.size = 12, x.names = x) {
     if (is.null(x) || length(x) == 0) {
         return(plot_ly())
     }
 
-    # Initialize empty plot
-    fig <- plot_ly(data, type = "scatter")
+    # No type here: it would add an empty placeholder trace.
+    fig <- plot_ly(data)
 
     # A group's colour, looked up by name (dumbbellPlot() names the palette by
     # group), falling back to position for a caller-supplied unnamed palette.
@@ -391,10 +401,10 @@ dumbbellPlot <- function(data, x, y, colour.by = "X variables", palette.selectio
             fig <- fig |> add_markers(
                 x = data[[x[j]]],
                 y = data[[y]],
-                name = x[j],
-                marker = list(color = colour_of(x[j], j), size = point.size),
+                name = x.names[j],
+                marker = list(color = colour_of(x.names[j], j), size = point.size),
                 showlegend = show.legend,
-                legendgroup = x[j]
+                legendgroup = x.names[j]
             )
         }
     }

@@ -26,6 +26,8 @@ captured \code{legend}, \code{annotations}, \code{colorbar}, and \code{title} ed
 \item{\code{rendered_fig}}{A \code{\link[shiny:reactiveVal]{shiny::reactiveVal()}} holding the
 most recently rendered figure, used to map relayout annotation indices to
 stable, rebuild-proof keys.}
+\item{\code{drawn}}{A \code{\link[shiny:reactiveVal]{shiny::reactiveVal()}} that turns \code{TRUE} at the first
+render, when the figure's plotly events are registered.}
 \item{\code{sent}}{An environment recording the figure last sent to the
 browser, so a render that changes only its layout sends just that.}
 \item{\code{refresh}}{A \code{\link[shiny:reactiveVal]{shiny::reactiveVal()}} the browser bumps, through the

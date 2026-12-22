@@ -79,6 +79,12 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
     }
     faceted <- length(facet.by) > 0 && !isFALSE(facet.by) && any(nzchar(as.character(facet.by)))
 
+    # plotly gives the axes of a native figure their default titles as it evaluates
+    # its traces, and only to an axis without a title of any kind, fonts included.
+    if (inherits(fig, "plotly") && .has_unevaluated_traces(fig)) {
+        fig <- .ensure_built(fig)
+    }
+
     fig <- apply_title_layout(
         fig, input, isolate_fn,
         title_y = title_y, title_x = isolate_fn(input$axis.title.horizontal.position)
@@ -198,6 +204,8 @@ apply_uniform_styling <- function(fig, input, isolate_fn = isolate, facet.by = N
 #' never see each other's entries. Set `options(VizModules.cache = FALSE)` to
 #' turn caching off.
 #'
+#' Data with no rows is never passed to `build`: the plot shows a message saying so.
+#'
 #' @section Three rules keep the cache honest:
 #'
 #' A step that breaks one of these does not fail: it draws a stale plot.
@@ -271,6 +279,8 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
     data_hash <- reactive(rlang::hash(data()))
 
     reactive({
+        # Not every module's data is a data frame, and `nrow()` of anything else is NULL.
+        validate(need(!identical(nrow(data()), 0L), "There are no rows to plot."))
         isolate_fn <- setup_auto_update_logic(input, params, track = track)
         if (isFALSE(getOption("VizModules.cache", TRUE))) {
             return(numbered(build(isolate_fn)))
@@ -305,6 +315,8 @@ cached_structure <- function(build, input, session, data, params = NULL, extra =
         value
     })
 }
+
+
 
 
 #' A reactive that only invalidates when its value changes

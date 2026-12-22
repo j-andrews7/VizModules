@@ -48,7 +48,7 @@ piePlotApp <- function(data_list = NULL, defaults = NULL, hide.inputs = NULL, hi
     if (is.null(data_list)) {
         example <- .module_example("pie")
         data_list <- example$data_list
-        defaults <- utils::modifyList(example$defaults, defaults %||% list())
+        defaults <- .merge_defaults(example$defaults, defaults)
     }
     createModuleApp(
         inputs_ui_fn = piePlotInputsUI,

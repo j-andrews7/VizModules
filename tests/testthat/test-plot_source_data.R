@@ -527,3 +527,58 @@ test_that(".write_source_zip writes each statistics table to its own CSV", {
         c("Data_plot_data.csv", "Data_stats_strata.csv", "Data_stats_pair_wise.csv")
     )
 })
+
+test_that("the plotted rows are exported, not an overlay's (#407)", {
+    shiny::testServer(dittoViz_scatterPlotServer, args = list(data = shiny::reactive(example_sales)), {
+        do.call(session$setInputs, .scatter_inputs())
+        plain <- session$returned()$plot_data
+        expect_equal(nrow(plain), nrow(example_sales))
+        models <- list(list(formula = "y ~ x", type = "lm", color = "red", width = 1))
+        for (overlay in list(list(linear.model = TRUE), list(best.fit = TRUE),
+            list(custom.model.enable = TRUE, custom.models = models))) {
+            do.call(session$setInputs, overlay)
+            expect_equal(session$returned()$plot_data, plain, info = names(overlay)[1])
+        }
+    })
+
+    radar <- radarPlot(example_skills, r = "value", theta = "category", group = "player")
+    exported <- collect_source_data(function() radar)$plot_data
+    expect_equal(exported[names(example_skills)], as.data.frame(example_skills), ignore_attr = TRUE)
+})
+
+test_that("faceted and multi-column line plots export every panel's rows", {
+    export <- function(...) {
+        collect_source_data(function() linePlot(mtcars, x = "wt", palette.selection = c("red", "blue", "green"), ...),
+            inputs_reactive = list(x.value = "wt", y.value = c("mpg", "qsec"), facet.by = "gear"))$plot_data
+    }
+    for (rows in list(export(y = "mpg", facet.by = "gear"), export(y = c("mpg", "qsec")),
+        export(y = c("mpg", "qsec"), facet.by = "gear", y.adjustment = "log2"))) {
+        expect_equal(nrow(rows), nrow(mtcars))
+        expect_true(all(c("wt", "mpg", "gear") %in% names(rows)))
+    }
+})
+
+test_that("the archive holds only the plot, its data, and any inputs (#408)", {
+    skip_if_not_installed("rmarkdown")
+    skip_if_not(rmarkdown::pandoc_available())
+    fig <- plotly::plot_ly(mtcars, x = ~mpg, y = ~hp, type = "scatter", mode = "markers")
+    src <- collect_source_data(function() fig)
+    expect_null(src$inputs)
+    f <- withr::local_tempfile(fileext = ".zip")
+    .write_source_zip(f, src)
+    expect_setequal(zip::zip_list(f)$filename, c("Data_plot.html", "Data_plot_data.csv"))
+})
+
+test_that("a plot whose html cannot be written leaves nothing of it in the archive (#408)", {
+    local_mocked_bindings(saveWidget = function(widget, file, ...) {
+        writeLines("half", file)
+        dir.create(sub("\\.html$", "_files", file))
+        stop("no pandoc")
+    })
+    f <- withr::local_tempfile(fileext = ".zip")
+    expect_warning(
+        .write_source_zip(f, list(plot = plotly::plot_ly(), plot_data = data.frame(a = 1))),
+        "needs pandoc"
+    )
+    expect_equal(zip::zip_list(f)$filename, "Data_plot_data.csv")
+})

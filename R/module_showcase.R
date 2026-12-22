@@ -50,6 +50,9 @@
 
 #' Whether the ComplexHeatmap module's Bioconductor dependencies are installed
 #'
+#' Checked without loading them, which takes a few seconds and would otherwise
+#' happen on opening any module's app.
+#'
 #' @return A single logical.
 #'
 #' @author Jared Andrews
@@ -58,8 +61,7 @@
 .heatmap_available <- function() {
     all(vapply(
         c("ComplexHeatmap", "InteractiveComplexHeatmap", "circlize"),
-        requireNamespace, logical(1),
-        quietly = TRUE
+        function(pkg) nzchar(system.file(package = pkg)), logical(1)
     ))
 }
 

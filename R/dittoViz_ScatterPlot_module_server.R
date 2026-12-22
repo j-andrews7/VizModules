@@ -115,6 +115,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         # NOTE: We intentionally don't use colLevels() here because it converts
         # to character then back to factor, which sorts levels alphabetically.
         # ggplot2/dittoViz respect the original factor level order, so we must too.
+        # They are the levels plotted, after any color adjustment: `as.factor` makes
+        # groups of a numeric column.
         color_levels <- reactive({
             df <- data()
             color_by <- input$color.by
@@ -123,7 +125,11 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 return(character(0))
             }
 
-            col_data <- df[[color_by]]
+            # An adjustment that fails on this column is reported by the plot itself.
+            col_data <- tryCatch(
+                adjusted_values(df[[color_by]], input$color.adjustment, input$color.adj.fxn),
+                error = function(e) df[[color_by]]
+            )
 
             if (is.numeric(col_data)) {
                 return(character(0))
@@ -278,30 +284,14 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         # manual title text for that axis so it regenerates for the new variable.
         last_axis_by <- reactiveVal(NULL)
 
-        # dataframe of selected data, which is added to with multiple selections
-        selected.data <- reactiveVal()
-
-        # Observer to add selected data to selected.data
-        observeEvent(
-            event_data("plotly_selected", source = plot_source),
-            {
-                selected <- event_data("plotly_selected", source = plot_source)
-                selected.full <- rbind(selected.data(), selected)
-
-                # Since this is running on every selection, remove duplicates
-                keep <- selected.full[!duplicated(selected.full), ]
-
-                if (nrow(keep) == 0) {
-                    selected.data(NULL)
-                } else {
-                    selected.data(keep)
-                }
-            }
-        )
-
-        # Observer to clear selected data
-        observeEvent(input$annotation.clear, {
-            selected.data(NULL)
+        # Points gathered from box/lasso selections, until the traces they index change
+        selected.data <- .setup_point_selection(input, plot_source, edit_store$drawn, data, layout = function() {
+            list(
+                input$x.by, input$y.by, input$color.by, input$shape.by, input$split.by,
+                input$x.adj.fxn, input$y.adj.fxn, input$color.adj.fxn, input$color.adjustment,
+                input$plot.order, input$show.others, input$split.show.all.others,
+                input$do.contour, input$do.ellipse
+            )
         })
 
         # Reset all inputs to defaults
@@ -325,7 +315,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 selected = get_default(defaults, "shape.by", "", function(x) x == "" || x %in% choices)
             )
             update_viz_select(session, "split.by",
-                selected = get_default(defaults, "split.by", "", function(x) x == "" || x %in% choices)
+                selected = get_default(defaults, "split.by", "", function(x) all(x == "") || all(x %in% choices))
             )
 
             # Adjustments
@@ -382,15 +372,13 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
             # Facets
             updateNumericInput(session, "split.nrow", value = get_default(defaults, "split.nrow", NA, is.numeric))
             updateNumericInput(session, "split.ncol", value = get_default(defaults, "split.ncol", NA, is.numeric))
-            update_viz_select(session, "multivar.split.dir",
-                selected = get_default(defaults, "multivar.split.dir", "col")
-            )
             update_viz_select(session, "split.adjust.scales",
                 selected = get_default(defaults, "split.adjust.scales", "fixed")
             )
 
             # Annotations
             reset_annotation_inputs(session, defaults, choices)
+            selected.data(NULL)
 
             # Legend (legend.show is reset with the other uniform legend inputs)
             updateTextInput(session, "legend.color.title",
@@ -468,7 +456,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 value = get_default(defaults, "do.contour", FALSE, is.logical)
             )
             update_viz_select(session, "hover.data",
-                selected = get_default(defaults, "hover.data", "", function(x) x == "" || x %in% choices)
+                selected = get_default(defaults, "hover.data", "", function(x) all(x == "") || all(x %in% choices))
             )
             updateNumericInput(session, "hover.round.digits",
                 value = get_default(defaults, "hover.round.digits", 5, is.numeric)
@@ -550,7 +538,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             # If input is empty, set to waiver()
             for (input.name in names(waiver.inputs)) {
-                if (waiver.inputs[[input.name]] == "") {
+                if (!nz_value(waiver.inputs[[input.name]])) {
                     waiver.inputs[[input.name]] <- waiver()
                 } else {
                     waiver.inputs[[input.name]] <- as.numeric(.string_to_vector(waiver.inputs[[input.name]]))
@@ -630,7 +618,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 )
             }
 
-            p <- scatterPlot(
+            # Seeded so that a randomized Plot Order is the same on every redraw.
+            p <- with_stable_seed(scatterPlot(
                 data(),
                 x.by = isolate_fn(input$x.by),
                 y.by = isolate_fn(input$y.by),
@@ -670,7 +659,6 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 split.nrow = null.na.inputs$split.nrow,
                 split.ncol = null.na.inputs$split.ncol,
                 split.adjust = list(scales = isolate_fn(input$split.adjust.scales)),
-                multivar.split.dir = isolate_fn(input$multivar.split.dir),
                 shape.panel = as.numeric(.string_to_vector(isolate_fn(input$shape.panel))),
                 rename.color.groups = NULL,
                 rename.shape.groups = NULL,
@@ -678,7 +666,13 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 max.color = isolate_fn(input$max.color),
                 min.value = isolate_fn(input$min.value),
                 max.value = isolate_fn(input$max.value),
-                plot.order = isolate_fn(input$plot.order),
+                # dittoViz orders by the color column, and errors when there is none.
+                plot.order = if (is.null(null.na.inputs$color.by) &&
+                    isTRUE(isolate_fn(input$plot.order) %in% c("increasing", "decreasing"))) {
+                    "unordered"
+                } else {
+                    isolate_fn(input$plot.order)
+                },
                 # dittoViz takes no size scale, but adds `theme` straight onto the
                 # plot (unless show.grid.lines = FALSE, which would add a theme to
                 # it), so a size scale can ride along with the theme.
@@ -704,8 +698,8 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 legend.color.breaks.labels = waiver(),
                 legend.shape.title = null.na.inputs$shape.by,
                 data.out = TRUE
-            )
-            
+            ))
+
             plot_data <- p$Target_data
             # Colour mapping for fit lines â€” palette_values from color.panel() is already
             # fully resolved (match â†’ fallback â†’ rep_len â†’ setNames), so reuse it directly.
@@ -830,12 +824,13 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             if (isolate_fn(input$webgl)) {
                 # Fix hover data issue with toWebGL() when there are layers without proper text attributes
-                # Layers with a single text element (length == 1) are typically background/other layers
+                # Layers whose points share a single text element are typically background/other layers
                 # that don't have meaningful hover data. These interfere with hover functionality when
                 # converted to WebGL, so we skip hover info for them.
                 if (!is.null(fig$x) && !is.null(fig$x$data)) {
                     for (i in seq_along(fig$x$data)) {
-                        if (!is.null(fig$x$data[[i]]$text) && length(fig$x$data[[i]]$text) == 1) {
+                        tr <- fig$x$data[[i]]
+                        if (length(tr$text) == 1 && length(tr$x %||% tr$y) > 1) {
                             fig$x$data[[i]]$hoverinfo <- "skip"
                         }
                     }
@@ -868,9 +863,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 plot_data[is.finite(plot_data[[x.plot]]) & is.finite(plot_data[[y.plot]]), , drop = FALSE]
             }
 
-            # A numeric color.by is a gradient, not groups; grouping by it would fit
-            # one line per distinct value.
-            group_col <- blank_to_null(null.na.inputs$color.by, data(), numeric_is_null = TRUE)
+            # A color plotted as numbers is a gradient, not groups; grouping by it would
+            # fit one line per distinct value.
+            group_col <- blank_to_null(p$cols_used$color.by, plot_data, numeric_is_null = TRUE)
             # Whether the fit and model lines are listed in the legend (off by default).
             lines.in.legend <- isTRUE(isolate_fn(input$model.legend.show))
 
@@ -936,7 +931,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                         user_model <- do.call(.safe_build_model, c(
                             list(formula_text = formula_text,
                                  data         = model_df,
-                                 fit_fn_name  = row$model_type),
+                                 fit_fn_name  = row$model_type,
+                                 y.col        = isolate_fn(input$y.by),
+                                 x.col        = isolate_fn(input$x.by)),
                             extra_args
                         ))
                         if (!is.null(user_model)) {
@@ -957,8 +954,9 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                         } else {
                             notes <- c(notes, list(.structure_note(
                                 paste0(
-                                    "Model '", row_name, "' was rejected. Use only ",
-                                    "data columns and basic math/transform terms ",
+                                    "Model '", row_name, "' was rejected. Put '", isolate_fn(input$y.by),
+                                    "' alone on the left and '", isolate_fn(input$x.by), "' on the right, with ",
+                                    "only data columns and basic math/transform terms ",
                                     "(e.g. '", isolate_fn(input$y.by), " ~ poly(",
                                     isolate_fn(input$x.by), ", 2)')."
                                 ),

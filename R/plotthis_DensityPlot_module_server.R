@@ -22,8 +22,8 @@
 #' @import shiny
 #' @import plotly
 #' @importFrom plotthis DensityPlot
-#' @importFrom colourpicker updateColourInput
-#' @importFrom ggplot2 unit
+#' @importFrom colourpicker colourInput updateColourInput
+#' @importFrom ggplot2 theme unit
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -91,16 +91,10 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
             groups <- palette_groups()
             if (length(groups) == 0) {
                 # No grouping - show single color picker for fill color
-                initial_color <- isolate(input$single.fill.color)
-                if (is.null(initial_color) || !nzchar(initial_color)) {
-                    initial_color <- get_default(
-                        defaults, "single.fill.color", default_palette_values[1], is.character
-                    )
-                }
-                return(colourInput(
-                    ns("single.fill.color"),
+                return(colourInput(ns("single.fill.color"),
                     label = "Fill color",
-                    value = initial_color
+                    value = isolate(input$single.fill.color) %||%
+                        get_default(defaults, "single.fill.color", default_palette_values[1], is.character)
                 ))
             }
 
@@ -208,10 +202,9 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 palcolor_arg <- as.list(palette_values)
             } else {
                 # No grouping - use single fill color
-                single_color <- isolate_fn(input$single.fill.color)
-                if (!is.null(single_color) && nzchar(single_color)) {
-                    palcolor_arg <- list(single_color)
-                }
+                # The input is only built when its tab is first opened.
+                palcolor_arg <- list(isolate_fn(input$single.fill.color) %||%
+                    get_default(defaults, "single.fill.color", default_palette_values[1], is.character))
             }
 
             # Facet rows and columns na to null
@@ -222,11 +215,12 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
             theme_args$panel.spacing.x <- unit(isolate_fn(input$subplot.margin.x), "pt")
             theme_args$panel.spacing.y <- unit(isolate_fn(input$subplot.margin.y), "pt")
 
+            facet <- .plotthis_facet(data(), facet.by)
             p <- DensityPlot(
-                data = data(),
+                data = facet$data,
                 x = isolate_fn(input$x.data),
                 group_by = group.by,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -243,7 +237,8 @@ plotthis_DensityPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
                 position = isolate_fn(input$position)
             )
 
-            fig <- ggplotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
 
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(

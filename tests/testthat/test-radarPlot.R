@@ -104,3 +104,27 @@ test_that("radarPlotInputsUI starts Title Size at 26", {
     html <- as.character(radarPlotInputsUI("radar", df))
     expect_match(html, 'id="radar-title\\.font\\.size"[^>]*value="26"')
 })
+
+test_that("radarPlot leaves out rows in no group, and walks every polygon round in one order (#426)", {
+    polygons <- function(...) {
+        built <- plotly::plotly_build(radarPlot(..., theta = "cat", r = "val"))
+        list(
+            path = vapply(built$x$data, function(t) paste(t$theta, collapse = ""), ""),
+            r = vapply(built$x$data, function(t) paste(t$r, collapse = ""), ""),
+            axis = built$x$layout$polar$angularaxis$categoryarray
+        )
+    }
+    d <- data.frame(cat = c("A", "B", "C", "C", "A", "B", "A"), val = 1:7, grp = c(rep(c("g1", "g2"), each = 3), NA))
+    expect_equal(polygons(d, group = "grp"), list(path = c("ABCA", "ABCA"), r = c("1231", "5645"), axis = c("A", "B", "C")))
+
+    d$cat <- factor(d$cat, levels = c("C", "B", "A"))
+    expect_equal(polygons(d, group = "grp")$path, c("CBAC", "CBAC"))
+    expect_equal(polygons(d[4:6, ])$path, "CBAC")
+    # Categories repeated within a polygon have no single order.
+    expect_equal(polygons(d[1:6, ])$path, "ABCCABA")
+})
+
+test_that("radarPlot draws no placeholder trace (#429)", {
+    built <- plotly::plotly_build(radarPlot(example_skills, theta = "category", r = "value", group = "player"))
+    expect_equal(vapply(built$x$data, function(t) as.character(t$name), ""), unique(as.character(example_skills$player)))
+})

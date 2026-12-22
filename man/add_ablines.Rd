@@ -41,6 +41,11 @@ If style vector lengths don't match the number of lines, only the first
 value of each style vector is used for all lines. If slopes and intercepts have
 different lengths, the shorter one is recycled. When the figure contains subplots
 (e.g., from faceting), lines are replicated across all panels with correct axis references.
+
+Slopes and intercepts are in data units. On a plotly log axis the line is therefore a
+curve, drawn as a path, and only where its values are positive. On a categorical x-axis,
+x is the category's position: counted from 0 on a plotly category axis, and from 1 on an
+axis drawn by \code{\link[plotly:ggplotly]{plotly::ggplotly()}}. A panel with a date x-axis gets no line.
 }
 \examples{
 fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")

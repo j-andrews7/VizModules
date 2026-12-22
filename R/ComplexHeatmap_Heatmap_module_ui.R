@@ -634,17 +634,20 @@ ComplexHeatmap_HeatmapOutputUI <- function(id, resizable = TRUE, fit.width = TRU
         )
     }
     dots <- list(...)
-    .heatmap_float_output(
-        .heatmap_fit_width(
-            InteractiveComplexHeatmap::InteractiveComplexHeatmapOutput(ns("Heatmap"), ...),
+    tagList(
+        div(class = "text-danger", role = "status", textOutput(ns("HeatmapMessage"))),
+        .heatmap_float_output(
+            .heatmap_fit_width(
+                InteractiveComplexHeatmap::InteractiveComplexHeatmapOutput(ns("Heatmap"), ...),
+                ns("Heatmap"),
+                scope = "widget",
+                panels = c("heatmap", "sub_heatmap"),
+                output = TRUE,
+                enable = fit.width
+            ),
             ns("Heatmap"),
-            scope = "widget",
-            panels = c("heatmap", "sub_heatmap"),
-            output = TRUE,
-            enable = fit.width
-        ),
-        ns("Heatmap"),
-        enable = isTRUE(dots$compact) || isTRUE(dots$output_ui_float)
+            enable = isTRUE(dots$compact) || isTRUE(dots$output_ui_float)
+        )
     )
 }
 
@@ -697,15 +700,18 @@ ComplexHeatmap_HeatmapMainOutputUI <- function(id, title = NULL, width = 450, he
             "BiocManager::install('InteractiveComplexHeatmap')."
         )
     }
-    .heatmap_fit_width(
-        InteractiveComplexHeatmap::originalHeatmapOutput(
+    tagList(
+        div(class = "text-danger", role = "status", textOutput(ns("HeatmapMessage"))),
+        .heatmap_fit_width(
+            InteractiveComplexHeatmap::originalHeatmapOutput(
+                ns("Heatmap"),
+                title = title, width = width, height = height, ...
+            ),
             ns("Heatmap"),
-            title = title, width = width, height = height, ...
-        ),
-        ns("Heatmap"),
-        scope = "main",
-        panels = "heatmap",
-        enable = fit.width
+            scope = "main",
+            panels = "heatmap",
+            enable = fit.width
+        )
     )
 }
 

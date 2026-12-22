@@ -13,7 +13,8 @@
 
 #' Put box traces back on the positions ggplot2 dodged them to
 #'
-#' Rewrites the `x` of every box trace in a `ggplotly()` figure so the boxes sit
+#' Rewrites the category positions of every box trace in a `ggplotly()` figure (its
+#' `x`, or its `y` when the boxes are horizontal, as `coord_flip()` draws them) so the boxes sit
 #' where `ggplot2` placed them, then switches `boxmode` to `"overlay"` so
 #' plotly.js leaves them alone.
 #'
@@ -23,7 +24,7 @@
 #'   [.PLOTTHIS_DODGE_WIDTH] for `plotthis`; `dittoViz` uses `vlnplot.width`).
 #' @param box.width Fraction of its slot each box fills, between 0 and 1.
 #'
-#' @return The figure with explicit `x` and `width` on every box trace and
+#' @return The figure with explicit positions and `width` on every box trace and
 #'   `boxmode = "overlay"` in the layout.
 #'
 #' @details `plotly`'s boxplot conversion rebuilds box traces from the layer's
@@ -56,9 +57,11 @@
     stopifnot("plotly" %in% class(fig))
 
     d <- fig$x$data
+    # The other axis holds the values each box is computed from.
+    pos_key <- vapply(d, function(tr) if (identical(tr$orientation, "h")) "y" else "x", character(1))
     is_box <- vapply(
-        d,
-        function(tr) identical(tr$type, "box") && length(tr$x) > 0,
+        seq_along(d),
+        function(i) identical(d[[i]]$type, "box") && length(d[[i]][[pos_key[i]]]) > 0,
         logical(1)
     )
     if (!any(is_box)) {
@@ -83,7 +86,7 @@
     panels <- lapply(unique(panel_of[is_box]), function(pn) {
         idx <- which(is_box & panel_of == pn)
         list(idx = idx, pos = lapply(idx, function(i) {
-            sort(unique(round(suppressWarnings(as.numeric(d[[i]]$x)))))
+            sort(unique(round(suppressWarnings(as.numeric(d[[i]][[pos_key[i]]])))))
         }))
     })
 
@@ -113,8 +116,8 @@
         occupants <- occupants_in(panel$pos)
         for (j in seq_along(panel$idx)) {
             i <- panel$idx[j]
-            key <- round(suppressWarnings(as.numeric(d[[i]]$x)))
-            d[[i]]$x <- vapply(key, function(p) {
+            key <- round(suppressWarnings(as.numeric(d[[i]][[pos_key[i]]])))
+            d[[i]][[pos_key[i]]] <- vapply(key, function(p) {
                 present <- occupants(p)
                 p + dodge.width * ((match(j, present) - 0.5) / length(present) - 0.5)
             }, numeric(1))

@@ -19,12 +19,7 @@
     }
     shiny::testServer(
         server, session = mock, args = list(data = shiny::reactive(df), defaults = defaults),
-        # There is no Plotly widget in the mock session to register relayout events.
-        withCallingHandlers(session$setInputs(reset = 1L), warning = function(w) {
-            if (grepl("^The 'plotly_relayout' event.*is not registered", conditionMessage(w))) {
-                invokeRestart("muffleWarning")
-            }
-        })
+        session$setInputs(reset = 1L)
     )
     sent
 }
@@ -68,4 +63,36 @@ test_that("ComplexHeatmap Reset restores the starting border setting", {
         expect_identical(start, !identical(defaults$border, FALSE))
         expect_identical(.module_reset_value(ComplexHeatmap_HeatmapServer, df, defaults, "border"), start)
     }
+})
+
+test_that("the shared reset helpers cover the axis title size and custom model rows (#411)", {
+    sent <- list()
+    mock <- shiny::MockShinySession$new()
+    mock$sendInputMessage <- function(inputId, message) sent[[inputId]] <<- message
+    reset_axes_inputs(mock, NULL)
+    expect_equal(as.numeric(sent$axis.title.font.size$value), 18)
+
+    models <- list(models1 = list(model_type = "lm", formula = "y ~ x"))
+    reset_lines_inputs(mock, TRUE, list(custom.models = models))
+    expect_equal(sent$custom.models$value, unname(.mdi_value_to_payload(models, NULL)))
+    reset_lines_inputs(mock, TRUE, NULL)
+    expect_true(sent$custom.models$clear)
+})
+
+test_that("plot events are only read once a plot has registered them (#463)", {
+    server <- function(id) shiny::moduleServer(id, function(input, output, session) {
+        store <- setup_manual_edits(input, session, "m-plot")
+    })
+    expect_no_warning(shiny::testServer(server, session$flushReact()))
+    # A figure that registers nothing still gets plotly's own warning.
+    expect_warning(shiny::testServer(server, {
+        store$rendered_fig(plotly::plot_ly())
+        session$flushReact()
+    }), "not registered")
+})
+
+test_that("yPlot Reset restores the starting Group By, not an identifier it does not offer (#450)", {
+    start <- .reset_select_start(dittoViz_yPlotInputsUI("y", example_composition), "y-group.by")
+    expect_equal(start, "sample")
+    expect_equal(.module_reset_value(dittoViz_yPlotServer, example_composition, NULL, "group.by"), start)
 })

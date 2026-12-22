@@ -24,7 +24,7 @@
 #' @importFrom plotthis BoxPlot
 #' @importFrom shinyjs hide show delay
 #' @importFrom shinyWidgets updateMaterialSwitch
-#' @importFrom ggplot2 geom_boxplot
+#' @importFrom ggplot2 coord_cartesian coord_flip
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -123,7 +123,12 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         })
 
         # The comparisons on offer for the current x and group.by.
-        pair_choices <- function() generate_pair_strings(data(), input$x.data, input$group.by)
+        pair_choices <- function() {
+            if (!isTRUE(input$x.data %in% names(data()))) {
+                return(character(0))
+            }
+            generate_pair_strings(data(), input$x.data, input$group.by)
+        }
 
         # The dragged x order the plot draws, NULL for the default one.
         x_order <- setup_level_order(input, session, data, reactive(input$x.data), defaults)
@@ -149,15 +154,12 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             num.choices <- c("", names(data())[vapply(data(), is.numeric, logical(1))])
             default.y <- get_default(defaults, "y.data", num.choices[2], function(x) x %in% num.choices)
 
-            # Limits for the column y.data is being reset to. The y.data observer
-            # only recomputes them when the selection changes, which a reset to the
-            # current column does not.
+            # Limits for the column y.data is being reset to. They are only refitted
+            # when the selection changes, which a reset to the current column does not.
             y.range <- .calculate_range(
                 df = data(), data_col_y = default.y,
                 axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
             )
-            max.y <- if (!is.null(y.range)) y.range$max else 1
-            min.y <- if (!is.null(y.range)) y.range$min else 0
 
             # Data. Group By is the capped pool the UI offers (see plotthis_BoxPlotInputsUI()).
             group.choices <- discrete_choices(data(), keep = get_default(defaults, "group.by", NULL))
@@ -175,11 +177,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             # Adjustments
             updateTextInput(session, "sort_x", value = get_default(defaults, "sort_x", ""))
             updateMaterialSwitch(session, "rotate", value = get_default(defaults, "rotate", FALSE, is.logical))
-            reset.y.min <- get_default(defaults, "y.min", min.y, is.numeric)
-            reset.y.max <- get_default(defaults, "y.max", max.y, is.numeric)
-            y_range_store(list(min = reset.y.min, max = reset.y.max))
-            updateNumericInput(session, "y.min", value = reset.y.min)
-            updateNumericInput(session, "y.max", value = reset.y.max)
+            y_limits$reset(y.range %||% list(min = 0, max = 1), default.y)
 
             # Points
             updateMaterialSwitch(session, "add.points", value = get_default(defaults, "add.points", FALSE, is.logical))
@@ -269,25 +267,20 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         # What the plot actually draws with. The limits are pushed into the y.min and
         # y.max controls below, which is a client round-trip; reading the store rather
         # than the raw inputs means the echo of a limit just set costs no rebuild.
-        y_range_store <- setup_axis_range(
-            input, session,
-            headroom = stat_headroom, params = params
-        )
-
-        # Update y-axis range when y data column is changed. Limits given as
+        # They are refitted when y.data or the data change. Limits given as
         # y.min/y.max defaults stand until y.data first changes.
-        seeded_limits <- .seed_axis_limits(defaults, "y.min", "y.max")
-        observeEvent(input$y.data, {
-            y_range <- .calculate_range(df = data(), data_col_y = input$y.data, axis_scale_factor = .y_axis_scale_factor, grouping = FALSE)
-            y_range <- seeded_limits(y_range, input$y.data)
-            if (!is.null(y_range)) {
-                y_range_store(list(min = y_range$min, max = y_range$max))
-                updateNumericInput(session, "y.max", value = y_range$max)
-                updateNumericInput(session, "y.min", value = y_range$min)
-            }
-            # Just after setup_axis_range()'s observer and before the render, so the
-            # plot draws once with the new column's limits rather than the old ones.
-        }, priority = 999)
+        y_limits <- .setup_fitted_range(
+            input, session, data,
+            fit = function() {
+                .calculate_range(
+                    df = data(), data_col_y = req(input$y.data),
+                    axis_scale_factor = .y_axis_scale_factor, grouping = FALSE
+                )
+            },
+            key = function() input$y.data,
+            defaults = defaults, headroom = stat_headroom, params = params
+        )
+        y_range_store <- y_limits$store
 
         observeEvent(c(input$facet.by, input$x.data),
             {
@@ -311,6 +304,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
         # cached_structure()), so it must have no side effects; the styling
         # inputs are applied to it in generate_BoxPlot().
         draw_BoxPlot <- function(isolate_fn) {
+            # Frozen while its choices are updated, so read before anything is drawn:
+            # read later, it would abort a figure already built.
+            if (isTRUE(isolate_fn(input$stats.enabled))) isolate_fn(input$stat.pairs)
             notes <- list()
             stats_df <- NULL
 
@@ -370,8 +366,9 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             if (!is.null(group.by) && is.numeric(df[[group.by]])) {
                 group.by <- NULL
             }
+            facet <- .plotthis_facet(df, facet.by)
             p <- BoxPlot(
-                data = df,
+                data = facet$data,
                 x = x.col,
                 y = isolate_fn(input$y.data),
                 flip = isolate_fn(input$rotate),
@@ -382,10 +379,10 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 add_point = isolate_fn(input$add.points),
                 pt_size = isolate_fn(input$pt.size),
                 pt_alpha = isolate_fn(input$pt.alpha),
-                jitter_width = isolate_fn(input$jitter.width),
+                jitter_width = .box_num(isolate_fn(input$jitter.width), 0.3),
                 pt_color = isolate_fn(input$pt.color),
                 palcolor = palcolor_arg,
-                facet_by = facet.by,
+                facet_by = facet$facet.by,
                 facet_scales = isolate_fn(input$facet.scale),
                 facet_ncol = facet.ncol,
                 facet_nrow = facet.nrow,
@@ -397,11 +394,20 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 highlight_alpha = isolate_fn(input$highlight.alpha)
             )
 
-            # Remove outliers if jitter points are shown or if user explicitly disabled outliers
-            if (isolate_fn(input$add.points) || !isolate_fn(input$show.outliers)) {
-                p <- p + geom_boxplot(outlier.shape = NA)
+            # plotthis only raises the top of the value axis to y_max; a limit below
+            # the data's maximum has to be set on the plot. Under a free scale it sets
+            # no limits at all.
+            top <- .box_num(y.limits$max, NULL)
+            limits <- p$coordinates$limits$y
+            if (!is.null(top) && !is.null(limits)) {
+                set_limits <- if (isTRUE(isolate_fn(input$rotate))) coord_flip else coord_cartesian
+                p <- suppressMessages(p + set_limits(ylim = c(limits[1], top)))
             }
             fig <- ggplotly(p)
+            # plotthis never draws outliers. They would repeat points already shown.
+            if (isTRUE(isolate_fn(input$show.outliers)) && !isTRUE(isolate_fn(input$add.points))) {
+                fig <- .show_box_outliers(fig)
+            }
             # Put the boxes back on the coordinates ggplot dodged them to, which is
             # where the jitter points already are.
             fig <- .align_box_positions(
@@ -535,6 +541,31 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
         return(plot_source_reactive)
     })
+}
+
+
+#' Draw the outlier points of a figure's boxes
+#'
+#' With `boxpoints` off, plotly also runs the whiskers to the extremes; turning it
+#' on stops them at 1.5 times the interquartile range. The points take the box's
+#' line colour, as ggplot2 draws them.
+#'
+#' @param fig A plotly figure.
+#' @return `fig` with outliers on its box traces.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_show_box_outliers
+#' @keywords internal
+.show_box_outliers <- function(fig) {
+    fig$x$data <- lapply(fig$x$data, function(tr) {
+        if (identical(tr$type, "box")) {
+            tr$boxpoints <- "outliers"
+            tr$marker$color <- tr$line$color
+            tr$marker$opacity <- 1
+        }
+        tr
+    })
+    fig
 }
 
 

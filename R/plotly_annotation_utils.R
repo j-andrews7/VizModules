@@ -83,24 +83,14 @@
     # One field per line: newlines from dittoViz, <br /> from ggplotly(tooltip = "text").
     text_lines <- strsplit(as.character(trace_text), "\\n|<br\\s*/?>")[[1]]
 
-    # Find the line containing the annotation field
-    anno_line <- grep(annotate.by, text_lines, value = TRUE, fixed = TRUE)
-
-    if (length(anno_line) == 0) {
-        return(NULL)
-    }
-
-    # Extract the value after the field name
-    # Try splitting by ": " first (preferred format)
-    anno_parts <- strsplit(anno_line[1], ": ", fixed = TRUE)[[1]]
-    if (length(anno_parts) >= 2) {
-        return(anno_parts[2])
-    }
-
-    # Fallback: try splitting by space
-    anno_parts <- strsplit(anno_line[1], " ", fixed = TRUE)[[1]]
-    if (length(anno_parts) >= 2) {
-        return(anno_parts[2])
+    # The value is the rest of the line opening with the field name. "field: value" is
+    # the preferred format, so it is looked for on every line before "field value".
+    for (prefix in paste0(annotate.by, c(": ", " "))) {
+        anno_line <- text_lines[startsWith(text_lines, prefix)]
+        if (length(anno_line) > 0) {
+            value <- substring(anno_line[1], nchar(prefix) + 1)
+            return(if (nzchar(value)) value else NULL)
+        }
     }
 
     return(NULL)
@@ -480,7 +470,7 @@ create_highlight_annotations <- function(plot_data, fig, annotate.by, highlight_
 #' @param style A named list of styling values with elements `color`, `size`,
 #'   `border.color` and `border.width`. Empty/`NA` elements are left unchanged.
 #' @param default.size Numeric, or `NULL`. Marker size to fall back on for traces
-#'   that carry no explicit size.
+#'   that carry no explicit size. When `NULL`, that is plotly's own default of 6.
 #' @param show.others Logical. Whether "show.others" was enabled in the plot.
 #' @param require.markers Logical. When `TRUE`, only traces drawing point markers are restyled
 #'   (use it when other scatter traces, such as box outlines, come from the same data).
@@ -548,6 +538,8 @@ apply_highlight_styling <- function(fig, annotate.by, highlight_vals, style,
             cur_color[mask] <- style$color
         }
         if (!is.null(style$size) && !is.na(style$size)) {
+            # Points left without a size of their own beside a sized one are not drawn.
+            cur_size <- cur_size %||% rep(6, trace_n)
             cur_size[mask] <- style$size
         }
         if (!is.null(style$border.color) && style$border.color != "") {

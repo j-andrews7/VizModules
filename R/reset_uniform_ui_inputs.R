@@ -33,6 +33,7 @@ reset_axes_inputs <- function(session, defaults = NULL) {
     updateColourInput(session, "title.font.color", value = get_default(defaults, "title.font.color", "#000000"))
     updateNumericInput(session, "title.font.size", value = get_default(defaults, "title.font.size", 26, is.numeric))
     updateNumericInput(session, "axis.title.horizontal.position", value = get_default(defaults, "axis.title.horizontal.position", 0.5, is.numeric))
+    updateNumericInput(session, "axis.title.font.size", value = get_default(defaults, "axis.title.font.size", 18, is.numeric))
     updateColourInput(session, "axis.title.font.color", value = get_default(defaults, "axis.title.font.color", "#000000"))
     update_viz_select(session, "axis.title.font.family", selected = get_default(defaults, "axis.title.font.family", "Arial"))
     updateCheckboxInput(session, "axis.showline", value = get_default(defaults, "axis.showline", TRUE, is.logical))
@@ -114,7 +115,8 @@ reset_lines_inputs <- function(session, include.fit.lines = FALSE, defaults = NU
             value = get_default(defaults, "model.legend.show", FALSE, is.logical)
         )
         updateMaterialSwitch(session, "custom.model.enable", value = get_default(defaults, "custom.model.enable", FALSE, is.logical))
-        updateMultiDynamicInput(session, "custom.models", clear = TRUE)
+        models <- get_default(defaults, "custom.models", NULL, is.list)
+        updateMultiDynamicInput(session, "custom.models", elements = models, clear = length(models) == 0)
     }
     invisible(NULL)
 }

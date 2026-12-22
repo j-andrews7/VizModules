@@ -48,7 +48,7 @@ length determines the number of legend entries.}
 
 \item{digits}{Integer, or \code{NULL}. Decimal places the break labels are
 rounded to. When \code{NULL} (the default), the break values are printed as
-they are.}
+they are. Breaks that come out with the same label share one entry.}
 
 \item{title.size}{Numeric, or \code{NULL}. Font size (px) of the legend
 title annotation. When \code{NULL}, plotly's default is used.}

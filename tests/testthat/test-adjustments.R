@@ -153,3 +153,8 @@ test_that("adjustment_fn is NULL without an adjustment, and as_plotted leaves th
     expect_identical(VizModules:::as_plotted(df, "v", "", ""), df)
     expect_identical(VizModules:::as_plotted(df, "missing", "z-score"), df)
 })
+
+test_that("adjustment_fn takes a function as well as a name (#404)", {
+    expect_equal(adjustment_fn("z-score", log10)(c(1, 10, 100)), c(-1, 0, 1))
+    expect_equal(adjustment_fn(adj.fxn = sqrt)(c(4, 9)), c(2, 3))
+})

@@ -38,13 +38,16 @@
 #'   A grouping that puts every row in its own slice conveys nothing and costs
 #'   a slice label per row, so it falls back to no split.
 #'
+#' @param clustered Whether this dimension is clustered. A hierarchical split
+#'   cuts the dendrogram, so without one there is nothing to split.
+#'
 #' @return A list with `km` (integer, `1L` when unused) and `split` (integer or
 #'   `NULL`), suitable for `Heatmap(row_km = res$km, row_split = res$split, ...)`.
 #'
 #' @author Jared Andrews
 #' @rdname INTERNAL_heatmap_resolve_split
 #' @keywords internal
-.heatmap_resolve_split <- function(method, n, dim_n, split_values = NULL) {
+.heatmap_resolve_split <- function(method, n, dim_n, split_values = NULL, clustered = TRUE) {
     dim_n <- as.integer(dim_n)
     no_split <- list(km = 1L, split = NULL)
 
@@ -87,7 +90,7 @@
 
     n <- suppressWarnings(as.integer(n))
     if (is.null(method) || is.na(method) || !method %in% c("K-means", "Hierarchical") ||
-        length(n) == 0 || is.na(n) || n < 2) {
+        length(n) == 0 || is.na(n) || n < 2 || (method == "Hierarchical" && !isTRUE(clustered))) {
         return(no_split)
     }
 

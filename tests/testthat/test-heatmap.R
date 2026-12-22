@@ -1245,3 +1245,41 @@ test_that("an exported heatmap keeps its cells at the size they were drawn", {
         }
     )
 })
+
+test_that("a heatmap that cannot be drawn gives a message, never a closed session (#421, #422)", {
+    skip_if_not_installed("ComplexHeatmap")
+    skip_if_not_installed("InteractiveComplexHeatmap")
+    skip_if_not_installed("circlize")
+    set.seed(1)
+    df <- data.frame(gene = paste0("g", 1:6), s1 = rnorm(6), s2 = rnorm(6), s3 = rnorm(6))
+    na_row <- df
+    na_row[2, 2:4] <- NA
+    inf_cell <- df
+    inf_cell$s1[1] <- Inf
+    message_for <- function(data = df, ...) {
+        inputs <- utils::modifyList(list(
+            auto.update = TRUE, row_filter = "", column_filter = "", column_key = "",
+            matrix.cols = paste0("s", 1:3), rowname.col = "gene", name = "value"
+        ), list(...))
+        out <- NULL
+        shiny::testServer(ComplexHeatmap_HeatmapServer, args = list(data = shiny::reactive(data)), {
+            do.call(session$setInputs, inputs)
+            session$elapse(1000)
+            out <<- output$HeatmapMessage
+            expect_false(session$isClosed())
+        })
+        out
+    }
+    # Blank inputs mean their defaults, and a hierarchical split needs a dendrogram.
+    expect_equal(message_for(name = ""), "")
+    expect_equal(message_for(column_names_rot = NA, row_gap = NA, title_fontsize = NA), "")
+    expect_equal(message_for(row_split_by = "Hierarchical", row_split_n = 2, cluster_rows = FALSE), "")
+
+    expect_match(message_for(na_row), "Cluster Rows")
+    expect_equal(message_for(na_row, cluster_rows = FALSE), "")
+    expect_match(message_for(inf_cell), "infinite")
+    expect_match(message_for(df[0, ]), "no rows")
+    expect_match(message_for(row_filter = "gene == 'none'"), "No rows match")
+    # Anything else ComplexHeatmap raises.
+    expect_match(message_for(clustering_distance_rows = "nonsense"), "could not be drawn")
+})

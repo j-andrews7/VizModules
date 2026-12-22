@@ -104,7 +104,9 @@
     selector_names <- c("labels", "values", "theta", "r", "group", "dimensions", "var")
     is_selector <- grepl("\\.(by|value|data)$", names(ui_inputs)) | names(ui_inputs) %in% selector_names
     char_inputs <- Filter(function(v) is.character(v) && length(v) > 0, ui_inputs[is_selector])
-    intersect(unique(unlist(char_inputs, use.names = FALSE)), cols)
+    selected <- unique(unlist(char_inputs, use.names = FALSE))
+    # A column drawn after an adjustment is plotted from its `.adj` copy.
+    intersect(c(selected, paste0(selected, ".adj")), cols)
 }
 
 #' Drop the source download's own traffic from an input snapshot
@@ -257,14 +259,16 @@ collect_source_data <- function(plot_reactive,
         plot_data <- full_data
     }
 
-    inp <- data.frame(
-        names  = names(ui_inputs),
-        values = vapply(ui_inputs, function(x) {
-            if (is.null(x) || length(x) == 0) ""
-            else if (length(x) > 1) paste(x, collapse = ", ")
-            else as.character(x)
-        }, character(1))
-    )
+    inp <- if (length(ui_inputs) > 0) {
+        data.frame(
+            names  = names(ui_inputs),
+            values = vapply(ui_inputs, function(x) {
+                if (is.null(x) || length(x) == 0) ""
+                else if (length(x) > 1) paste(x, collapse = ", ")
+                else as.character(x)
+            }, character(1))
+        )
+    }
 
     data_list <- list("plot" = plot, "plot_data" = plot_data, "stats" = stats, "inputs" = inp)
     data_list
@@ -576,13 +580,12 @@ collect_source_data <- function(plot_reactive,
             # saveWidget() shells out to pandoc to inline the widget's assets.
             # On a machine without it the archive used to fail outright, taking
             # the data and the images down with the one file that needed it.
+            html <- file.path(tmp, paste0(safe, "_plot.html"))
             tryCatch(
-                saveWidget(
-                    widget = jqui_resizable(object$plot),
-                    file = file.path(tmp, paste0(safe, "_plot.html")),
-                    selfcontained = TRUE
-                ),
+                saveWidget(widget = jqui_resizable(object$plot), file = html, selfcontained = TRUE),
                 error = function(e) {
+                    # What pandoc was given to work from, not a usable plot.
+                    unlink(html)
                     warning(
                         "Could not write '", safe, "_plot.html' (a ",
                         "self-contained widget needs pandoc installed): ",
@@ -590,6 +593,8 @@ collect_source_data <- function(plot_reactive,
                     )
                 }
             )
+            # saveWidget() leaves the assets it inlined behind.
+            unlink(file.path(tmp, paste0(safe, "_plot_files")), recursive = TRUE)
         }
 
         # Which captured image belongs to this summary. The browser knows a

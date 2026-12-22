@@ -514,6 +514,10 @@ setup_group_colors <- function(input, key, groups, default_palette = NULL,
 #' updateNumericInput(session, "y.max", value = y_range$max)
 #' ```
 #'
+#' With `headroom`, raise the maximum to it before seeding the store. Otherwise
+#' the plot is drawn once with the brackets above the axis, and again when the
+#' echo of the lower maximum is raised.
+#'
 #' @param input The Shiny `input` object from inside `moduleServer()`.
 #' @param session The Shiny `session` object from inside `moduleServer()`.
 #' @param min_key,max_key Character strings — the limit controls' input ids,
@@ -558,6 +562,7 @@ setup_group_colors <- function(input, key, groups, default_palette = NULL,
 setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max",
                              headroom = NULL, params = NULL) {
     store <- reactiveVal(NULL)
+    reported <- NULL
 
     observe({
         pick <- function(key) {
@@ -565,11 +570,21 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
         }
         lo <- pick(min_key)
         hi <- pick(max_key)
+        # A control that has not changed since the last run (this one is for the
+        # headroom) may still hold the limit it had before the server set a new one,
+        # whose echo is on its way. The store has the limit in force.
+        previous <- reported
+        reported <<- list(min = lo, max = hi)
+        current <- isolate(store())
+        if (!is.null(previous) && !is.null(current)) {
+            if (.same_axis_limit(lo, previous$min)) lo <- current$min
+            if (.same_axis_limit(hi, previous$max)) hi <- current$max
+        }
 
         floor_hi <- if (is.null(headroom)) NULL else tryCatch(headroom(), error = function(e) NULL)
-        if (!is.null(floor_hi) && length(floor_hi) == 1 && is.finite(floor_hi) &&
-            !.axis_limit_clears(hi, floor_hi)) {
-            hi <- floor_hi
+        raised <- .raise_to_headroom(hi, floor_hi)
+        if (!identical(raised, hi)) {
+            hi <- raised
             # Keep the control honest about the limit actually in use.
             updateNumericInput(session, max_key, value = hi)
         }
@@ -585,6 +600,97 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
     store
 }
 
+#' Fit an axis's limits to the data, and keep them fitted
+#'
+#' The observer the plot modules share around [setup_axis_range()]. It refits the
+#' limits, just ahead of the render so the plot draws once with them, when an
+#' input the range depends on changes and when the data do:
+#'
+#' - Limits given in `defaults` stand until the columns first change, and again
+#'   after a Reset (see [.seed_axis_limits()]).
+#' - The maximum is raised to `headroom` before it is stored, so the first draw
+#'   already has room for the significance brackets.
+#' - When only the data change (a row filter, say), a limit the user typed is
+#'   kept, and the fitted one is updated.
+#'
+#' @param input,session The Shiny `input` and `session` objects from inside
+#'   `moduleServer()`.
+#' @param data The module's data `reactive`.
+#' @param fit Function of no arguments returning the fitted
+#'   `list(min = , max = )`, or `NULL` when there is nothing to fit.
+#' @param key Function of no arguments identifying the columns the `defaults`
+#'   limits describe (e.g. `function() list(input$x.data, input$y.data)`).
+#' @param watch Function of no arguments returning the inputs a change of which
+#'   refits the limits. Defaults to `key`.
+#' @param defaults A named list of module defaults, or `NULL`.
+#' @param min_key,max_key,headroom,params As for [setup_axis_range()].
+#'
+#' @return A list of `store`, the [setup_axis_range()] store the plot reads, and
+#'   `reset`, a function of `(range, key)` for the module's Reset: it restores the
+#'   `defaults` limits, filling in any not given from `range`, the range fitted to
+#'   the selection being reset to, which `key` identifies.
+#'
+#' @importFrom shiny reactive observeEvent isolate updateNumericInput
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_setup_fitted_range
+#' @keywords internal
+.setup_fitted_range <- function(input, session, data, fit, key, watch = key, defaults = NULL,
+                                min_key = "y.min", max_key = "y.max", headroom = NULL, params = NULL) {
+    seeded_limits <- .seed_axis_limits(defaults, min_key, max_key)
+    # The limits last set here. One in the store that differs was typed by the user.
+    auto <- NULL
+    fitted_for <- NULL
+
+    needed <- reactive({
+        if (is.null(headroom)) NULL else tryCatch(headroom(), error = function(e) NULL)
+    })
+    is_auto <- function(side) {
+        !is.null(auto) && .same_axis_limit(isolate(store())[[side]], auto[[side]])
+    }
+
+    store <- setup_axis_range(input, session, min_key, max_key, params = params, headroom = function() {
+        # A fitted maximum the brackets push up is still a fitted one.
+        if (is_auto("max")) {
+            auto$max <<- .raise_to_headroom(auto$max, needed())
+        }
+        needed()
+    })
+
+    send <- function(range, sides = c("min", "max")) {
+        store(range)
+        for (side in sides) {
+            updateNumericInput(session, c(min = min_key, max = max_key)[[side]], value = range[[side]])
+        }
+    }
+
+    observeEvent(list(watch(), data()), {
+        range <- seeded_limits(fit(), key())
+        if (!is.null(range)) {
+            range$max <- .raise_to_headroom(range$max, needed())
+            typed <- if (identical(watch(), fitted_for)) {
+                Filter(function(side) !is_auto(side), c("min", "max"))
+            } else {
+                character(0)
+            }
+            fitted_for <<- watch()
+            auto <<- range
+            range[typed] <- store()[typed]
+            send(range, setdiff(c("min", "max"), typed))
+        }
+        # Just after setup_axis_range()'s observer and before the render, so the
+        # plot draws once with the new limits rather than the old ones.
+    }, priority = 999)
+
+    list(
+        store = store,
+        reset = function(range, key_to) {
+            auto <<- seeded_limits(range, key_to, reset_from = isolate(key()))
+            send(auto)
+        }
+    )
+}
+
 #' Let axis limits given in `defaults` survive a module's startup
 #'
 #' Modules recompute an axis's limits from the data whenever the columns it
@@ -593,7 +699,8 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
 #' ever drawn. Pass each recomputed range through the function this returns:
 #' while the columns are still the ones the module started on, the `defaults`
 #' limits win (either may be given alone); once they change, the data's range
-#' is used from then on, since the seeded limits described other columns.
+#' is used from then on, since the seeded limits described other columns. A
+#' Reset puts the `defaults` limits back in force (`reset_from`).
 #'
 #' @param defaults A named list of module defaults, or `NULL`.
 #' @param min_key,max_key Character strings — the limit controls' input ids,
@@ -602,7 +709,9 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
 #' @return A function of `(range, key)`, where `range` is a `list(min = , max = )`
 #'   computed from the data (or `NULL`) and `key` identifies the columns it was
 #'   computed for (e.g. `list(input$x.data, input$y.data)`). It returns the range
-#'   to use.
+#'   to use. A Reset passes the range and `key` it is resetting to, with the current
+#'   key as `reset_from`: until the browser reports the restored columns, other keys
+#'   get the data's range without ending the seeding.
 #'
 #' @author Jared Andrews
 #' @rdname INTERNAL_seed_axis_limits
@@ -610,8 +719,14 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
 .seed_axis_limits <- function(defaults, min_key, max_key) {
     start_key <- NULL
     seeding <- TRUE
+    resetting <- FALSE
 
-    function(range, key) {
+    function(range, key, reset_from = NULL) {
+        if (!is.null(reset_from)) {
+            start_key <<- key
+            seeding <<- TRUE
+            resetting <<- !identical(reset_from, key)
+        }
         if (is.null(range) || !seeding) {
             return(range)
         }
@@ -619,8 +734,11 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
             start_key <<- key
         }
         if (!identical(key, start_key)) {
-            seeding <<- FALSE
+            seeding <<- resetting
             return(range)
+        }
+        if (is.null(reset_from)) {
+            resetting <<- FALSE
         }
         range$min <- get_default(defaults, min_key, range$min, is.numeric)
         range$max <- get_default(defaults, max_key, range$max, is.numeric)
@@ -675,6 +793,21 @@ blank_to_null <- function(value, df = NULL, numeric_is_null = FALSE) {
         is.numeric(limit) && limit >= required
 }
 
+#' Raise an axis maximum to the headroom something drawn above the data needs
+#'
+#' @param limit The requested maximum, or `NULL`/`NA` for none.
+#' @param floor The smallest acceptable maximum; `NULL` or a non-finite value
+#'   asks for nothing.
+#'
+#' @return `limit`, or `floor` when `limit` falls short of it.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_raise_to_headroom
+#' @keywords internal
+.raise_to_headroom <- function(limit, floor) {
+    if (length(floor) == 1 && is.finite(floor) && !.axis_limit_clears(limit, floor)) floor else limit
+}
+
 #' Compare two axis-range values for practical equality
 #'
 #' The limits make a round-trip through the browser as JSON, so the value that
@@ -689,20 +822,22 @@ blank_to_null <- function(value, df = NULL, numeric_is_null = FALSE) {
         return(FALSE)
     }
 
-    same <- function(p, q) {
-        if (is.null(p) || is.null(q)) {
-            return(is.null(p) && is.null(q))
-        }
-        if (length(p) != 1 || length(q) != 1) {
-            return(identical(p, q))
-        }
-        if (is.na(p) || is.na(q)) {
-            return(is.na(p) && is.na(q))
-        }
-        isTRUE(all.equal(p, q))
-    }
+    .same_axis_limit(a$min, b$min) && .same_axis_limit(a$max, b$max)
+}
 
-    same(a$min, b$min) && same(a$max, b$max)
+#' @rdname INTERNAL_same_axis_range
+#' @keywords internal
+.same_axis_limit <- function(p, q) {
+    if (is.null(p) || is.null(q)) {
+        return(is.null(p) && is.null(q))
+    }
+    if (length(p) != 1 || length(q) != 1) {
+        return(identical(p, q))
+    }
+    if (is.na(p) || is.na(q)) {
+        return(is.na(p) && is.na(q))
+    }
+    isTRUE(all.equal(p, q))
 }
 
 #' Set up auto-update/isolate logic for reactive contexts
@@ -1011,7 +1146,9 @@ nz_value <- function(x) {
 #' operations (comparisons, logical operators, column references, and
 #' literals), then evaluates it in a restricted environment containing
 #' only the data frame columns. Returns a logical vector suitable for
-#' row subsetting, or `NULL` if the input is empty or invalid.
+#' row subsetting, or `NULL` if the input is empty or invalid. An expression
+#' that is not a test of each row (`x`, `-1`, `is.null(x)`) is invalid, while
+#' a bare `TRUE` or `FALSE` applies to every row.
 #'
 #' **Use this function any time a module evaluates a user-typed expression
 #' directly** (e.g., a row-filter text input). Never call `eval(str2expression())`
@@ -1021,7 +1158,9 @@ nz_value <- function(x) {
 #'   (e.g., `"Sepal.Length > 5 & Species == 'setosa'"`).
 #' @param data A `data.frame` whose columns are made available for the expression.
 #' @return A logical vector the same length as `nrow(data)`, or `NULL` if the
-#'   input is empty, unparseable, or contains disallowed operations.
+#'   input is empty, or (with a warning) if it is not a single string, is
+#'   unparseable, contains disallowed operations, or does not give one logical
+#'   value per row.
 #'
 #' @export
 #' @author Jared Andrews
@@ -1031,7 +1170,7 @@ nz_value <- function(x) {
 #' safe_eval_filter("", iris) # NULL
 #' safe_eval_filter("system('echo pwned')", iris) # NULL + warning
 safe_eval_filter <- function(expr_text, data) {
-    if (is.null(expr_text) || !nzchar(trimws(expr_text))) {
+    if (!.typed_text(expr_text, "Filter expression")) {
         return(NULL)
     }
 
@@ -1064,14 +1203,53 @@ safe_eval_filter <- function(expr_text, data) {
 
     # Evaluate in a restricted environment with only data columns
     env <- list2env(as.list(data), parent = baseenv())
-    tryCatch(
+    keep <- tryCatch(
         eval(expr, envir = env),
         error = function(e) {
             warning("Filter expression error: ", e$message)
             NULL
         }
     )
+    if (is.null(keep)) {
+        return(NULL)
+    }
+
+    # A bare TRUE or FALSE means every row. Any other single value comes from an
+    # expression that tests something else than the rows (`is.null(x)`).
+    if (is.logical(expr) && length(expr) == 1L) {
+        keep <- rep(keep, nrow(data))
+    }
+    # Anything else would reorder, drop, or recycle rows when subsetted with.
+    if (!is.logical(keep) || length(keep) != nrow(data)) {
+        warning("Filter expression must be TRUE or FALSE for each row.")
+        return(NULL)
+    }
+    keep
 }
+
+
+#' Is a user-typed value a single, non-blank string?
+#'
+#' The first check of the functions taking text a user typed. Nothing typed
+#' (`NULL`, zero-length, `NA`, or blank) is quietly `FALSE`, and more than one
+#' string is `FALSE` with a warning.
+#'
+#' @param x The value.
+#' @param what What it is, for the warning.
+#'
+#' @return `TRUE` or `FALSE`.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_typed_text
+#' @keywords internal
+.typed_text <- function(x, what) {
+    if (length(x) > 1L) {
+        warning(what, " must be a single string.")
+        return(FALSE)
+    }
+    .has_value(x) && nzchar(trimws(x))
+}
+
 
 # Adjustment functions a user may pick by name. This is the allowlist
 # safe_resolve_adj_fxn() enforces, and the module UIs offer exactly these, so a
@@ -1102,7 +1280,7 @@ safe_eval_filter <- function(expr_text, data) {
 #' safe_resolve_adj_fxn("") # NULL
 #' safe_resolve_adj_fxn("system") # warning + NULL
 safe_resolve_adj_fxn <- function(fn_name) {
-    if (is.null(fn_name) || !nzchar(trimws(fn_name))) {
+    if (!.typed_text(fn_name, "Adjustment function name")) {
         return(NULL)
     }
 
@@ -1164,8 +1342,7 @@ validate_expression <- function(expr_text, col_names) {
 #' @rdname INTERNAL_validate_expression_with
 #' @keywords internal
 .validate_expression_with <- function(expr_text, col_names, allowed) {
-    if (is.null(expr_text) || length(expr_text) != 1L || is.na(expr_text) ||
-        !nzchar(trimws(expr_text))) {
+    if (!.typed_text(expr_text, "Expression")) {
         return(NULL)
     }
 

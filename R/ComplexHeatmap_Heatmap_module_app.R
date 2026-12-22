@@ -124,7 +124,7 @@ ComplexHeatmap_HeatmapApp <- function(data_list = NULL, column_data = NULL, defa
     }
 
     matrix_df <- .app_entry_parts(data_list[[1]])$primary
-    defaults <- utils::modifyList(example_defaults(matrix_df, column_data), defaults %||% list())
+    defaults <- .merge_defaults(example_defaults(matrix_df, column_data), defaults)
 
     # A column-annotation table rides along beside the matrix; createModuleApp()
     # filters only the primary table and passes the rest through, so this module

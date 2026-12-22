@@ -189,6 +189,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
             from_edits <- edit_defaults(isolate_fn)
 
             d <- data_reactive()
+            validate(need(nrow(d) > 0, "There are no rows to plot."))
 
             label_col <- isolate_fn(input$labels)
             value_col <- isolate_fn(input$values)

@@ -517,7 +517,7 @@ split_color_shape_legend <- function(fig, color.levels, shape.levels,
 #' @param title Character. Legend title. Defaults to `size.by`.
 #' @param digits Integer, or `NULL`. Decimal places the break labels are
 #'   rounded to. When `NULL` (the default), the break values are printed as
-#'   they are.
+#'   they are. Breaks that come out with the same label share one entry.
 #' @param title.size Numeric, or `NULL`. Font size (px) of the legend
 #'   title annotation. When `NULL`, plotly's default is used.
 #' @param text.size Numeric, or `NULL`. Font size (px) of the numeric
@@ -604,11 +604,17 @@ add_size_legend <- function(fig, data, size.by, gap = 6, size.values = NULL, tit
         n_breaks <- if (!is.null(size.values)) length(size.values) else 5L
         breaks <- seq(from = lims[1], to = lims[2], length.out = n_breaks)
     }
-    n_breaks <- length(breaks)
-    if (!is.null(size.values) && length(size.values) != n_breaks) {
-        size.values <- rep_len(size.values, n_breaks)
+    if (!is.null(size.values) && length(size.values) != length(breaks)) {
+        size.values <- rep_len(size.values, length(breaks))
     }
     labels <- format(if (valid_size(digits)) round(breaks, digits) else breaks, trim = TRUE, scientific = FALSE)
+    # One entry per label: a constant column has a single break, and rounding can
+    # give neighbouring breaks the same label.
+    shown <- !duplicated(labels)
+    breaks <- breaks[shown]
+    labels <- labels[shown]
+    size.values <- size.values[shown]
+    n_breaks <- length(breaks)
 
     # Build the figure once up front. This consolidates marker attributes (so
     # marker sizes can be read back) and, crucially, lets us append the legend

@@ -126,3 +126,20 @@ test_that("parallelCoordinatesPlotServer draws the title set in defaults", {
         }
     )
 })
+
+test_that("parallelCoordinatesPlot seeds Dimensions from a reactive default (#418)", {
+    ui <- function(dims) {
+        html <- as.character(parallelCoordinatesPlotInputsUI("p", example_sales, defaults = list(dimensions = dims)))
+        regmatches(html, regexpr('data-for="p-dimensions">.*?"selectedValue":\\[.*?\\]', html, perl = TRUE))
+    }
+    expect_match(ui(shiny::reactiveVal(c("units", "revenue"))), '["units","revenue"]', fixed = TRUE)
+    expect_equal(ui("not a column"), ui(names(example_sales)))
+})
+
+test_that("a dragged parallelCoordinatesPlot colorbar is put back (#436)", {
+    fig <- plotly::plotly_build(parallelCoordinatesPlot(
+        example_sales, dimensions = c("units", "revenue"), color.by = "profit"
+    ))
+    moved <- .reapply_manual_edits(fig, list(colorbar = list(x = 0.87, y = 0.36)))
+    expect_equal(moved$x$data[[1]]$line$colorbar[c("x", "y")], list(x = 0.87, y = 0.36))
+})

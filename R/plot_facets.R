@@ -200,17 +200,22 @@ apply_facet_subplot_spacing <- function(fig, spacing = 0.04, ncol = NULL, nrow =
         fig$x$layout$annotations <- anns
     }
 
-    # Remap paper-anchored shapes (e.g. strip backgrounds and panel borders).
+    # Remap paper-anchored shapes (e.g. strip backgrounds and panel borders). A side
+    # sized in pixels, as ggplotly draws strip backgrounds, moves by its anchor.
     shps <- fig$x$layout$shapes
     if (is.list(shps) && length(shps) > 0L) {
         for (i in seq_along(shps)) {
             s <- shps[[i]]
             if (is.null(s)) next
-            if (is_paper_ref(s$xref)) {
+            if (is_paper_ref(s$xref) && identical(s$xsizemode, "pixel")) {
+                if (is.numeric(s$xanchor)) s$xanchor <- remap_x(s$xanchor)
+            } else if (is_paper_ref(s$xref)) {
                 if (is.numeric(s$x0)) s$x0 <- remap_x(s$x0)
                 if (is.numeric(s$x1)) s$x1 <- remap_x(s$x1)
             }
-            if (is_paper_ref(s$yref)) {
+            if (is_paper_ref(s$yref) && identical(s$ysizemode, "pixel")) {
+                if (is.numeric(s$yanchor)) s$yanchor <- remap_y(s$yanchor)
+            } else if (is_paper_ref(s$yref)) {
                 if (is.numeric(s$y0)) s$y0 <- remap_y(s$y0)
                 if (is.numeric(s$y1)) s$y1 <- remap_y(s$y1)
             }
@@ -230,7 +235,7 @@ apply_facet_subplot_spacing <- function(fig, spacing = 0.04, ncol = NULL, nrow =
 #' logical values expected by `plotly::subplot`.
 #'
 #' @param facet.scales Character, one of `"fixed"` (default),
-#'   `"free"`, `"free_x"`, or `"free_y"`.
+#'   `"free"`, `"free_x"`, or `"free_y"`. `NULL` is taken as `"fixed"`.
 #'
 #' @return A named list with logical elements `shareX` and `shareY`.
 #'
@@ -240,6 +245,7 @@ apply_facet_subplot_spacing <- function(fig, spacing = 0.04, ncol = NULL, nrow =
 #' resolve_facet_sharing("fixed")
 #' resolve_facet_sharing("free_x")
 resolve_facet_sharing <- function(facet.scales = "fixed") {
+    facet.scales <- facet.scales %||% "fixed"
     shareX <- TRUE
     shareY <- TRUE
     if (facet.scales == "free") {

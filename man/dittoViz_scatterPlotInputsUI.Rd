@@ -79,6 +79,8 @@ e.g. \code{"z-score(log2(units))"}; plotly allows interactive editing)
 \item \code{rename.shape.groups} - Rename shape groups (not implemented)
 \item \code{add.trajectory.curves} - Add trajectory curves from coordinate matrices
 (not implemented; use \code{add.trajectory.by.groups} instead)
+\item \code{rows.use} - Row subset to plot (use the app's data table filter instead)
+\item \code{multivar.split.dir} - Facet direction for several \code{color.by} columns (the module colors by one)
 \item \code{do.raster} - Rasterize the point layer (not implemented; use \code{webgl} for performance instead)
 \item \code{raster.dpi} - Rasterization DPI (not applicable without \code{do.raster})
 \item \code{show.grid.lines} - Toggle grid lines (managed via the Axes tab gridline controls)
@@ -93,12 +95,11 @@ individual line widths, opacities, and diagonal/ablines with slope control.
 
 The following \code{\link[dittoViz:scatterPlot]{dittoViz::scatterPlot()}} parameters can be accessed via UI inputs and/or the \code{defaults} argument:
 \itemize{
-\item \code{x.by} - X-axis variable (UI: "X Data", default: 2nd column)
-\item \code{y.by} - Y-axis variable (UI: "Y Data", default: 3rd column)
+\item \code{x.by} - X-axis variable (UI: "X Data", default: 1st column)
+\item \code{y.by} - Y-axis variable (UI: "Y Data", default: 2nd column)
 \item \code{color.by} - Coloring variable (UI: "Color By", default: "")
 \item \code{shape.by} - Shape variable (UI: "Shape By", default: "")
 \item \code{split.by} - Faceting variable (UI: "Split By", default: "")
-\item \code{rows.use} - Row filter expression (UI: "Rows Filter", default: "")
 \item \code{x.adjustment} - X-axis adjustment (UI: "X Adjustment", default: "")
 \item \code{y.adjustment} - Y-axis adjustment (UI: "Y Adjustment", default: "")
 \item \code{color.adjustment} - Color adjustment (UI: "Color Adjustment", default: "")
@@ -119,9 +120,10 @@ Shown while \code{size.by} is set
 (UI: "Size Scale Max", default: NA = the column's maximum); larger values are drawn at the maximum size.
 Shown while \code{size.by} is set
 \item \code{opacity} - Point opacity (UI: "Point Opacity", default: 1)
-\item \code{show.others} - Show others (UI: "Show Others", default: TRUE)
-\item \code{split.show.all.others} - Show split others (UI: "Show Split Others", default: TRUE)
-\item \code{plot.order} - Plot order (UI: "Plot Order", default: "unordered")
+\item \code{show.others}, \code{split.show.all.others} - Draw the points of the other facets in gray behind each
+panel of a split plot, when both are on (UI: "Show Others" and "Show Split Others", default: TRUE)
+\item \code{plot.order} - Order the points are drawn in, by their color value (UI: "Plot Order", default:
+"unordered"); "increasing" and "decreasing" have no effect while \code{color.by} is unset
 \item \code{shape.panel} - Shape panel values (UI: "Shape Panel", default: "16, 15, 17, 23, 25, 8")
 \item \code{min.color} - Minimum color (UI: "Min Color", default: "#F0E442")
 \item \code{max.color} - Maximum color (UI: "Max Color", default: "#0072B2")
@@ -133,7 +135,6 @@ groups fall back to the default palette and user edits take precedence.
 \item \code{single.point.color} - Point color used when \code{color.by} is unset (UI: "Point color", default: "#000000")
 \item \code{split.nrow} - Number of split rows (UI: "Rows", default: NA)
 \item \code{split.ncol} - Number of split columns (UI: "Columns", default: NA)
-\item \code{multivar.split.dir} - Multivar split direction (UI: "Multivar Split Dir", default: "col")
 \item \code{split.adjust.scales} - Facet scales (UI: "Facet Scales", default: "fixed")
 \item \code{annotate.by} - Annotate by column (UI: "Annotate By", default: "")
 \item \code{highlight.points} - Values from the \code{annotate.by} column to highlight (UI: "Points to Highlight",

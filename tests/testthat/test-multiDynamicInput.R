@@ -129,3 +129,10 @@ test_that("updateMultiDynamicInput sends named rows as a JSON array", {
     updateMultiDynamicInput(session, "traj", clear = TRUE)
     expect_identical(captured, list(clear = TRUE))
 })
+
+test_that("a field with no value and no default starts blank (#415)", {
+    ui <- multiDynamicInput("m", row_spec = build_model_row_spec(), elements = list(m1 = list(model_type = "lm")))
+    fields <- jsonlite::fromJSON(ui$attribs[["data-initial"]], simplifyVector = FALSE)[[1]]$fields
+    formula <- Filter(function(f) f$key == "formula", fields)[[1]]
+    expect_null(formula$value)
+})

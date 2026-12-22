@@ -51,6 +51,52 @@
 }
 
 
+#' Apply a caller's defaults over an example figure's
+#'
+#' Each entry the caller names replaces the example's whole entry, so a
+#' list-valued one (annotation rows, model rows) is not merged with it. A `NULL`
+#' entry removes the example's.
+#'
+#' @param example,defaults Named lists of defaults; `defaults` may be `NULL`.
+#'
+#' @return The combined named list.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_merge_defaults
+#' @keywords internal
+.merge_defaults <- function(example, defaults) {
+    example[names(defaults)] <- defaults
+    Filter(Negate(is.null), example)
+}
+
+
+#' Call a module function with the arguments it accepts
+#'
+#' Module functions come from the package, a wrapper module, or the user, and not
+#' all of them take every argument the apps can supply.
+#'
+#' @param fn A module's UI or server function.
+#' @param args A list of positional arguments, the id first. Those past the last
+#'   one `fn` takes are dropped.
+#' @param optional A named list of arguments passed only when `fn` has a formal
+#'   of that name, or takes `...` and the value is not `NULL`.
+#'
+#' @return The value of the call.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_call_module_fn
+#' @keywords internal
+.call_module_fn <- function(fn, args, optional = list()) {
+    accepted <- names(formals(fn))
+    dots <- "..." %in% accepted
+    if (!dots) {
+        args <- utils::head(args, length(accepted))
+    }
+    keep <- names(optional) %in% accepted | (dots & !vapply(optional, is.null, logical(1)))
+    do.call(fn, c(args, optional[keep]))
+}
+
+
 #' Create an Example Module App from Any Module Trio
 #'
 #' Factory function that generates a standard Shiny application for any
@@ -63,7 +109,9 @@
 #' Uploaded files (Excel, CSV, TSV, or tab-delimited text) are added to the
 #' available datasets and can be selected for plotting.
 #' If an uploaded file shares a name with an existing dataset, the existing
-#' one is overwritten with a warning.
+#' one is overwritten with a warning. A file with no rows or no columns is
+#' rejected. Adding a dataset leaves the controls and the table filter of the
+#' one on screen as they are.
 #'
 #' Every module-specific `*App()` convenience function (e.g.
 #' [plotthis_BarPlotApp()], [linePlotApp()]) is a thin wrapper around
@@ -73,12 +121,14 @@
 #'
 #' @param inputs_ui_fn A function with signature
 #'   `function(id, data, ...)` that returns module input UI elements
-#'   (e.g. [plotthis_BarPlotInputsUI()]).
+#'   (e.g. [plotthis_BarPlotInputsUI()]). `title` and `defaults` are passed when it
+#'   accepts them.
 #' @param output_ui_fn A function with signature `function(id)` that
 #'   returns the module's output UI (e.g. [plotthis_BarPlotOutputUI()]).
 #' @param server_fn A function with signature
 #'   `function(id, data, ...)` that drives the module server logic
-#'   (e.g. [plotthis_BarPlotServer()]).
+#'   (e.g. [plotthis_BarPlotServer()]). The data reactive is passed second, so that
+#'   argument may have any name.
 #' @param data_list A named list of datasets. Each element is either a data
 #'   frame, or a named list of data frames for a module that needs companion
 #'   tables alongside the one being filtered — e.g.
@@ -208,7 +258,9 @@ createModuleApp <- function(inputs_ui_fn,
     )
 
     server <- function(input, output, session) {
-        rv <- reactiveValues(datasets = data_list)
+        # One reactive value per dataset, so adding one leaves whatever reads
+        # another (its controls and table filter) alone.
+        datasets <- do.call(reactiveValues, data_list)
 
         observeEvent(input$load_data, {
             req(input$file_upload)
@@ -245,14 +297,24 @@ createModuleApp <- function(inputs_ui_fn,
                         input$file_upload$name
                     )
 
-                    rv$datasets[[name]] <- new_data
+                    if (nrow(new_data) == 0L || ncol(new_data) == 0L) {
+                        showNotification(
+                            paste0("'", input$file_upload$name, "' has no data rows, so it was not loaded."),
+                            type = "error"
+                        )
+                        return(invisible(NULL))
+                    }
+
+                    replaced <- name %in% names(datasets)
+                    datasets[[name]] <- new_data
                     showNotification(
                         paste0(
                             "Loaded '", name, "' (",
                             nrow(new_data), " rows, ",
-                            ncol(new_data), " cols)"
+                            ncol(new_data), " cols)",
+                            if (replaced) ", replacing the dataset of that name."
                         ),
-                        type = "message"
+                        type = if (replaced) "warning" else "message"
                     )
                 },
                 error = function(e) {
@@ -271,7 +333,7 @@ createModuleApp <- function(inputs_ui_fn,
         # The entry as supplied (data frame, or list of tables) ...
         active_entry <- reactive({
             req(input$plot_select)
-            .app_entry_parts(req(rv$datasets[[input$plot_select]]), primary = primary.table)
+            .app_entry_parts(req(datasets[[input$plot_select]]), primary = primary.table)
         })
         # ... of which only the primary table is filtered and shown in the table.
         active_data <- reactive(req(active_entry())$primary)
@@ -287,9 +349,9 @@ createModuleApp <- function(inputs_ui_fn,
         filtered_data <- reactive(active_entry()$rebuild(filtered_primary()))
 
         # Keep dataset selector in sync when new datasets are loaded
-        observeEvent(names(rv$datasets),
+        observeEvent(names(datasets),
             {
-                update_viz_select(session, "plot_select", choices = names(rv$datasets))
+                update_viz_select(session, "plot_select", choices = names(datasets))
             },
             ignoreInit = TRUE
         )
@@ -298,27 +360,18 @@ createModuleApp <- function(inputs_ui_fn,
             # The whole entry, not just the primary: a module that takes
             # companion tables needs them to build its controls (the heatmap's
             # column-annotation choices come from its metadata table).
-            entry <- req(rv$datasets[[input$plot_select]])
-            inputs_ui_fn("active_plot",
-                entry,
+            req(input$plot_select)
+            entry <- req(datasets[[input$plot_select]])
+            .call_module_fn(inputs_ui_fn, list("active_plot", entry), list(
                 title = h3(paste(input$plot_select, "Settings")), defaults = defaults
-            )
+            ))
         })
 
         # Pass hide.inputs/hide.tabs/defaults to the server only when it accepts
         # them, so custom module servers without these arguments still work.
-        server_args <- list("active_plot", data = filtered_data)
-        server_formals <- names(formals(server_fn))
-        if ("defaults" %in% server_formals) {
-            server_args[["defaults"]] <- defaults
-        }
-        if ("hide.inputs" %in% server_formals) {
-            server_args[["hide.inputs"]] <- hide.inputs
-        }
-        if ("hide.tabs" %in% server_formals) {
-            server_args[["hide.tabs"]] <- hide.tabs
-        }
-        do.call(server_fn, server_args)
+        .call_module_fn(server_fn, list("active_plot", filtered_data), list(
+            defaults = defaults, hide.inputs = hide.inputs, hide.tabs = hide.tabs
+        ))
     }
 
     shinyApp(ui, server)

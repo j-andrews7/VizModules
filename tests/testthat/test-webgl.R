@@ -92,3 +92,11 @@ test_that("webgl_input() takes its value from defaults", {
     expect_match(on, "checked", fixed = TRUE)
     expect_no_match(off, 'checked="checked"', fixed = TRUE)
 })
+
+test_that("a lone point keeps its hover text, while a layer sharing one string is skipped (#397)", {
+    points <- function(n, text) list(type = "scatter", mode = "markers", x = seq_len(n), y = seq_len(n), text = text)
+    fig <- plotly::plot_ly()
+    fig$x$data <- list(points(3, c("a", "b", "c")), points(1, "rare"), points(3, "others"))
+    skipped <- vapply(auto_webgl(fig, threshold = 1)$x$data, function(tr) identical(tr$hoverinfo, "skip"), NA)
+    expect_identical(skipped, c(FALSE, FALSE, TRUE))
+})

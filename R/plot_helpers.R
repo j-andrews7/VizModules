@@ -96,7 +96,7 @@ adjusted_values <- function(values, adjustment = NULL, adj.fxn = NULL) {
 #' fn(c(1, 10, 100))
 #' adjustment_fn()
 adjustment_fn <- function(adjustment = NULL, adj.fxn = NULL) {
-    fxn <- if (nz_value(adj.fxn)) safe_resolve_adj_fxn(adj.fxn) else NULL
+    fxn <- if (is.function(adj.fxn)) adj.fxn else if (nz_value(adj.fxn)) safe_resolve_adj_fxn(adj.fxn)
     if (!nz_value(adjustment) && is.null(fxn)) {
         return(NULL)
     }
@@ -157,12 +157,12 @@ as_plotted <- function(df, cols, adjustment = NULL, adj.fxn = NULL) {
 #' @param x.col Character scalar. Name of the column for x‑axis values (optional).
 #' @param y.col Character scalar. Name of the column for y‑axis values (optional).
 #' @param color.col Character scalar. Name of the column for color values (optional).
-#' @param x.adj.fun Character scalar. Name of a transformation function to apply to x‑axis values,
+#' @param x.adj.fun A function, or character scalar. Name of a transformation function to apply to x‑axis values,
 #'   as accepted by `safe_resolve_adj_fxn` (e.g., "log2", "log10", "sqrt"). If `NULL` or an empty string,
 #'   x‑axis values are left unchanged.
-#' @param y.adj.fun Character scalar. Name of a transformation function to apply to y‑axis values,
+#' @param y.adj.fun A function, or character scalar. Name of a transformation function to apply to y‑axis values,
 #'   as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty string, y‑axis values are left unchanged.
-#' @param color.adj.fun Character scalar. Name of a transformation function to apply to color values,
+#' @param color.adj.fun A function, or character scalar. Name of a transformation function to apply to color values,
 #'   as accepted by `safe_resolve_adj_fxn`. If `NULL` or an empty string, color values are left unchanged.
 #' @param x.adjustment,y.adjustment,color.adjustment Character scalar. `"z-score"` or
 #'   `"relative.to.max"` to rescale that column after its function is applied. If `NULL` or
@@ -192,7 +192,9 @@ adjust_column_values <- function(df, x.col = NULL, y.col = NULL, color.col = NUL
     out <- d
 
     adj_fun <- NULL
-    if (!is.null(adj_name) && nzchar(as.character(adj_name))) {
+    if (is.function(adj_name)) {
+      adj_fun <- adj_name
+    } else if (nz_value(adj_name)) {
       adj_fun <- safe_resolve_adj_fxn(adj_name) #Safety check for string input
     }
 
@@ -430,7 +432,9 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #'   `title` (typically `reactiveValuesToList()` of the module's edit store).
 #' @param relayout The named list returned by `event_data("plotly_relayout")`.
 #' @param fig The most recently rendered plotly figure, used to map annotation
-#'   indices in the event to stable keys.
+#'   indices in the event to stable keys. The keys [.reapply_manual_edits()]
+#'   recorded on it are used, since an edited text no longer gives its
+#'   annotation's key.
 #'
 #' @return The updated `edits` list.
 #'
@@ -484,7 +488,10 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
     # Annotation moves/edits, e.g. "annotations[0].x", "annotations[1].text"
     ann_keys <- grep("^annotations\\[[0-9]+\\]\\.", keys, value = TRUE)
     anns <- if (!is.null(fig)) fig$x$layout$annotations else NULL
-    edit_keys <- .annotation_edit_keys(anns)
+    edit_keys <- fig$x$.vizmodules_annotation_keys
+    if (length(edit_keys) != length(anns)) {
+        edit_keys <- .annotation_edit_keys(anns)
+    }
 
     for (k in ann_keys) {
         m <- regmatches(k, regexec("^annotations\\[([0-9]+)\\]\\.([a-zA-Z]+)$", k))[[1]]
@@ -532,7 +539,9 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #' Merges legend position, colorbar position, annotation position/text, and
 #' main title text edits (captured by [.capture_manual_edits()]) into a rebuilt
 #' figure so manual layout tweaks persist across re-renders. Annotations are
-#' matched by stable key, so edits are preserved even if their order changed.
+#' matched by stable key, so edits are preserved even if their order changed. The
+#' keys are recorded in `fig$x$.vizmodules_annotation_keys`, as drawn, so later
+#' edits of an annotation whose text has been edited are stored under the same one.
 #'
 #' @param fig A plotly figure object.
 #' @param edits A list with components `legend`, `annotations`, `colorbar`, and
@@ -582,9 +591,12 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 
         if (!is.null(fig$x$data)) {
             for (i in seq_along(fig$x$data)) {
-                if (!is.null(fig$x$data[[i]]$marker$colorbar)) {
-                    for (k in names(edits$colorbar)) {
-                        fig$x$data[[i]]$marker$colorbar[[k]] <- edits$colorbar[[k]]
+                # Parallel coordinates carry theirs on the lines.
+                for (part in c("marker", "line")) {
+                    if (!is.null(fig$x$data[[i]][[part]]$colorbar)) {
+                        for (k in names(edits$colorbar)) {
+                            fig$x$data[[i]][[part]]$colorbar[[k]] <- edits$colorbar[[k]]
+                        }
                     }
                 }
             }
@@ -594,6 +606,7 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
     anns <- fig$x$layout$annotations
     if (!is.null(anns) && length(edits$annotations) > 0) {
         edit_keys <- .annotation_edit_keys(anns)
+        fig$x$.vizmodules_annotation_keys <- edit_keys
 
         for (i in seq_along(anns)) {
             group <- .annotation_group_key(anns[[i]])
@@ -639,15 +652,22 @@ add_plot_config <- function(download.format = "png", filename = as.character(Sys
 #' @keywords internal
 #' @rdname INTERNAL_ensure_built
 .ensure_built <- function(fig) {
-    x <- fig$x
-    queued <- length(x$layoutAttrs) > 0 ||
-        !all(vapply(x$attrs, inherits, logical(1), what = "plotly_eval"))
-    if (isTRUE(x$.vizmodules_built) && !queued) {
+    if (isTRUE(fig$x$.vizmodules_built) && !.has_queued(fig)) {
         return(fig)
     }
     fig <- plotly::plotly_build(fig)
     fig$x$.vizmodules_built <- TRUE
     fig
+}
+
+# Whether a figure has traces not evaluated yet, which its `fig$x$data` lacks.
+.has_unevaluated_traces <- function(fig) {
+    !all(vapply(fig$x$attrs, inherits, logical(1), what = "plotly_eval"))
+}
+
+# Whether building a figure would add anything to its data or layout.
+.has_queued <- function(fig) {
+    length(fig$x$layoutAttrs) > 0 || .has_unevaluated_traces(fig)
 }
 
 
@@ -724,9 +744,9 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
         fig$x$data[[i]]$type <- "scattergl"
         # ggplotly sets it; scattergl has no such attribute and plotly warns.
         fig$x$data[[i]]$hoveron <- NULL
-        # A WebGL layer whose hover text is a single string (a background or
-        # "others" layer) has nothing to show and breaks hovering on the rest.
-        if (length(fig$x$data[[i]]$text) == 1) {
+        # Many points sharing one hover string (a background or "others" layer) have
+        # nothing to show, and break hovering on the rest. A lone point has its own.
+        if (length(traces[[i]]$text) == 1 && length(traces[[i]]$x %||% traces[[i]]$y) > 1) {
             fig$x$data[[i]]$hoverinfo <- "skip"
         }
     }
@@ -908,6 +928,8 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 #'     \item{`rendered_fig`}{A [shiny::reactiveVal()] holding the
 #'       most recently rendered figure, used to map relayout annotation indices to
 #'       stable, rebuild-proof keys.}
+#'     \item{`drawn`}{A [shiny::reactiveVal()] that turns `TRUE` at the first
+#'       render, when the figure's plotly events are registered.}
 #'     \item{`sent`}{An environment recording the figure last sent to the
 #'       browser, so a render that changes only its layout sends just that.}
 #'     \item{`refresh`}{A [shiny::reactiveVal()] the browser bumps, through the
@@ -946,8 +968,12 @@ auto_webgl <- function(fig, threshold = .webgl_threshold(), overlays = FALSE) {
 setup_manual_edits <- function(input, session, plot_source) {
     edits <- reactiveValues(legend = NULL, annotations = list(), colorbar = NULL, title = NULL)
     rendered_fig <- reactiveVal(NULL)
+    # Set once, so what waits on it does not re-run with every new figure.
+    drawn <- reactiveVal(FALSE)
+    observeEvent(rendered_fig(), drawn(TRUE), once = TRUE)
 
-    observeEvent(event_data("plotly_relayout", source = plot_source), {
+    # plotly warns about an event read before the figure registering it is drawn.
+    observeEvent(if (drawn()) event_data("plotly_relayout", source = plot_source), {
         rl <- event_data("plotly_relayout", source = plot_source)
         new <- .capture_manual_edits(reactiveValuesToList(edits), rl, rendered_fig())
         edits$legend <- new$legend
@@ -977,7 +1003,7 @@ setup_manual_edits <- function(input, session, plot_source) {
         refresh(isolate(refresh()) + 1)
     })
 
-    list(edits = edits, rendered_fig = rendered_fig, sent = sent, refresh = refresh)
+    list(edits = edits, rendered_fig = rendered_fig, drawn = drawn, sent = sent, refresh = refresh)
 }
 
 
@@ -1261,8 +1287,11 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
     sent <- store$sent
     id <- getCurrentOutputInfo(session)$name
     rest <- fig
-    # The room the titles need only feeds the layout's margins.
-    rest$x[c("layout", "layoutAttrs", "visdat", "cur_data", "attrs", ".vizmodules_room")] <- NULL
+    # The room the titles need only feeds the layout's margins, and the annotations'
+    # keys only the server's record of their edits.
+    rest$x[c(
+        "layout", "layoutAttrs", "visdat", "cur_data", "attrs", ".vizmodules_room", ".vizmodules_annotation_keys"
+    )] <- NULL
     rest$preRenderHook <- NULL
     layout <- fig$x$layout
     # A figure with no uirevision of its own (one not drawn through
@@ -1690,7 +1719,7 @@ reset_axis_title_text <- function(store, keys = c("axis:x", "axis:y")) {
 #' This function creates an empty ggplot2 or plotly plot and places a user-provided text
 #' string in the middle of the plot.
 #'
-#' @param text Character scalar to show in plot area.
+#' @param text Character scalar to show in plot area. `NULL` (the default) leaves it blank.
 #' @param plotly Boolean indicating whether to return a plotly object.
 #' @return Either a ggplot object or a plotly object if `plotly = TRUE`.
 #'
@@ -1705,6 +1734,7 @@ reset_axis_title_text <- function(store, keys = c("axis:x", "axis:y")) {
 #' library(VizModules)
 #' empty_plot("No data to display")
 empty_plot <- function(text = NULL, plotly = FALSE) {
+    text <- text %||% ""
     if (length(text) > 1) {
         text <- paste(text, collapse = "\n")
     }
@@ -1791,6 +1821,8 @@ is_pure_type <- function(inputs, d) {
 #' @param palette.selection Character vector of hex colours.
 #' @param show.legend Logical, whether traces should appear in the legend.
 #'   Default: `TRUE`.
+#' @param series.names The traces' names, one per column of the multi-valued `x` or `y`.
+#'   Default: the columns' own.
 #'
 #' @return The modified plotly figure with added traces.
 #'
@@ -1799,7 +1831,7 @@ is_pure_type <- function(inputs, d) {
 #' @keywords internal
 .add_multi_axis_traces <- function(fig, data, x, y, order.cols, plot.mode,
                                    line.type, palette.selection,
-                                   show.legend = TRUE) {
+                                   show.legend = TRUE, series.names = NULL) {
     .add_traces_for <- function(iter_var, fixed_var, is_x_multi) {
         for (i in seq_along(iter_var)) {
             trace_data <- data
@@ -1816,12 +1848,11 @@ is_pure_type <- function(inputs, d) {
             if (is_x_multi) {
                 xvals <- trace_data[[iter_var[i]]]
                 yvals <- trace_data[[fixed_var[1]]]
-                trace_name <- iter_var[i]
             } else {
                 xvals <- trace_data[[fixed_var[1]]]
                 yvals <- trace_data[[iter_var[i]]]
-                trace_name <- iter_var[i]
             }
+            trace_name <- (series.names %||% iter_var)[i]
 
             trace_params <- list(
                 x = xvals,
@@ -1838,11 +1869,11 @@ is_pure_type <- function(inputs, d) {
             if (plot.mode %in% c("lines", "lines+markers")) {
                 trace_params$line <- list(
                     dash = line.type,
-                    color = palette.selection[i]
+                    color = unname(palette.selection[i])
                 )
             }
             if (plot.mode %in% c("markers", "lines+markers")) {
-                trace_params$marker <- list(color = palette.selection[i])
+                trace_params$marker <- list(color = unname(palette.selection[i]))
             }
 
             fig <<- do.call(plotly::add_trace, c(list(fig), trace_params))

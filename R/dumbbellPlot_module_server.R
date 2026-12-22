@@ -205,6 +205,7 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
             isolate_fn <- setup_auto_update_logic(input, params)
 
             d <- data_reactive()
+            validate(need(nrow(d) > 0, "There are no rows to plot."))
 
             x_input <- isolate_fn(input$x.value)
             y_input <- isolate_fn(input$y.value)
@@ -245,10 +246,21 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
                 update_viz_select(session, "x.adjustment", selected = "")
                 x.adjustment <- NULL
             }
+            x_title <- adjusted_axis_label(x_title, NULL, x.adjustment)
 
             facet.by <- NULL
             if (nz_value(isolate_fn(input$facet.by))) {
                 facet.by <- isolate_fn(input$facet.by)
+            }
+
+            # Set with defaults only, as it has no input.
+            order_by <- if (!is.null(params) && params$has("order.by")) {
+                isolate_fn(params$get("order.by"))
+            } else {
+                get_default(defaults, "order.by", NULL)
+            }
+            if (!nz_value(order_by) || !order_by %in% names(d)) {
+                order_by <- NULL
             }
 
             fig <- dumbbellPlot(
@@ -295,7 +307,8 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
                 y.title = y_title,
                 flip.x = isolate_fn(input$flip.x),
                 flip.y = isolate_fn(input$flip.y),
-                x.adjustment = x.adjustment
+                x.adjustment = x.adjustment,
+                order.by = order_by
             )
 
             # Tick notation and the padding around the data, from the Axes tab.
@@ -341,7 +354,11 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
 
             fig <- apply_render_margins(generate_dumbbellPlot(), input)
 
-            fig <- finalize_manual_edits(fig, plot_source, edit_store, session)
+            # An adjustment is named in the X axis title, so a title typed earlier gives way to it.
+            fig <- finalize_manual_edits(
+                fig, plot_source, edit_store, session,
+                regen_keys = if (nz_value(isolate(input$x.adjustment))) "axis:x" else character(0)
+            )
 
             return(fig)
         })

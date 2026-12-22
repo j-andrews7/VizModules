@@ -21,14 +21,16 @@ createModuleApp(
 \arguments{
 \item{inputs_ui_fn}{A function with signature
 \verb{function(id, data, ...)} that returns module input UI elements
-(e.g. \code{\link[=plotthis_BarPlotInputsUI]{plotthis_BarPlotInputsUI()}}).}
+(e.g. \code{\link[=plotthis_BarPlotInputsUI]{plotthis_BarPlotInputsUI()}}). \code{title} and \code{defaults} are passed when it
+accepts them.}
 
 \item{output_ui_fn}{A function with signature \verb{function(id)} that
 returns the module's output UI (e.g. \code{\link[=plotthis_BarPlotOutputUI]{plotthis_BarPlotOutputUI()}}).}
 
 \item{server_fn}{A function with signature
 \verb{function(id, data, ...)} that drives the module server logic
-(e.g. \code{\link[=plotthis_BarPlotServer]{plotthis_BarPlotServer()}}).}
+(e.g. \code{\link[=plotthis_BarPlotServer]{plotthis_BarPlotServer()}}). The data reactive is passed second, so that
+argument may have any name.}
 
 \item{data_list}{A named list of datasets. Each element is either a data
 frame, or a named list of data frames for a module that needs companion
@@ -80,7 +82,9 @@ plot.
 Uploaded files (Excel, CSV, TSV, or tab-delimited text) are added to the
 available datasets and can be selected for plotting.
 If an uploaded file shares a name with an existing dataset, the existing
-one is overwritten with a warning.
+one is overwritten with a warning. A file with no rows or no columns is
+rejected. Adding a dataset leaves the controls and the table filter of the
+one on screen as they are.
 
 Every module-specific \verb{*App()} convenience function (e.g.
 \code{\link[=plotthis_BarPlotApp]{plotthis_BarPlotApp()}}, \code{\link[=linePlotApp]{linePlotApp()}}) is a thin wrapper around

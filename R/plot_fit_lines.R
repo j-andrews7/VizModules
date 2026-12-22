@@ -350,9 +350,10 @@
 
             fig <- fig |>
                 plotly::add_lines(
-                    data = fit_data,
-                    x = ~x,
-                    y = ~y,
+                    # Vectors, not `data =`: a frame attached here would become the
+                    # figure's data, which the source download exports.
+                    x = fit_data$x,
+                    y = fit_data$y,
                     xaxis = pair$x,
                     yaxis = pair$y,
                     line = list(color = line_color, width = line_width),
@@ -382,9 +383,8 @@
 
                 fig <- fig |>
                     plotly::add_lines(
-                        data = group_fit,
-                        x = ~x,
-                        y = ~y,
+                        x = group_fit$x,
+                        y = group_fit$y,
                         xaxis = pair$x,
                         yaxis = pair$y,
                         line = list(color = grp_color, width = line_width),
@@ -542,9 +542,8 @@
 
             fig <- fig |>
                 plotly::add_lines(
-                    data        = fit_data,
-                    x           = ~x,
-                    y           = ~y,
+                    x           = fit_data$x,
+                    y           = fit_data$y,
                     xaxis       = pair$x,
                     yaxis       = pair$y,
                     line        = list(color = m_color, width = m_width),
@@ -580,6 +579,10 @@
 #'     data-column symbols, a small set of literal keywords, and an allow-list
 #'     of math/transform calls are permitted. Calls such as `system`, `eval`,
 #'     or `source` are structurally rejected.
+#'   \item The left-hand side is required to be `y.col` itself, and the
+#'     right-hand side to use `x.col` unless it names no column at all
+#'     (`y ~ 1`). Anything else predicts in units other than the Y axis's, or
+#'     does not vary along the X axis.
 #'   \item The text is converted with [stats::as.formula()] and confirmed to be
 #'     of class `"formula"`.
 #'   \item The model is fitted via the backend's `fit` function inside
@@ -598,6 +601,8 @@
 #' @param ... Extra arguments forwarded to the backend's `fit` function. These
 #'   typically come from additional fields in the [multiDynamicInput()] row
 #'   (e.g. `drc_fct = "LL.4"` for a drc backend).
+#' @param y.col,x.col Names of the plotted columns, or `NULL` to accept any
+#'   response or predictor.
 #'
 #' @return A fitted model object whose class matches the backend's
 #'   `validate_classes`, or `NULL` if the input is empty, unparseable, contains
@@ -608,7 +613,7 @@
 #' @author Jacob Martin
 #' @keywords internal
 #' @rdname INTERNAL_safe_build_model
-.safe_build_model <- function(formula_text, data, fit_fn_name, ...) {
+.safe_build_model <- function(formula_text, data, fit_fn_name, ..., y.col = NULL, x.col = NULL) {
     # `||`, not `|`: with a NULL formula_text the third operand is logical(0),
     # and a vectorized `|` propagates that into `if`, which errors instead of
     # taking the documented NULL return.
@@ -645,6 +650,16 @@
     if (!.expr_check_node(expr, names(data), .formula_allowed_calls())) {
         warning("Formula contains disallowed terms. Only data columns and ",
                 "basic math/transform functions are permitted.")
+        return(NULL)
+    }
+
+    if (!is.null(y.col) && !(length(expr) == 3L && identical(expr[[2L]], as.name(y.col)))) {
+        warning("The left-hand side of the formula must be the plotted Y column, '", y.col, "'.")
+        return(NULL)
+    }
+    predictors <- all.vars(expr[[length(expr)]])
+    if (!is.null(x.col) && length(predictors) > 0 && !x.col %in% predictors) {
+        warning("The right-hand side of the formula must use the plotted X column, '", x.col, "'.")
         return(NULL)
     }
 

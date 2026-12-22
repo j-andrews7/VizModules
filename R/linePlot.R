@@ -8,17 +8,19 @@
 #' @param y Character vector of column name(s) for the y-axis.
 #'   Multiple columns create separate traces.
 #' @param palette.selection Character vector of hex colors for line colors.
-#'   Used to assign colors to groups or traces.
+#'   A named vector is matched by name to the groups (or, with multiple `x` or `y` columns, to those columns). An
+#'   unnamed one is assigned in order, to the groups in level order (sorted order if they are not a factor).
 #' @param plot.mode Character, plotly mode for plot type.
 #'   Options: "lines", "markers", "lines+markers". Default: "lines".
 #' @param line.type Character, line style.
 #'   Options: "solid", "dot", "dash", "longdash", "dashdot", "longdashdot". Default: "solid".
-#' @param colour.group.by Character or formula, column name(s) to group lines by color.
-#'   Can be a formula like `~ column_name`. Ignored if multiple `x` or `y` columns are provided.
-#'   Default: `NULL`.
-#' @param show.legend Logical, whether to display the legend. Default: TRUE.
+#' @param colour.group.by Character or formula, the column to group lines by color, given as its name or as
+#'   `~ column_name`. Ignored if multiple `x` or `y` columns are provided. A numeric column gives a color scale,
+#'   which plotly draws on markers only, so convert it to a factor for one line per value. Default: `NULL`.
+#' @param show.legend Logical, whether to display the legend. A single series has no legend. Default: TRUE.
 #' @param facet.by Optional character, column name to facet plots by.
-#'   Creates subplots for each unique value. Default: NULL.
+#'   Creates a subplot for each unique value, in level order for a factor and sorted order otherwise, with a last one
+#'   for missing values. Default: NULL.
 #' @param facet.scales Character, controls axis scaling across facets. Options: "fixed" (same for all), "free" (independent),
 #'   "free_x" (independent x-axis), "free_y" (independent y-axis). Default: "fixed".
 #' @param facet.nrow Optional integer, number of rows in the faceted subplot grid.
@@ -31,7 +33,8 @@
 #' @param subplot.margin Numeric, spacing between facet panels as a fraction of the plot area.
 #'   May be a single value (applied to both directions) or a length-2 vector
 #'   `c(horizontal, vertical)` to control the gap between columns and rows separately. Default: 0.05.
-#' @param order.by Optional character vector, column name(s) to order data by before plotting. Default: NULL.
+#' @param order.by Optional character vector, column name(s) to order data by before plotting. An `x` or `y`
+#'   column is ordered by its adjusted values. Default: NULL.
 #' @param axis.showline Logical, whether to show axis border lines. Default: TRUE.
 #' @param axis.mirror Logical, whether to mirror axis lines on opposite side of plot. Default: TRUE.
 #' @param axis.linecolor Character, hex color for axis lines. Default: "black".
@@ -64,15 +67,16 @@
 #' @param title.font.color Character, hex color for plot title text. Default: "black".
 #' @param title.x.position Numeric, horizontal position of the plot title in paper coordinates (0 = left, 1 = right). Default: 0.47.
 #' @param y.title Optional character, label for y-axis. If NULL, auto-generated from column name.
-#'   When `x` is a single categorical column, the plotted y-values are per-group means, so the
+#'   When `x` is a single categorical column (or made one by `x.adjustment = "as.factor"`),
+#'   the plotted y-values are per-group means, so the
 #'   title is wrapped as `mean(<y.title>)` to accurately describe the summary displayed. Default: NULL.
 #' @param x.title Optional character, label for x-axis. If NULL, auto-generated from column name. Default: NULL.
 #' @param flip.x Logical, whether to reverse the x-axis direction. Default: FALSE.
 #' @param flip.y Logical, whether to reverse the y-axis direction. Default: FALSE.
 #' @param x.adjustment Optional character or function, transformation to apply to x values.
-#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.
+#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.
 #' @param y.adjustment Optional character or function, transformation to apply to y values.
-#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or custom function. Default: NULL.
+#'   Options: "log2", "log", "log10", "neg_log10", "log1p", "as.factor", "abs", "sqrt", or a function. Default: NULL.
 #' @param color.adjustment Optional character or function, transformation to apply to color grouping variable.
 #'   Same options as x.adjustment and y.adjustment. Default: NULL.
 #' @param error.width Numeric, thickness of the error bars. Default: `NULL` (plotly's default).
@@ -104,7 +108,8 @@
 #'   Hovering a band's edge shows that bound. Default: `FALSE`.
 #' @param error.ribbon.opacity Numeric between 0 and 1, the ribbon's fill opacity. Default: 0.25.
 #'
-#' @return A plotly object representing the interactive line plot.
+#' @return A plotly object representing the interactive line plot, or one holding
+#'   only a message when `data` has no rows.
 #'
 #' @import plotly
 #' @importFrom dplyr group_by summarise across all_of mutate
@@ -116,11 +121,12 @@
 #' palette <- plotthis::palette_list[["Set2"]]
 #' fig <- linePlot(
 #'     data = mtcars,
-#'     x = "cyl",
+#'     x = "wt",
 #'     y = "mpg",
 #'     plot.mode = "lines",
 #'     line.type = "solid",
-#'     colour.group.by = "mpg",
+#'     colour.group.by = "cyl",
+#'     color.adjustment = "as.factor",
 #'     palette.selection = palette,
 #'     show.legend = TRUE
 #' )
@@ -191,6 +197,10 @@ linePlot <- function(data, x, y, palette.selection,
         }
     }
 
+    if (nrow(data) == 0) {
+        return(empty_plot("There are no rows to plot.", plotly = TRUE))
+    }
+
     axis_title_font <- list(size = axis.title.font.size, color = axis.title.font.color, family = axis.title.font.family)
     facet_title_font <- list(
         size = facet.title.font.size, color = facet.title.font.color, family = facet.title.font.family
@@ -208,6 +218,18 @@ linePlot <- function(data, x, y, palette.selection,
 
     multi_axis <- xor(length(x) > 1, length(y) > 1)
 
+    if (inherits(colour.group.by, "formula")) {
+        colour.group.by <- all.vars(colour.group.by)
+    }
+    if (length(colour.group.by) > 1) {
+        stop("colour.group.by must name a single column.", call. = FALSE)
+    }
+    if (multi_axis) {
+        colour.group.by <- NULL
+    }
+    # A single series has nothing to list.
+    show.legend <- isTRUE(show.legend) && (multi_axis || nz_value(colour.group.by))
+
     # subplot.margin may be a single value (applied to all sides) or a length-2
     # vector c(horizontal, vertical). plotly::subplot() expects a single value or
     # c(left, right, top, bottom), so expand a length-2 vector accordingly.
@@ -217,8 +239,6 @@ linePlot <- function(data, x, y, palette.selection,
         subplot.margin
     }
 
-    cat.choices <- c("", names(data)[vapply(data, function(x) !is.numeric(x), logical(1))])
-
     # The column adjust_column_values() wrote for each of `cols`, or the column itself if it wrote none.
     adjusted_cols <- function(cols) {
         vapply(cols, function(col) {
@@ -227,13 +247,16 @@ linePlot <- function(data, x, y, palette.selection,
         }, character(1), USE.NAMES = FALSE)
     }
 
-    if (!is.null(x.adjustment) && nzchar(x.adjustment)) {
+    x_names <- x
+    y_names <- y
+
+    if (is.function(x.adjustment) || nz_value(x.adjustment)) {
         data <- adjust_column_values(df = data, x.col = x, x.adj.fun = x.adjustment)
         x <- adjusted_cols(x)
     }
 
     # The bounds are on y's scale, so they take y's adjustment too.
-    if (!is.null(y.adjustment) && nzchar(y.adjustment)) {
+    if (is.function(y.adjustment) || nz_value(y.adjustment)) {
         data <- adjust_column_values(df = data, y.col = c(y, bound_cols), y.adj.fun = y.adjustment)
         y <- adjusted_cols(y)
         if (!is.null(bound_cols)) {
@@ -241,7 +264,7 @@ linePlot <- function(data, x, y, palette.selection,
         }
     }
 
-    if (!is.null(color.adjustment) && nzchar(color.adjustment) && !is.null(colour.group.by) && nzchar(colour.group.by)) {
+    if ((is.function(color.adjustment) || nz_value(color.adjustment)) && nz_value(colour.group.by)) {
         data <- adjust_column_values(df = data, color.col = colour.group.by, color.adj.fun = color.adjustment)
         adj_name <- paste(colour.group.by, "adj", sep = ".")
 
@@ -250,7 +273,19 @@ linePlot <- function(data, x, y, palette.selection,
         }
     }
 
-    if (length(x) == 1 && x %in% cat.choices) {
+    # Order by the values drawn.
+    if (!is.null(order.by)) {
+        drawn <- match(order.by, c(x_names, y_names))
+        order.by <- ifelse(is.na(drawn), order.by, c(x, y)[drawn])
+    }
+
+    # Categories have no mean, so a y made of them is drawn row by row, without an interval.
+    discrete_y <- any(vapply(y, function(col) is.factor(data[[col]]) || is.character(data[[col]]), logical(1)))
+    if (discrete_y) {
+        bound_cols <- NULL
+    }
+
+    if (length(x) == 1 && x %in% names(data) && !is.numeric(data[[x]]) && !discrete_y) {
         # A categorical x-axis means each x position can have multiple y-values, so the
         # per-group mean is what actually gets plotted. Reflect that summary in the
         # y-axis title (e.g. "units" -> "mean(units)") so the axis is not misleading.
@@ -353,7 +388,7 @@ linePlot <- function(data, x, y, palette.selection,
 
     plot_data <- data
     if (!is.null(order.cols) && length(order.cols) > 0 && order.cols[1] %in% names(data)) {
-        plot_data <- data[order(data[[order.cols[1]]]), ]
+        plot_data <- data[order(data[[order.cols[1]]]), , drop = FALSE]
     }
 
     # plotly re-sorts the data by the colour column before splitting it into traces, but
@@ -363,10 +398,10 @@ linePlot <- function(data, x, y, palette.selection,
         plot_data <- .group_rows_by_trace(plot_data, colour.group.by)
     }
 
-    multi_axis <- xor(length(x) > 1, length(y) > 1)
-
-    if (!is.null(colour.group.by) && nzchar(colour.group.by)) {
-        color <- reformulate(colour.group.by)
+    if (nz_value(colour.group.by)) {
+        # as.name(), as a column name such as `Cell Type` would not parse in a formula.
+        color <- rlang::new_formula(NULL, as.name(colour.group.by))
+        palette.selection <- .level_palette(plot_data[[colour.group.by]], palette.selection)
     } else {
         color <- NULL
     }
@@ -394,8 +429,8 @@ linePlot <- function(data, x, y, palette.selection,
 
         line_params <- list(
             data = panel_data,
-            x = reformulate(x),
-            y = reformulate(y),
+            x = rlang::new_formula(NULL, as.name(x)),
+            y = rlang::new_formula(NULL, as.name(y)),
             type = "scatter",
             mode = plot.mode,
             color = color,
@@ -428,119 +463,60 @@ linePlot <- function(data, x, y, palette.selection,
         do.call(add_trace, c(list(fig), line_params))
     }
 
-    if (!is.null(facet.by) && facet.by != "" && !multi_axis) {
-        # Split data by facet variable. Every facet draws the same set of colour groups,
-        # so only the first contributes legend entries.
-        facet_levels <- unique(plot_data[[facet.by]])
-        plots <- lapply(seq_along(facet_levels), function(i) {
-            facet_data <- plot_data[plot_data[[facet.by]] == facet_levels[i], ]
-            build_panel(facet_data, showlegend = show.legend && i == 1L, group.legend = TRUE)
-        })
-
-        sharing <- resolve_facet_sharing(facet.scales)
-        nrows <- resolve_facet_layout(length(facet_levels), facet.nrow, facet.ncol)
-        fig <- subplot(
-            plots, nrows = nrows, shareX = sharing$shareX, shareY = sharing$shareY,
-            titleX = FALSE, titleY = FALSE, margin = subplot_margin_sides
-        )
-
-        ncols <- max(1L, as.integer(ceiling(length(facet_levels) / nrows)))
-        fig <- apply_facet_subplot_spacing(
-                    fig,
-                    spacing = subplot.margin,
-                    ncol = ncols,
-                    nrow = nrows
-                )    
-      
-        annotations <- build_facet_annotations(
-            facet_levels, x.title = x.title, y.title = y.title,
-            nrows = nrows, fig = fig, axis.title.font = axis_title_font,
-            facet.title.font = facet_title_font
-        )
-
-        borders <- build_facet_panel_borders(
-            fig, length(facet_levels),
-            showline = axis.showline, mirror = axis.mirror,
-            linecolor = axis.linecolor, linewidth = axis.linewidth,
-            ncol = ncols, nrow = nrows
-        )
-
-        fig <- fig |> layout(annotations = annotations)
-        if (length(borders) > 0) {
-            fig$x$layout$shapes <- c(fig$x$layout$shapes, borders)
+    # Several x or y columns, each a series named after its column. The empty figure takes
+    # no data or type, which would add a placeholder trace.
+    build_multi_axis <- function(panel_data) {
+        series <- if (length(x) > 1) x_names else y_names
+        colours <- if (length(palette.selection) > 0) {
+            resolve_palette(series, palette.selection, unname(palette.selection))
         }
-        
-  
-      
-    } else if (!is.null(facet.by) && facet.by != "" && multi_axis) {
-        # Faceting with multi-axis: create subplots where each subplot contains all traces
-        facet_levels <- unique(plot_data[[facet.by]])
-        sharing <- resolve_facet_sharing(facet.scales)
-        nrows <- resolve_facet_layout(length(facet_levels), facet.nrow, facet.ncol)
-
-        plots <- list()
-        first_facet <- TRUE
-        for (n in seq_along(facet_levels)) {
-            facet_data <- plot_data[plot_data[[facet.by]] == facet_levels[n], ]
-            # No data/type here - passing them emits a placeholder trace that
-            # claims a nameless legend entry in every facet.
-            facet_fig <- plot_ly()
-            facet_fig <- .add_multi_axis_traces(
-                facet_fig, facet_data, x, y, order.cols, plot.mode,
-                line.type, palette.selection,
-                show.legend = first_facet
-            )
-            plots[[length(plots) + 1]] <- facet_fig
-            first_facet <- FALSE
-        }
-
-        fig <- subplot(
-            plots, nrows = nrows, shareX = sharing$shareX, shareY = sharing$shareY,
-            titleX = FALSE, titleY = FALSE
+        .add_multi_axis_traces(
+            plot_ly(), panel_data, x, y, order.cols, plot.mode, line.type, colours,
+            show.legend = show.legend, series.names = series
         )
-      
-        ncols <- max(1L, as.integer(ceiling(length(facet_levels) / nrows)))
-        fig <- apply_facet_subplot_spacing(
-                    fig,
-                    spacing = subplot.margin,
-                    ncol = ncols,
-                    nrow = nrows
-                ) 
-      
-        annotations <- build_facet_annotations(
-            facet_levels, x.title = x.title, y.title = y.title,
-            nrows = nrows, fig = fig, axis.title.font = axis_title_font,
-            facet.title.font = facet_title_font
-        )
-      
-        borders <- build_facet_panel_borders(
-            fig, length(facet_levels),
-            showline = axis.showline, mirror = axis.mirror,
-            linecolor = axis.linecolor, linewidth = axis.linewidth,
-            ncol = ncols, nrow = nrows
-        )
-
-        fig <- fig |> layout(annotations = annotations)
-        if (length(borders) > 0) {
-            fig$x$layout$shapes <- c(fig$x$layout$shapes, borders)
-        }
-      
-
-    } else if (multi_axis) {
-        # Initialize empty plot for multi-axis to avoid creating initial trace.
-        # Supplying data/type here would emit a placeholder trace with no name
-        # that still takes up a legend entry.
-        fig <- plot_ly()
-    } else {
-        fig <- build_panel(plot_data, showlegend = show.legend)
     }
 
-    if (multi_axis && (is.null(facet.by) || facet.by == "")) {
-        fig <- .add_multi_axis_traces(
-            fig, data, x, y, order.cols, plot.mode,
-            line.type, palette.selection,
-            show.legend = show.legend
+    if (nz_value(facet.by)) {
+        panels <- .facet_rows(plot_data[[facet.by]])
+        plots <- lapply(panels, function(rows) {
+            if (multi_axis) {
+                build_multi_axis(plot_data[rows, , drop = FALSE])
+            } else {
+                build_panel(plot_data[rows, , drop = FALSE], showlegend = show.legend, group.legend = TRUE)
+            }
+        })
+
+        nrows <- resolve_facet_layout(length(panels), facet.nrow, facet.ncol)
+        ncols <- as.integer(ceiling(length(panels) / nrows))
+        if (is.null(clean_facet_dim(facet.nrow)) && !is.null(clean_facet_dim(facet.ncol))) {
+            ncols <- min(as.integer(facet.ncol), length(panels))
+        }
+        fig <- .facet_subplot(
+            unname(plots), plot_data, facet.by, nrows, ncols, facet.scales, margin = subplot_margin_sides
         )
+        fig <- apply_facet_subplot_spacing(fig, spacing = subplot.margin, ncol = ncols, nrow = nrows)
+
+        annotations <- build_facet_annotations(
+            names(panels), x.title = x.title, y.title = y.title,
+            nrows = nrows, fig = fig, axis.title.font = axis_title_font,
+            facet.title.font = facet_title_font
+        )
+
+        borders <- build_facet_panel_borders(
+            fig, length(panels),
+            showline = axis.showline, mirror = axis.mirror,
+            linecolor = axis.linecolor, linewidth = axis.linewidth,
+            ncol = ncols, nrow = nrows
+        )
+
+        fig <- fig |> layout(annotations = annotations)
+        if (length(borders) > 0) {
+            fig$x$layout$shapes <- c(fig$x$layout$shapes, borders)
+        }
+    } else if (multi_axis) {
+        fig <- .set_figure_data(build_multi_axis(plot_data), plot_data)
+    } else {
+        fig <- build_panel(plot_data, showlegend = show.legend)
     }
 
     fig <- fig |> layout(
@@ -716,8 +692,8 @@ linePlot <- function(data, x, y, palette.selection,
     params <- list(
         fig,
         data = dplyr::group_by(ribbon, dplyr::across(dplyr::all_of(".ribbon_part"))),
-        x = reformulate(x),
-        y = reformulate(y),
+        x = rlang::new_formula(NULL, as.name(x)),
+        y = rlang::new_formula(NULL, as.name(y)),
         type = "scatter",
         mode = "lines",
         fill = "toself",

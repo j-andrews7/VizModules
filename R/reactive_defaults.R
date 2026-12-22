@@ -123,8 +123,9 @@ setup_reactive_defaults <- function(defaults, input, session) {
 #' Shape a store value into a `sendInputMessage()` payload
 #'
 #' Most bindings accept a bare `list(value = ...)`. [multiColorPicker()]'s
-#' binding instead expects one `{name, value}` object per group, so a named
-#' vector of colors is reshaped to match.
+#' binding instead expects one `{name, value}` object per group, with the color
+#' as hex, so a named vector of colors is reshaped to match and R color names
+#' are converted.
 #'
 #' @param value The value mirrored from a reactive `defaults` entry.
 #'
@@ -140,9 +141,9 @@ setup_reactive_defaults <- function(defaults, input, session) {
         return(list(value = value))
     }
 
-    list(value = lapply(names(value), function(nm) {
-        list(name = nm, value = unname(value[[nm]]))
-    }))
+    hex <- .normalize_hex(value)
+    colors <- unname(ifelse(nzchar(hex), hex, value))
+    list(value = Map(function(nm, color) list(name = nm, value = color), names(value), colors, USE.NAMES = FALSE))
 }
 
 

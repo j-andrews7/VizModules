@@ -88,12 +88,13 @@ organize_inputs <- function(
             is(el, "shiny.tag.list") && length(el) > 0 &&
                 all(vapply(el, function(child) is(child, "shiny.tag.list"), logical(1)))
         }
-        tag.list <- do.call(tagList, unlist(
+        # unlist() gives NULL for an empty list of inputs.
+        tag.list <- unlist(
             lapply(tag.list, function(el) {
                 if (is_input_group(el)) el else list(el)
             }),
             recursive = FALSE
-        ))
+        ) %||% list()
         # Drop NULL entries (e.g. the placeholders returned by the uniform input
         # helpers for disabled optional controls, such as the rotate/flip
         # switches) so they do not create empty grid cells.
@@ -107,7 +108,7 @@ organize_inputs <- function(
         } else if (is.null(columns) && is.null(rows)) {
             stop("Either rows or columns must be provided.")
         }
-        columns <- as.integer(columns)
+        columns <- max(1L, as.integer(columns))
 
         # Lay the inputs out in a single wrapping flex container rather than a set
         # of fixed Bootstrap rows. Each input lives in its own `.vizmodules-input-cell`

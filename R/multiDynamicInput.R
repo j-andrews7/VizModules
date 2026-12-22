@@ -146,7 +146,11 @@ multiDynamicInput <- function(inputId,
     }
 
     value_json <- if (!is.null(elements)) {
-        jsonlite::toJSON(unname(.mdi_value_to_payload(elements, field_keys, row_spec)), auto_unbox = TRUE)
+        # A field with no value is sent as null, which the client leaves blank.
+        jsonlite::toJSON(
+            unname(.mdi_value_to_payload(elements, field_keys, row_spec)),
+            auto_unbox = TRUE, null = "null"
+        )
     } else {
         "[]"
     }

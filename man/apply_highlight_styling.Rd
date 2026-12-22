@@ -25,7 +25,7 @@ apply_highlight_styling(
 \code{border.color} and \code{border.width}. Empty/\code{NA} elements are left unchanged.}
 
 \item{default.size}{Numeric, or \code{NULL}. Marker size to fall back on for traces
-that carry no explicit size.}
+that carry no explicit size. When \code{NULL}, that is plotly's own default of 6.}
 
 \item{show.others}{Logical. Whether "show.others" was enabled in the plot.}
 

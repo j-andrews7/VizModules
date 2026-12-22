@@ -436,3 +436,75 @@ test_that("brackets span the boxes they compare when the columns are character",
         expect_equal(sort(vapply(flat, `[[`, 0, "x1")), centre("y"))
     })
 })
+
+test_that("rotated boxes keep their values, and sit side by side in groups (#437)", {
+    boxes <- function(...) {
+        out <- NULL
+        shiny::testServer(plotthis_BoxPlotServer, args = list(data = shiny::reactive(example_demographics)), {
+            do.call(session$setInputs, .box_inputs(group.by = "gender", y.min = NA, ...))
+            out <<- Filter(function(tr) identical(tr$type, "box"), generate_BoxPlot()$x$data)
+        })
+        out[order(vapply(out, `[[`, "", "name"))]
+    }
+    upright <- boxes(rotate = FALSE)
+    rotated <- boxes(rotate = TRUE)
+    for (i in seq_along(upright)) {
+        expect_equal(sort(rotated[[i]]$x), sort(upright[[i]]$y))
+        expect_equal(sort(unique(rotated[[i]]$y)), sort(unique(upright[[i]]$x)))
+    }
+    expect_length(intersect(rotated[[1]]$y, rotated[[2]]$y), 0)
+})
+
+
+test_that("Show Outliers draws the points beyond the whiskers, unless points are added (#438)", {
+    df <- data.frame(x = rep(c("a", "b"), each = 20), y = c(1:20, 1:19, 90))
+    outliers <- function(...) {
+        fig <- NULL
+        shiny::testServer(plotthis_BoxPlotServer, args = list(id = "box", data = shiny::reactive(df)), {
+            do.call(session$setInputs, .box_inputs(x.data = "x", y.data = "y", y.min = NA, y.max = NA, ...))
+            session$flushReact()
+            fig <<- generate_BoxPlot()
+        })
+        boxes <- Filter(function(tr) identical(tr$type, "box"), fig$x$data)
+        expect_length(boxes, 2)
+        vapply(boxes, function(tr) identical(tr$boxpoints, "outliers"), logical(1))
+    }
+    expect_equal(outliers(show.outliers = TRUE), c(TRUE, TRUE))
+    expect_equal(outliers(show.outliers = TRUE, rotate = TRUE), c(TRUE, TRUE))
+    expect_equal(outliers(show.outliers = FALSE), c(FALSE, FALSE))
+    expect_equal(outliers(show.outliers = TRUE, add.points = TRUE), c(FALSE, FALSE))
+})
+
+
+test_that("the y maximum shortens the value axis as well as extending it (#443)", {
+    drawn <- function(axis, ...) {
+        out <- NULL
+        args <- list(id = "box", data = shiny::reactive(example_demographics))
+        shiny::testServer(plotthis_BoxPlotServer, args = args, {
+            do.call(session$setInputs, .box_inputs(y.min = NA, y.max = NA, ...))
+            session$flushReact()
+            session$setInputs(y.min = 50000, y.max = 100000)
+            session$flushReact()
+            out <<- generate_BoxPlot()$x$layout[[axis]]$range
+        })
+        out
+    }
+    # ggplot2 pads a continuous axis by 5% at each end.
+    expect_equal(drawn("yaxis"), c(47500, 102500))
+    expect_equal(drawn("xaxis", rotate = TRUE), c(47500, 102500))
+    # A free scale fits each panel to its own data.
+    free <- drawn("yaxis", facet.by = "job_level", facet.scale = "free_y")
+    expect_false(any(free == c(47500, 102500)))
+})
+
+
+test_that("blank bracket controls use their defaults (#447)", {
+    stats <- compute_pairwise_stats(example_iris, x = "Species", y = "Sepal.Length", sig.threshold = NA)
+    expect_identical(stats, compute_pairwise_stats(example_iris, x = "Species", y = "Sepal.Length"))
+    fig <- plotly::plot_ly(data = example_iris, x = ~Species, y = ~Sepal.Length, type = "box")
+    draw <- function(...) {
+        create_stat_annotations(stats, fig, example_iris, x = "Species", y = "Sepal.Length", hide.ns = TRUE, ...)
+    }
+    blank <- draw(step.increase = NA, text.bump = NA, bracket.inset = NA, line.width = NA, sig.threshold = NA)
+    expect_equal(blank, draw())
+})

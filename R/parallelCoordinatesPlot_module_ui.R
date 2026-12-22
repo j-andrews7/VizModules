@@ -86,11 +86,7 @@ parallelCoordinatesPlotInputsUI <- function(id, data, defaults = NULL, title = N
         "YlGnBu", "YlOrRd"
     )
 
-    default_dims <- if ("dimensions" %in% names(defaults)) {
-        defaults[["dimensions"]]
-    } else {
-        all.choices
-    }
+    default_dims <- get_default(defaults, "dimensions", all.choices, function(x) all(x %in% all.choices))
 
     selected <- list(
         "dimensions", "color.by", "color.scale", "palette.selection",

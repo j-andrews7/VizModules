@@ -83,3 +83,14 @@ test_that(".safe_build_model rejects an unregistered backend", {
         "Unrecognized model type"
     )
 })
+
+test_that(".safe_build_model accepts only the plotted y as the response, and needs the plotted x (#392)", {
+    build <- function(f) .safe_build_model(f, mtcars, "lm", y.col = "mpg", x.col = "wt")
+    for (f in c("mpg ~ wt", "mpg ~ poly(wt, 2) + hp", "`mpg` ~ log(wt)", "mpg ~ 1")) {
+        expect_s3_class(build(f), "lm")
+    }
+    for (f in c("log(mpg) ~ wt", "hp ~ wt", "mpg + hp ~ wt", "~ wt")) {
+        expect_warning(expect_null(build(f), info = f), "left-hand side")
+    }
+    expect_warning(expect_null(build("mpg ~ hp")), "right-hand side")
+})

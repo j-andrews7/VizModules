@@ -61,7 +61,6 @@
 #' @return A plotly object.
 #'
 #' @import plotly
-#' @importFrom stats reformulate
 #'
 #' @export
 #' @author Jacob Martin, Jared Andrews
@@ -132,11 +131,12 @@ piePlot <- function(df, labels, values,
 
     hole <- min(max(hole, 0), 0.99)
 
+    # as.name(), as a column name such as `Cell Type` would not parse in a formula.
     fig <- plot_ly(
         data = df,
         type = "pie",
-        labels = reformulate(labels),
-        values = reformulate(values),
+        labels = rlang::new_formula(NULL, as.name(labels)),
+        values = rlang::new_formula(NULL, as.name(values)),
         hole = hole,
         sort = sort,
         direction = direction,

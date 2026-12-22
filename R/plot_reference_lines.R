@@ -235,6 +235,11 @@ add_vlines <- function(fig, intercepts, colors = "#000000", widths = 1, linetype
 #'   different lengths, the shorter one is recycled. When the figure contains subplots
 #'   (e.g., from faceting), lines are replicated across all panels with correct axis references.
 #'
+#'   Slopes and intercepts are in data units. On a plotly log axis the line is therefore a
+#'   curve, drawn as a path, and only where its values are positive. On a categorical x-axis,
+#'   x is the category's position: counted from 0 on a plotly category axis, and from 1 on an
+#'   axis drawn by [plotly::ggplotly()]. A panel with a date x-axis gets no line.
+#'
 #' @author Jared Andrews
 #' @export
 #' @examples
@@ -259,6 +264,11 @@ add_ablines <- function(fig, slopes, intercepts, colors = "#000000", widths = 1,
     linetypes <- recycle_line_style(linetypes, n, "solid")
     opacities <- recycle_line_style(opacities, n, 1)
 
+    # The x range is read from the figure's axes and traces, which may still be queued.
+    if (.has_queued(fig)) {
+        fig <- .ensure_built(fig)
+    }
+
     # Extract unique axis pairs from traces
     axis_pairs <- .reference_axis_pairs(fig)
 
@@ -271,32 +281,30 @@ add_ablines <- function(fig, slopes, intercepts, colors = "#000000", widths = 1,
 
     for (pair in axis_pairs) {
         # Get axis range for this subplot
-        # Convert trace axis ref (x, x2) to layout axis name (xaxis, xaxis2)
-        xaxis_name <- paste0("xaxis", sub("^x", "", pair$x))
-        if (xaxis_name == "xaxis") xaxis_name <- "xaxis" # Handle main axis
-        xaxis <- fig$x$layout[[xaxis_name]]
-        x_range <- if (!is.null(xaxis)) xaxis$range else NULL
-
+        x_range <- .abline_x_range(fig, pair$x)
         if (is.null(x_range)) {
-            # Try to get range from data for this subplot
-            x_data <- unlist(lapply(fig$x$data, function(tr) {
-                tr_xaxis <- if (is.null(tr$xaxis)) "x" else tr$xaxis
-                if (tr_xaxis == pair$x) tr$x else NULL
-            }))
-            if (length(x_data) > 0) {
-                x_range <- range(x_data, na.rm = TRUE)
-                # Add padding
-                padding <- diff(x_range) * 0.1
-                x_range <- c(x_range[1] - padding, x_range[2] + padding)
-            } else {
-                x_range <- c(0, 1)
-            }
+            next
         }
+        is_log <- function(ref) identical(fig$x$layout[[.axis_layout_name(ref)]]$type, "log")
+        log_x <- is_log(pair$x)
+        log_y <- is_log(pair$y)
 
         xref <- pair$x
         yref <- pair$y
 
         for (i in seq_len(n)) {
+            if (log_x || log_y) {
+                path <- .abline_path(slopes[i], intercepts[i], x_range, log_x, log_y)
+                if (!is.null(path)) {
+                    all_shapes <- c(all_shapes, list(list(
+                        type = "path", path = path, xref = xref, yref = yref,
+                        fillcolor = "rgba(0,0,0,0)",
+                        line = list(color = colors[i], width = widths[i], dash = linetype_to_dash(linetypes[i])),
+                        opacity = opacities[i]
+                    )))
+                }
+                next
+            }
             x0 <- x_range[1]
             x1 <- x_range[2]
             y0 <- intercepts[i] + slopes[i] * x0
@@ -318,6 +326,78 @@ add_ablines <- function(fig, slopes, intercepts, colors = "#000000", widths = 1,
 
     all_shapes
 }
+
+#' The x values a diagonal line is drawn between
+#'
+#' The x axis' range or, when it has none, the extent of its traces' data widened
+#' by 10% at each end. A log axis' range is converted to data units, and a
+#' categorical axis spans its categories' positions.
+#'
+#' @param fig A built plotly figure.
+#' @param ref The x axis reference, such as `"x2"`.
+#' @return A numeric vector of two values, or `NULL` for a date axis or one whose
+#'   data has no usable value.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_abline_x_range
+#' @keywords internal
+.abline_x_range <- function(fig, ref) {
+    name <- .axis_layout_name(ref)
+    axis <- fig$x$layout[[name]]
+    if (identical(axis$type, "date")) {
+        return(NULL)
+    }
+    log_axis <- identical(axis$type, "log")
+    x_range <- suppressWarnings(as.numeric(unlist(axis$range)))
+    if (length(x_range) == 2 && all(is.finite(x_range))) {
+        return(if (log_axis) 10^x_range else x_range)
+    }
+
+    x_data <- lapply(fig$x$data, function(tr) if (identical(tr$xaxis %||% "x", ref)) unlist(tr$x))
+    x_data <- Filter(Negate(is.null), x_data)
+    if (length(x_data) == 0) {
+        return(c(0, 1))
+    }
+    if (isTRUE(axis$type %in% c("category", "multicategory")) || !all(vapply(x_data, is.numeric, logical(1)))) {
+        return(c(-0.5, length(.axis_categories(fig, name)) - 0.5))
+    }
+    x_data <- unlist(x_data)
+    x_data <- x_data[is.finite(x_data) & (!log_axis | x_data > 0)]
+    if (length(x_data) == 0) {
+        return(NULL)
+    }
+    x_range <- range(if (log_axis) log10(x_data) else x_data)
+    x_range <- x_range + c(-0.1, 0.1) * diff(x_range)
+    if (log_axis) 10^x_range else x_range
+}
+
+
+#' The SVG path of a diagonal line drawn on log axes
+#'
+#' @param slope,intercept The line, in data units.
+#' @param x_range The x values it runs between.
+#' @param log_x,log_y Whether each axis is a log axis.
+#' @return The path, in data units, or `NULL` when no part of the line can be drawn.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_abline_path
+#' @keywords internal
+.abline_path <- function(slope, intercept, x_range, log_x, log_y) {
+    x <- if (log_x) {
+        10^seq(log10(x_range[1]), log10(x_range[2]), length.out = 101)
+    } else {
+        seq(x_range[1], x_range[2], length.out = 101)
+    }
+    y <- intercept + slope * x
+    # A line crosses zero once at most, so what a log axis can show of it is one piece.
+    keep <- is.finite(y) & (!log_y | y > 0)
+    if (sum(keep) < 2) {
+        return(NULL)
+    }
+    num <- function(v) formatC(v, digits = 10, format = "g")
+    paste0("M", paste(num(x[keep]), num(y[keep]), sep = ",", collapse = " L"))
+}
+
 
 #' Add reference lines to a plotly figure from Shiny inputs
 #'
@@ -342,7 +422,7 @@ add_ablines <- function(fig, slopes, intercepts, colors = "#000000", widths = 1,
 #' @param abline.linetypes Character. Comma-separated linetypes for diagonal lines.
 #' @param abline.opacities Character. Comma-separated opacities for diagonal lines.
 #'
-#' @return The modified plotly figure with all specified lines added.
+#' @return The modified plotly figure, built if anything was queued on it, with all specified lines added.
 #'
 #' @author Jared Andrews
 #' @export
@@ -359,6 +439,11 @@ add_reference_lines <- function(fig,
                                  vline.linetypes = NULL, vline.opacities = NULL,
                                  abline.slopes = NULL, abline.intercepts = NULL, abline.colors = NULL,
                                  abline.widths = NULL, abline.linetypes = NULL, abline.opacities = NULL) {
+    # Shapes still queued on the figure would replace those written below at build time.
+    if (.has_queued(fig)) {
+        fig <- .ensure_built(fig)
+    }
+
     # Collect all shapes in one list
     all_shapes <- list()
 

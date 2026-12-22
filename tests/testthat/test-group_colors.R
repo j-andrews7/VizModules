@@ -244,6 +244,27 @@ test_that("the maximum is raised to clear headroom, and the control follows", {
     )
 })
 
+test_that("a headroom change before the echo of a new limit does not bring back the old one", {
+    runs <- shiny::reactiveVal(0L)
+    needed <- shiny::reactiveVal(5)
+
+    shiny::testServer(mini_range_server, args = list(headroom = function() needed(), runs = runs), {
+        session$setInputs(y.min = 0, y.max = 10)
+        seed(-3, 20)
+        session$flushReact()
+
+        # The controls still report 0 and 10 here.
+        needed(6)
+        session$flushReact()
+        expect_equal(generate(), list(min = -3, max = 20))
+
+        session$setInputs(y.min = -3, y.max = 20)
+        expect_equal(generate(), list(min = -3, max = 20))
+        session$setInputs(y.min = 0)
+        expect_equal(generate(), list(min = 0, max = 20))
+    })
+})
+
 test_that("headroom only ever raises a limit, and ignores a blank one", {
     cases <- list(
         # A larger limit the user chose is never lowered.

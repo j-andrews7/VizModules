@@ -151,6 +151,7 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
         filtered_matrix_data <- reactive({
             df <- matrix_data()
             req(df)
+            validate(need(nrow(df) > 0, "There are no rows to plot."))
 
             isolate_fn <- setup_auto_update_logic(input, params)
             res <- .heatmap_apply_filter(isolate_fn(row_filter_text()), df, nrow(df))
@@ -194,6 +195,10 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
             validate(need(
                 any(!is.na(mat)),
                 "The matrix is entirely NA; nothing to plot."
+            ))
+            validate(need(
+                !any(is.infinite(mat)),
+                "The matrix has infinite values, which have no color. Filter out their rows or columns."
             ))
 
             mat
@@ -340,6 +345,29 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
             }
             breaks <- as.numeric(c(min_val, mid_val, max_val))
 
+            # A cleared numeric input reports NA, and means its default.
+            number <- function(value, key, fallback) {
+                value <- as.numeric(value %||% NA)
+                if (is.na(value)) as.numeric(get_default(defaults, key, fallback, is.numeric)) else value
+            }
+
+            cluster_rows <- isolate_fn(input$cluster_rows) %||% get_default(defaults, "cluster_rows", TRUE)
+            cluster_columns <- isolate_fn(input$cluster_columns) %||% get_default(defaults, "cluster_columns", TRUE)
+            validate(
+                need(
+                    !isTRUE(cluster_rows) || !any(rowSums(!is.na(mat)) == 0),
+                    "A row with no values cannot be clustered. Filter it out or turn off Cluster Rows."
+                ),
+                need(
+                    !isTRUE(cluster_columns) || !any(colSums(!is.na(mat)) == 0),
+                    "A column with no values cannot be clustered. Deselect it or turn off Cluster Columns."
+                )
+            )
+            heatmap_name <- isolate_fn(input$name)
+            if (!nz_value(heatmap_name)) {
+                heatmap_name <- get_default(defaults, "name", "value", nz_value)
+            }
+
             # Row-annotation values come from the *filtered* matrix data frame.
             # heatmap_matrix() builds mat from exactly these rows, in this
             # order, so the two line up 1:1 positionally -- reading the
@@ -378,7 +406,8 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
                 split_values(
                     isolate_fn(input$row_split_cols) %||% get_default(defaults, "row_split_cols", NULL),
                     row_source_df, row_key_values, NULL
-                )
+                ),
+                clustered = cluster_rows
             )
             column_res <- .heatmap_resolve_split(
                 isolate_fn(input$column_split_by) %||% get_default(defaults, "column_split_by", "None"),
@@ -389,7 +418,8 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
                     column_data(),
                     colnames(raw_mat),
                     isolate_fn(input$column_key) %||% get_default(defaults, "column_key", NULL)
-                )
+                ),
+                clustered = cluster_columns
             )
 
             # Reads a row's dynamically-rendered color widget(s) (see
@@ -464,26 +494,20 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
             list(
                 breaks = breaks, colors = cols,
                 tracks = list(left = left_tracks, right = right_tracks, top = top_tracks, bottom = bottom_tracks),
-                row_gap = as.numeric(isolate_fn(input$row_gap) %||% get_default(defaults, "row_gap", 1)),
-                column_gap = as.numeric(isolate_fn(input$column_gap) %||% get_default(defaults, "column_gap", 1)),
-                row_names_fontsize = as.numeric(
-                    isolate_fn(input$row_names_fontsize) %||% get_default(defaults, "row_names_fontsize", 12)
-                ),
-                column_names_fontsize = as.numeric(
-                    isolate_fn(input$column_names_fontsize) %||% get_default(defaults, "column_names_fontsize", 12)
-                ),
-                title_fontsize = as.numeric(
-                    isolate_fn(input$title_fontsize) %||% get_default(defaults, "title_fontsize", 13.2)
-                ),
+                row_gap = number(isolate_fn(input$row_gap), "row_gap", 1),
+                column_gap = number(isolate_fn(input$column_gap), "column_gap", 1),
+                row_names_fontsize = number(isolate_fn(input$row_names_fontsize), "row_names_fontsize", 12),
+                column_names_fontsize = number(isolate_fn(input$column_names_fontsize), "column_names_fontsize", 12),
+                title_fontsize = number(isolate_fn(input$title_fontsize), "title_fontsize", 13.2),
                 # Passed to Heatmap() as they are.
                 args = list(
                     matrix = mat,
-                    name = isolate_fn(input$name) %||% get_default(defaults, "name", "value"),
+                    name = heatmap_name,
                     na_col = isolate_fn(input$na_col) %||% get_default(defaults, "na_col", "grey"),
                     show_heatmap_legend = isolate_fn(input$show_heatmap_legend) %||% get_default(defaults, "show_heatmap_legend", TRUE),
                     border = isolate_fn(input$border) %||% get_default(defaults, "border", fallback = TRUE),
-                    cluster_rows = isolate_fn(input$cluster_rows) %||% get_default(defaults, "cluster_rows", TRUE),
-                    cluster_columns = isolate_fn(input$cluster_columns) %||% get_default(defaults, "cluster_columns", TRUE),
+                    cluster_rows = cluster_rows,
+                    cluster_columns = cluster_columns,
                     clustering_distance_rows = isolate_fn(input$clustering_distance_rows) %||% get_default(defaults, "clustering_distance_rows", "euclidean"),
                     clustering_distance_columns = isolate_fn(input$clustering_distance_columns) %||% get_default(defaults, "clustering_distance_columns", "euclidean"),
                     clustering_method_rows = isolate_fn(input$clustering_method_rows) %||% get_default(defaults, "clustering_method_rows", "complete"),
@@ -509,17 +533,23 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
                     show_column_names = isolate_fn(input$show_column_names) %||% get_default(defaults, "show_column_names", TRUE),
                     row_names_side = isolate_fn(input$row_names_side) %||% get_default(defaults, "row_names_side", "right"),
                     column_names_side = isolate_fn(input$column_names_side) %||% get_default(defaults, "column_names_side", "bottom"),
-                    column_names_rot = as.numeric(
-                        isolate_fn(input$column_names_rot) %||% get_default(defaults, "column_names_rot", 90)
-                    )
+                    column_names_rot = number(isolate_fn(input$column_names_rot), "column_names_rot", 90)
                 )
             )
         })
         settled_spec <- .settled_reactive(heatmap_spec)
 
-        # Build (and draw) the Heatmap object from the spec.
+        # Build (and draw) the Heatmap object from the spec. An error here would
+        # reach the observer below, which ends the session, so any ComplexHeatmap
+        # raises becomes a message for the user like the module's own.
         build_heatmap <- reactive({
             spec <- settled_spec()
+            tryCatch(draw_spec(spec), error = function(e) {
+                validate(need(FALSE, paste("The heatmap could not be drawn:", conditionMessage(e))))
+            })
+        })
+
+        draw_spec <- function(spec) {
             annotation <- function(tracks, which) {
                 .heatmap_tracks_annotation(lapply(tracks, function(track) {
                     track$mapping <- do.call(.heatmap_annotation_col, c(list(track$values), track$mapping))
@@ -558,6 +588,18 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
             grDevices::pdf(NULL)
             on.exit(grDevices::dev.off(), add = TRUE)
             ComplexHeatmap::draw(ht)
+        }
+
+        # The interactive widget has no way to show why there is no new heatmap, so
+        # the text output above it does. The widget keeps its last one.
+        output$HeatmapMessage <- renderText({
+            tryCatch(
+                {
+                    build_heatmap()
+                    ""
+                },
+                error = function(e) conditionMessage(e)
+            )
         })
 
         # Static counterpart to the InteractiveComplexHeatmap widget, backing
@@ -736,9 +778,14 @@ ComplexHeatmap_HeatmapServer <- function(id, data, hide.inputs = NULL, hide.tabs
                 }, character(1)),
                 stringsAsFactors = FALSE
             )
+            # The archive's CSVs leave out row names, so the labels are a column.
+            plot_data <- as.data.frame(mat)
+            if (!is.null(rownames(mat))) {
+                plot_data <- cbind(row = rownames(mat), plot_data)
+            }
             list(
                 plot = NULL,
-                plot_data = as.data.frame(mat),
+                plot_data = plot_data,
                 stats = NULL,
                 inputs = input_df,
                 # On the summary rather than only on the reactive, so the

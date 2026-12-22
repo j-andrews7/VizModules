@@ -750,6 +750,33 @@ test_that("apply_legend_styling sets the gap between legend entries", {
 
 # ─── apply_facet_subplot_spacing ────────────────────────────────────────────
 
+test_that("apply_facet_subplot_spacing moves pixel-sized strip backgrounds with their panels (#400)", {
+    fig <- plotly::ggplotly(
+        ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_grid(am ~ cyl)
+    )
+    out <- apply_facet_subplot_spacing(fig, spacing = c(0.1, 0.2))
+    strips <- function(f, side) {
+        Filter(function(s) identical(s[[paste0(side, "sizemode")]], "pixel"), f$x$layout$shapes)
+    }
+    for (side in c("x", "y")) {
+        size <- function(f) vapply(strips(f, side), function(s) s[[paste0(side, 1)]], 0)
+        expect_gt(max(size(fig)), 1)
+        expect_equal(size(out), size(fig))
+    }
+    # A strip beside the second row spans that row's new domain.
+    rows <- lapply(strips(out, "x"), function(s) sort(c(s$y0, s$y1)))
+    expect_true(any(vapply(rows, function(r) isTRUE(all.equal(r, out$x$layout$yaxis2$domain, tolerance = 1e-4)), NA)))
+
+    wrapped <- plotly::ggplotly(
+        ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point() + ggplot2::facet_wrap(~carb, nrow = 2)
+    )
+    moved <- apply_facet_subplot_spacing(wrapped, spacing = 0.15)
+    expect_setequal(
+        round(vapply(strips(moved, "y"), function(s) s$yanchor, 0), 6),
+        round(c(moved$x$layout$yaxis$domain[2], moved$x$layout$yaxis2$domain[2]), 6)
+    )
+})
+
 test_that("apply_facet_subplot_spacing supports separate horizontal/vertical spacing", {
     grid <- plotly::subplot(
         plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter"),
@@ -951,6 +978,36 @@ test_that("add_ablines creates y = mx + b line", {
     expect_equal(length(shapes), 2)
 })
 
+test_that("add_ablines spans the data of an unbuilt, a log, and a categorical axis (#388)", {
+    ends <- function(fig) unlist(add_ablines(fig, slopes = 1, intercepts = 0)[[1]][c("x0", "x1")], use.names = FALSE)
+    fig <- plotly::plot_ly(mtcars, x = ~wt, y = ~mpg, type = "scatter", mode = "markers")
+    expect_equal(ends(fig), range(mtcars$wt) + c(-0.1, 0.1) * diff(range(mtcars$wt)))
+
+    # y = x - 5 on log axes is a curve in data units, drawn where it is positive.
+    points <- plotly::plot_ly(x = c(1, 10, 1000), y = 1:3, type = "scatter", mode = "markers")
+    curve <- function(...) {
+        path <- add_ablines(plotly::layout(points, ...), slopes = 1, intercepts = -5)[[1]]$path
+        xy <- strsplit(strsplit(sub("M", "", path), " L")[[1]], ",")
+        list(x = as.numeric(vapply(xy, `[`, "", 1)), y = as.numeric(vapply(xy, `[`, "", 2)))
+    }
+    log_x <- list(type = "log", range = c(0, 3))
+    expect_equal(range(curve(xaxis = log_x)$x), c(1, 1000))
+    both <- curve(xaxis = log_x, yaxis = list(type = "log"))
+    expect_equal(both$y, both$x - 5, tolerance = 1e-6)
+    expect_true(all(both$y > 0))
+
+    # Categories sit at 0, 1, 2 on a plotly category axis.
+    line <- linePlot(data.frame(g = c("a", "b", "c"), v = 1:3), x = "g", y = "v", palette.selection = "#1F77B4")
+    expect_equal(ends(line), c(-0.5, 2.5))
+})
+
+test_that("add_reference_lines keeps shapes queued on an unbuilt figure", {
+    fig <- plotly::plot_ly(x = 1:3, y = 1:3, type = "scatter", mode = "markers") |>
+        plotly::layout(shapes = list(list(type = "rect", x0 = 1, x1 = 2, y0 = 1, y1 = 2)))
+    shapes <- plotly::plotly_build(add_reference_lines(fig, hline.intercepts = "2"))$x$layout$shapes
+    expect_identical(vapply(shapes, `[[`, "", "type"), c("rect", "line"))
+})
+
 # ─── add_reference_lines ────────────────────────────────────────────────────
 
 test_that("add_reference_lines adds parsed horizontal and vertical lines, and nothing by default", {
@@ -1082,7 +1139,8 @@ test_that("empty_plot returns a ggplot by default, or plotly when requested", {
     p <- VizModules::empty_plot(text = "No data")
     expect_s3_class(p, "ggplot")
     expect_equal(ggplot2::layer_data(p)$label, "No data")
-    expect_s3_class(VizModules::empty_plot(text = NULL), "ggplot")
+    expect_equal(ggplot2::layer_data(VizModules::empty_plot())$label, "")
+    expect_s3_class(VizModules::empty_plot(plotly = TRUE), "plotly")
     fig <- VizModules::empty_plot(text = "No data", plotly = TRUE)
     expect_s3_class(fig, "plotly")
     expect_equal(fig$x$data[[1]]$text, "No data")
@@ -1686,6 +1744,16 @@ test_that(".reapply_manual_edits restores legend, annotation, arrow and colorbar
     expect_equal(out$x$layout$annotations[[3]]$ay, -40)
     expect_equal(out$x$data[[1]]$marker$colorbar$x, 1.2)
     expect_equal(out$x$data[[1]]$marker$colorbar$y, 0.4)
+})
+
+test_that("an annotation dragged after its text was edited stays where it was dropped (#399)", {
+    fresh <- function() list(x = list(layout = list(annotations = list(list(text = "setosa", x = 0.5, y = 1)))))
+    edits <- .capture_manual_edits(list(), list(`annotations[0].text` = "Setosa"), .reapply_manual_edits(fresh(), list()))
+    edits <- .capture_manual_edits(edits, list(`annotations[0].x` = 0.2), .reapply_manual_edits(fresh(), edits))
+    edits <- .capture_manual_edits(edits, list(`annotations[0].text` = "S."), .reapply_manual_edits(fresh(), edits))
+    expect_identical(names(edits$annotations), "text:setosa#1")
+    out <- .reapply_manual_edits(fresh(), edits)$x$layout$annotations[[1]]
+    expect_equal(out[c("text", "x")], list(text = "S.", x = 0.2))
 })
 
 test_that(".reapply_manual_edits keeps repeated-text annotations independent", {

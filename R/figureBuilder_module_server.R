@@ -133,12 +133,23 @@
 #'   offer. If `NULL` (the default), all bundled VizModules modules are offered,
 #'   each opening on the same example figure as in [moduleGalleryApp()].
 #'   Each entry is itself a list with components: `label` (character, shown in the
-#'   picker), `dataset` (character, the dataset name its `defaults` were written
-#'   for), `inputs_ui`, `output_ui`, and `server_fn` (the module's three
-#'   functions), and `defaults` (a named list of input defaults applied only when
-#'   `dataset` is the chosen dataset). `defaults` is passed to both `inputs_ui`
-#'   and `server_fn`, so it can seed server-rendered controls such as the group
-#'   color picker. An entry may also carry `primary.table`, naming which table of
+#'   picker), `inputs_ui`, `output_ui`, and `server_fn` (the module's three
+#'   functions), and optionally `dataset` (character, the dataset name its
+#'   `defaults` were written for) and `defaults` (a named list of input defaults
+#'   applied only when `dataset` is the chosen dataset). `defaults` is passed to
+#'   both `inputs_ui` and `server_fn`, so it can seed server-rendered controls such
+#'   as the group color picker.
+#'
+#'   The functions are called as `inputs_ui(id, data, defaults = )`,
+#'   `output_ui(id, resizable = FALSE)`, and `server_fn(id, data, defaults = )`,
+#'   where `data` is a data frame in the UI and a reactive in the server. `data` is
+#'   passed by position, so it may have another name, and `defaults` and
+#'   `resizable` are passed only to a function that accepts them, so the wrappers
+#'   in `vignette("custom-modules")` work as they are. `server_fn` should return
+#'   the reactive its base module returns, which is what puts the panel in the
+#'   source archive.
+#'
+#'   An entry may also carry `primary.table`, naming which table of
 #'   a multi-table dataset gets filtered (the first by default); its presence is
 #'   also what marks the module as able to take a multi-table dataset at all, so
 #'   modules without it are handed the primary table alone and any dataset stays
@@ -272,6 +283,10 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
                 return(invisible(NULL))
             }
 
+            # As read.csv() does: a blank header becomes "X", and a repeated one gets a suffix.
+            names(df)[is.na(names(df)) | !nzchar(trimws(names(df)))] <- "X"
+            names(df) <- make.unique(names(df))
+
             nm <- trimws(input$pb_data_name)
 
             if (!nz_value(nm)) {
@@ -336,7 +351,7 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
         # Suggest the module's preferred dataset when the plot type changes.
         observeEvent(input$pb_new_module, {
             mod <- module_registry[[input$pb_new_module]]
-            if (!is.null(mod) && mod$dataset %in% names(dataset_store())) {
+            if (!is.null(mod) && isTRUE(mod$dataset %in% names(dataset_store()))) {
                 update_viz_select(session, "pb_new_dataset",
                     selected = mod$dataset
                 )
@@ -406,7 +421,9 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
                 # from the "Panel labels" control and reorders as cards are moved;
                 # it is excluded from the SVG export (which draws its own labels).
                 div(class = "viz-panel-label"),
-                div(class = "viz-panel-body", mod$output_ui(ns(pid), resizable = FALSE))
+                div(class = "viz-panel-body",
+                    .call_module_fn(mod$output_ui, list(ns(pid)), list(resizable = FALSE))
+                )
             )
             insertUI(
                 selector = paste0("#", ns("pb_canvas")), where = "beforeEnd",
@@ -424,7 +441,7 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
                     id = ns(paste0(pid, "_controls")),
                     class = "pb-controls-pane",
                     style = "display:none;",
-                    mod$inputs_ui(ns(pid), module_data, defaults = defaults)
+                    .call_module_fn(mod$inputs_ui, list(ns(pid), module_data), list(defaults = defaults))
                 ),
                 immediate = TRUE
             )
@@ -467,7 +484,9 @@ figureBuilderServer <- function(id, data_list = NULL, module_registry = NULL) {
 
             # The module server returns a reactive yielding its interactive source
             # (plot + data + inputs); keep it so we can bundle every panel together.
-            panel_sources[[pid]] <- mod$server_fn(pid, data = filtered, defaults = defaults)
+            panel_sources[[pid]] <- .call_module_fn(
+                mod$server_fn, list(pid, filtered), list(defaults = defaults)
+            )
 
             # 5) Per-panel remove handler (tracked so it can be destroyed on remove).
             panel_observers[[pid]] <- observeEvent(

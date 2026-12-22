@@ -186,3 +186,88 @@ test_that("a selection is labelled when a trace's points share one hover string"
     expect_identical(labels[[1]]$text, "A")
     expect_equal(labels[[1]]$x, 3)
 })
+
+test_that("loading a file leaves the dataset on screen alone, and an empty one is rejected (#414)", {
+    builds <- 0
+    server_data <- NULL
+    app <- createModuleApp(
+        inputs_ui_fn = function(id, data) {
+            builds <<- builds + 1
+            shiny::tags$div("controls")
+        },
+        output_ui_fn = function(id) shiny::tags$div("plot"),
+        # The data argument may have any name.
+        server_fn = function(id, df_reactive) shiny::moduleServer(id, function(input, output, session) {
+            server_data <<- df_reactive
+        }),
+        data_list = list(iris = iris, mtcars = mtcars)
+    )
+    dir <- withr::local_tempdir()
+    upload <- function(name, lines) {
+        writeLines(lines, file.path(dir, name))
+        data.frame(name = name, size = 1, type = "text/csv", datapath = file.path(dir, name))
+    }
+    shiny::testServer(app, {
+        session$setInputs(plot_select = "iris")
+        output$plot_inputs_ui
+        session$setInputs(`table-table_rows_all` = 1:10)
+        expect_equal(nrow(server_data()), 10)
+
+        session$setInputs(file_upload = upload("cars.csv", c("speed,dist", "4,2", "7,4")), load_data = 1)
+        output$plot_inputs_ui
+        expect_equal(names(datasets), c("iris", "mtcars", "cars"))
+        expect_equal(builds, 1)
+        expect_equal(nrow(server_data()), 10)
+
+        session$setInputs(file_upload = upload("empty.csv", "a,b,c"), load_data = 2)
+        expect_false("empty" %in% names(datasets))
+
+        # Replacing the dataset on screen does rebuild its controls.
+        session$setInputs(file_upload = upload("iris.csv", c("a,b", "1,2")), load_data = 3)
+        output$plot_inputs_ui
+        expect_equal(builds, 2)
+        expect_named(server_data(), c("a", "b"))
+    })
+})
+
+test_that("a hover field is matched by its whole name, keeping all of its value (#389)", {
+    read <- .extract_annotation_from_text
+    expect_identical(read("sample_id: S1<br />id: 7", "id"), "7")
+    expect_identical(read("Sepal.Width: 3.5\nid: S001", "id"), "S001")
+    expect_identical(read("visit: Day 1: baseline", "visit"), "Day 1: baseline")
+    expect_identical(read("sample_id S1\nid big one", "id"), "big one")
+    expect_null(read("sample_id: S1", "id"))
+})
+
+test_that("highlighting keeps the other points of a trace with no marker size (#390)", {
+    fig <- plotly::plotly_build(plotly::plot_ly(
+        x = 1:3, y = 1:3, text = paste0("name: ", c("a", "b", "c")), type = "scatter", mode = "markers"
+    ))
+    style <- list(color = "#FF0000", size = 14)
+    expect_equal(apply_highlight_styling(fig, "name", "b", style)$x$data[[1]]$marker$size, c(6, 14, 6))
+    unsized <- apply_highlight_styling(fig, "name", "b", style["color"])
+    expect_null(unsized$x$data[[1]]$marker$size)
+})
+
+test_that("the size legend has one entry per label (#391)", {
+    entries <- function(n, ...) {
+        df <- data.frame(x = seq_along(n), y = seq_along(n), n = n)
+        fig <- plotly::ggplotly(ggplot2::ggplot(df, ggplot2::aes(x, y, size = n)) + ggplot2::geom_point())
+        texts <- vapply(add_size_legend(fig, df, "n", title = "Size", ...)$x$layout$annotations, `[[`, "", "text")
+        expect_equal(sum(grepl("font-size", texts)), sum(grepl("^[0-9.]+$", texts)))
+        texts[grepl("^[0-9.]+$", texts)]
+    }
+    expect_identical(entries(rep(7, 3)), "7")
+    expect_identical(entries(rep(7, 3), size.range = c(1, 6)), "7")
+    expect_identical(entries(1:3, digits = 0), c("1", "2", "3"))
+    expect_length(entries(c(10, 50)), 5)
+})
+
+test_that("the axis and facet helpers accept inputs that are missing (#405)", {
+    style <- create_axis_styles(list(), "x", identity)
+    expect_true(style$showgrid)
+    expect_null(style$tickangle)
+    expect_false(create_axis_styles(list(show.grid.y = FALSE), "y", identity)$showgrid)
+    expect_s3_class(create_ggplot_axis_style(list(), identity)$panel.border, "element_blank")
+    expect_identical(resolve_facet_sharing(NULL), resolve_facet_sharing("fixed"))
+})
