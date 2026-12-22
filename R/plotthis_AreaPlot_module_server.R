@@ -20,7 +20,7 @@
 #' @import shiny
 #' @import plotly
 #' @importFrom stats na.omit
-#' @importFrom ggplot2 unit
+#' @importFrom ggplot2 theme unit
 #' @importFrom plotthis AreaPlot
 #' @importFrom shinyjs hide delay
 #' @importFrom shinyWidgets updateMaterialSwitch
@@ -248,7 +248,8 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
 
             # Remove ggplot panel borders to prevent double borders with plotly
 
-            fig <- .plotthis_to_plotly(p)
+            # ggplotly() warns about the aspect ratio plotthis sets, which plotly cannot use.
+            fig <- ggplotly(p + theme(aspect.ratio = NULL))
             if (!is.null(facet.by) && nzchar(facet.by)) {
                 fig <- apply_facet_subplot_spacing(
                     fig,
