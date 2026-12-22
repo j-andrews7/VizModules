@@ -22,7 +22,7 @@
 #' @import plotly
 #' @importFrom shinyjs hide show delay
 #' @importFrom stats na.omit setNames
-#' @importFrom ggplot2 aes sym .data element_text element_line theme unit
+#' @importFrom ggplot2 aes sym .data element_text element_line stage theme unit
 #' @importFrom plotthis SplitBarPlot
 #'
 #' @export
