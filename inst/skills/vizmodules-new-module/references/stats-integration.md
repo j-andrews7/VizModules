@@ -32,7 +32,8 @@ plus `stat.test`, `stat.p.adjust`, `stat.display`, `stat.sig.threshold`, `stat.h
    if (isTRUE(isolate_fn(input$stats.enabled))) {
        stats_df <- compute_pairwise_stats(
            df = data(), x = x.col, y = y.col,
-           pairs = parse_pair_strings(isolate_fn(input$stat.pairs)),
+           # The levels let a name that itself contains " vs " be split correctly.
+           pairs = parse_pair_strings(isolate_fn(input$stat.pairs), levels = unique(data()[[x.col]])),
            test = isolate_fn(input$stat.test),
            p.adjust.method = isolate_fn(input$stat.p.adjust),
            paired = isolate_fn(input$stat.paired),
@@ -127,11 +128,10 @@ All in `R/stat_helper.R`, all exported:
 | `parse_pair_strings()` | Convert selected pair strings back to length-2 vectors |
 | `stat_bracket_y_max()` | How high the brackets will reach |
 
-`create_stat_annotations()` expects ggplotly's 1-based categorical axis convention (the
-first factor level at `x = 1`), which is what building the figure with `ggplot2` +
-`ggplotly()` gives you. A figure built another way will place brackets wrongly.
-
-It also takes the x order from the factor levels of the frame it is given. So set any
+`create_stat_annotations()` reads the category order and positions from the x-axis of the
+figure (`ggplotly()` or native plotly), per facet panel. The headroom, the order of nested
+`group.by` levels, and a call with `fig = NULL` have no axis to read and use the factor levels
+of the frame (sorted values for a character column). So set any
 reordering — a dragged `x.order` (`apply_level_order()`), a sort key — **on the frame**,
 once, and hand that same frame to the plot, `compute_pairwise_stats()`,
 `create_stat_annotations()` and the headroom. Passing the plot function its own sort

@@ -33,6 +33,13 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ## Bug Fixes
 
+### `BoxPlot`, `freqPlot`, and `yPlot`
+
+* Significance brackets are drawn over the groups they compare when the x-axis column is a character column, a factor with unused levels, or has its own categories in each facet panel. Previously, the p-values were right but the brackets could sit over other groups (#380).
+* A missing value in a grouping column no longer breaks the statistics or shifts which observations a paired test pairs, which gave a wrong p-value. Rows with no group take no part in the tests (#381, #383).
+* A result above **Significance Threshold** is always labelled `ns`, where it could be starred if the threshold was below one of the star cut-offs (#384).
+* Groups named `all`, or with ` vs ` in their name, are now compared and labelled like any other (#385).
+
 ### `ComplexHeatmap`, `dumbbellPlot`, and `piePlot`
 
 * **Reset** now restores the starting heatmap border, dumbbell X columns, and pie slice labels, while still honoring supplied defaults (#425).
@@ -47,6 +54,9 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ### Helpers and exported functions
 
+* `compute_pairwise_stats()` accepts a tibble, which gave `NA` for every pairwise p-value (#382).
+* `create_stat_annotations()` reads the category positions from the figure, so brackets are no longer one category to the right on a `plot_ly()` figure (#387), and it rejects an unknown `display` or `bracket.style` (#386).
+* `parse_pair_strings()` gains `levels`, for group names that contain ` vs ` (#385).
 * `axis_titles_as_annotations()` now places every axis title beside its tick labels, faceted figures' shared titles included, and records the room each side of the figure needs. `apply_title_layout()` and `apply_uniform_styling()` take `title_y = NULL` by default, putting the main title just above the plot area.
 
 ## Documentation

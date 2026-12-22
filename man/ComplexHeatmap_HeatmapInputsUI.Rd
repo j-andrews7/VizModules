@@ -71,7 +71,7 @@ scale, i.e. what \code{col} in \code{\link[ComplexHeatmap:Heatmap]{ComplexHeatma
 (UI: "Min/Mid/Max Value", default: NA = derived from the matrix: min, \code{mean(range(mat))},
 and max respectively)
 \item \code{show_heatmap_legend} - Show the heatmap legend (UI: "Show Legend", default: TRUE)
-\item \code{border} - Draw heatmap border (UI: "Border", default: FALSE)
+\item \code{border} - Draw heatmap border (UI: "Border", default: TRUE)
 \item \code{cluster_rows} - Cluster rows (UI: "Cluster Rows", default: TRUE)
 \item \code{cluster_columns} - Cluster columns (UI: "Cluster Columns", default: TRUE)
 \item \code{clustering_distance_rows} - Row distance metric (UI: "Row Distance", default: "euclidean")
