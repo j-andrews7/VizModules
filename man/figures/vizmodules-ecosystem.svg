@@ -1,10 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 918" width="1200" height="918" font-family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 950" width="1200" height="950" font-family="'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
   <title>VizModules and sciVizModules as layered building blocks</title>
-  <desc>Plotting libraries at the bottom support VizModules, whose general-purpose modules share one three-function contract and a set of exported helpers. sciVizModules builds domain modules on top, either by wrapping a base module (volcano, Manhattan and PCA biplot wrap the scatter module; enrichment wraps the dot plot; the DE heatmap wraps the heatmap) or from the shared helpers (survival, oncoplot). Modules from both packages drop into any shiny app, the module galleries, and the Figure Builder.</desc>
+  <desc>Plotting libraries at the bottom support VizModules, whose 16 general-purpose modules share one three-function contract, a set of exported helpers, and Agent Skills for coding agents. sciVizModules builds 41 domain-specific modules on top, either by wrapping a base module (volcano, Manhattan, and PCA biplot wrap the scatter module; enrichment wraps the dot plot; the DE heatmap wraps the heatmap) or from the shared helpers (survival, oncoplot). Modules from both packages drop into any shiny app and the Figure Builder, which exports the full figure as SVG and its source data as a zip archive.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
       <path d="M0 0 L10 5 L0 10 Z" fill="#7a7a7a"/>
+    </marker>
+    <marker id="arrow-ext" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#00a383"/>
     </marker>
     <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
       <path d="M0 0 L10 5 L0 10 Z" fill="#444444"/>
@@ -90,7 +93,7 @@
 
     <symbol id="ic-volcano" viewBox="0 0 108 84">
       <path d="M12 8 V74 H100" fill="none" stroke="#b5b5b5" stroke-width="1.5"/>
-      <path d="M44 8 V74 M72 8 V74 M12 52 H100" stroke="#c4c4c4" stroke-width="1" stroke-dasharray="3 3"/>
+      <path d="M44 8 V74 M72 8 V74 M12 52 H100" stroke="#00a383" stroke-width="1.2" stroke-dasharray="3 3"/>
       <g fill="#c4c4c4">
         <circle cx="50" cy="70" r="2.6"/><circle cx="54" cy="66" r="2.6"/><circle cx="58" cy="71" r="2.6"/>
         <circle cx="62" cy="67" r="2.6"/><circle cx="56" cy="62" r="2.6"/><circle cx="48" cy="66" r="2.6"/>
@@ -231,217 +234,187 @@
   </defs>
 
   <!-- Card background so the figure reads on light and dark pages alike. -->
-  <rect x="0" y="0" width="1200" height="918" rx="16" fill="#ffffff"/>
+  <rect x="0" y="0" width="1200" height="950" rx="16" fill="#ffffff"/>
 
-  <!-- ===================================== Layer 4: Applications ===================================== -->
+  <!-- ===================================== Applications ===================================== -->
   <g id="layer-applications">
-    <rect x="16" y="16" width="1150" height="226" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
-    <text x="32" y="60" font-size="24" font-weight="700" fill="#191919">Applications</text>
-    <text x="32" y="90" font-size="22" fill="#5c5c5c">any shiny app</text>
-
-    <!-- Card 1: your app -->
+    <rect x="16" y="16" width="1168" height="236" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
+    <text x="32" y="56" font-size="24" font-weight="700" fill="#191919">Applications</text>
+    <text x="32" y="85" font-size="19" fill="#5c5c5c">either package,</text>
+    <text x="32" y="112" font-size="19" fill="#5c5c5c">in any mix</text>
     <g id="card-app">
-      <rect x="235" y="34" width="330" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
-      <text x="249" y="64" font-size="22" font-weight="700" fill="#191919">Your shiny app</text>
-      <rect x="249" y="76" width="302" height="112" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
-      <rect x="249" y="76" width="302" height="12" rx="4" fill="#ededed"/>
-      <circle cx="257" cy="82" r="2.5" fill="#c4c4c4"/><circle cx="265" cy="82" r="2.5" fill="#c4c4c4"/><circle cx="273" cy="82" r="2.5" fill="#c4c4c4"/>
-      <rect x="249" y="88" width="106" height="100" fill="#f3f3f3"/>
-      <rect x="257" y="96" width="26" height="10" rx="2" fill="#84b9f3"/>
-      <rect x="287" y="96" width="26" height="10" rx="2" fill="#dcdcdc"/>
-      <rect x="317" y="96" width="26" height="10" rx="2" fill="#dcdcdc"/>
-      <path d="M259 124 H345 M259 170 H345" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
-      <circle cx="292" cy="124" r="5" fill="#257de0"/>
-      <circle cx="322" cy="170" r="5" fill="#257de0"/>
-      <rect x="259" y="138" width="86" height="16" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
-      <path d="M332 144 h7 l-3.5 4 z" fill="#888888"/>
-      <use xlink:href="#ic-scatter" x="398" y="94" width="113" height="88"/>
-      <text x="249" y="214" font-size="22" fill="#5c5c5c">3 calls · &lt;10 lines of code</text>
+    <rect x="224" y="30" width="500" height="208" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+    <text x="240" y="61" font-size="22" font-weight="700" fill="#191919">Your shiny app</text>
+      <rect x="240" y="74" width="468" height="124" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+      <rect x="240" y="74" width="468" height="12" rx="4" fill="#ededed"/>
+      <circle cx="248" cy="80" r="2.5" fill="#c4c4c4"/><circle cx="256" cy="80" r="2.5" fill="#c4c4c4"/><circle cx="264" cy="80" r="2.5" fill="#c4c4c4"/>
+      <rect x="240.6" y="86" width="112" height="111.4" fill="#f3f3f3"/>
+      <rect x="249" y="95" width="28" height="10" rx="2" fill="#84b9f3"/>
+      <rect x="282" y="95" width="28" height="10" rx="2" fill="#dcdcdc"/>
+      <rect x="315" y="95" width="28" height="10" rx="2" fill="#dcdcdc"/>
+      <path d="M251 125 H341 M251 179 H341" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="284" cy="125" r="5" fill="#257de0"/><circle cx="317" cy="179" r="5" fill="#257de0"/>
+      <rect x="250" y="143" width="92" height="17" rx="3" fill="#ffffff" stroke="#c4c4c4"/>
+      <path d="M328 149.5 h7 l-3.5 4 z" fill="#888888"/>
+    <rect x="362" y="94" width="165" height="96" rx="6" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <rect x="535" y="94" width="165" height="96" rx="6" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.2"/>
+    <use xlink:href="#ic-scatter" x="387" y="97" width="116" height="90"/>
+    <use xlink:href="#ic-volcano" x="560" y="97" width="116" height="90"/>
+    <text x="240" y="224" font-size="19" fill="#5c5c5c">three calls per module, &lt;10 lines of code</text>
     </g>
-
-    <!-- Card 2: galleries -->
-    <g id="card-gallery">
-      <rect x="587" y="34" width="262" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
-      <text x="601" y="64" font-size="22" font-weight="700" fill="#191919">Module galleries</text>
-      <rect x="601" y="76" width="234" height="112" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
-      <rect x="601" y="76" width="234" height="16" rx="4" fill="#ededed"/>
-      <rect x="607" y="80" width="34" height="9" rx="2" fill="#84b9f3"/>
-      <rect x="645" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
-      <rect x="683" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
-      <rect x="721" y="80" width="34" height="9" rx="2" fill="#dcdcdc"/>
-      <g fill="#ffffff" stroke-width="1.2">
-        <rect x="607" y="98" width="70" height="40" rx="3" stroke="#84b9f3"/>
-        <rect x="683" y="98" width="70" height="40" rx="3" stroke="#5fcfb5"/>
-        <rect x="759" y="98" width="70" height="40" rx="3" stroke="#84b9f3"/>
-        <rect x="607" y="144" width="70" height="40" rx="3" stroke="#5fcfb5"/>
-        <rect x="683" y="144" width="70" height="40" rx="3" stroke="#84b9f3"/>
-        <rect x="759" y="144" width="70" height="40" rx="3" stroke="#5fcfb5"/>
-      </g>
-      <use xlink:href="#ic-scatter" x="607" y="98" width="70" height="40"/>
-      <use xlink:href="#ic-volcano" x="683" y="98" width="70" height="40"/>
-      <use xlink:href="#ic-box" x="759" y="98" width="70" height="40"/>
-      <use xlink:href="#ic-manhattan" x="607" y="144" width="70" height="40"/>
-      <use xlink:href="#ic-heatmap" x="683" y="144" width="70" height="40"/>
-      <use xlink:href="#ic-surv" x="759" y="144" width="70" height="40"/>
-      <text x="601" y="214" font-size="22" fill="#5c5c5c">one tab per module</text>
-    </g>
-
-    <!-- Card 3: Figure Builder -->
     <g id="card-figure-builder">
-      <rect x="871" y="34" width="289" height="192" rx="10" fill="#ffffff" stroke="#d4d4d4" stroke-width="1.5"/>
-      <text x="885" y="64" font-size="22" font-weight="700" fill="#191919">Figure Builder</text>
-      <rect x="885" y="74" width="190" height="134" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2"/>
-      <g fill="#ffffff" stroke-width="1.2">
-        <rect x="891" y="80" width="86" height="58" rx="3" stroke="#5fcfb5"/>
-        <rect x="983" y="80" width="86" height="58" rx="3" stroke="#84b9f3"/>
-        <rect x="891" y="144" width="86" height="58" rx="3" stroke="#5fcfb5"/>
-        <rect x="983" y="144" width="86" height="58" rx="3" stroke="#84b9f3"/>
-      </g>
-      <use xlink:href="#ic-volcano" x="891" y="80" width="86" height="58"/>
-      <use xlink:href="#ic-box" x="983" y="80" width="86" height="58"/>
-      <use xlink:href="#ic-surv" x="891" y="144" width="86" height="58"/>
-      <use xlink:href="#ic-line" x="983" y="144" width="86" height="58"/>
-      <g font-size="15" font-weight="700" fill="#191919">
-        <text x="895" y="95">A</text><text x="987" y="95">B</text>
-        <text x="895" y="159">C</text><text x="987" y="159">D</text>
-      </g>
-      <path d="M1080 141 H1098" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
-      <rect x="1104" y="126" width="48" height="30" rx="6" fill="#191919"/>
-      <text x="1128" y="147" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">SVG</text>
+    <rect x="740" y="30" width="430" height="208" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
+    <text x="756" y="61" font-size="22" font-weight="700" fill="#191919">Figure Builder</text>
+    <rect x="756" y="74" width="212" height="152" rx="2" fill="#ffffff" stroke="#bdbdbd" stroke-width="1.2"/>
+    <rect x="762" y="80" width="98" height="68" rx="3" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.2"/>
+    <use xlink:href="#ic-volcano" x="775" y="82" width="82" height="64"/>
+    <text x="766" y="96" font-size="15" font-weight="700" fill="#191919">A</text>
+    <rect x="864" y="80" width="98" height="68" rx="3" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <use xlink:href="#ic-box" x="877" y="82" width="82" height="64"/>
+    <text x="868" y="96" font-size="15" font-weight="700" fill="#191919">B</text>
+    <rect x="762" y="152" width="98" height="68" rx="3" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.2"/>
+    <use xlink:href="#ic-surv" x="775" y="154" width="82" height="64"/>
+    <text x="766" y="168" font-size="15" font-weight="700" fill="#191919">C</text>
+    <rect x="864" y="152" width="98" height="68" rx="3" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <use xlink:href="#ic-line" x="877" y="154" width="82" height="64"/>
+    <text x="868" y="168" font-size="15" font-weight="700" fill="#191919">D</text>
+      <g fill="none" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"><path d="M972 122 H992"/><path d="M972 178 H992"/></g>
+      <rect x="998" y="107" width="50" height="30" rx="6" fill="#191919"/><rect x="998" y="163" width="50" height="30" rx="6" fill="#191919"/>
+    <text x="1023" y="128" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">SVG</text>
+    <text x="1023" y="184" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">.zip</text>
+    <text x="1056" y="129" font-size="19" fill="#5c5c5c">full figure</text>
+    <text x="1056" y="185" font-size="19" fill="#5c5c5c">source data</text>
     </g>
   </g>
 
-  <!-- Arrows: sciVizModules into applications -->
+  <!-- Grey arrows: a module is used in an application. The lane on the right is VizModules used directly. -->
   <g stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)">
-    <path d="M400 286 V248"/><path d="M718 286 V248"/><path d="M1015 286 V248"/>
+    <path d="M474 294 V258"/><path d="M955 294 V258"/><path d="M1152 554 V258"/>
   </g>
+  <text transform="translate(1136 405) rotate(-90)" font-size="19" text-anchor="middle" fill="#5c5c5c">used directly</text>
 
-  <!-- ===================================== Layer 3: sciVizModules ===================================== -->
+  <!-- ===================================== sciVizModules ===================================== -->
   <g id="layer-scivizmodules">
-    <rect x="16" y="288" width="1150" height="220" rx="14" fill="#ebf8f4" stroke="#5fcfb5" stroke-width="1.5"/>
-    <text x="32" y="332" font-size="24" font-weight="700" fill="#191919">sciVizModules</text>
-    <text x="32" y="362" font-size="22" fill="#5c5c5c">Bioconductor</text>
-    <text x="32" y="390" font-size="22" fill="#5c5c5c">41 modules</text>
-
-    <!-- Wrap a base module -->
-    <rect x="225" y="300" width="652" height="196" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
-    <text x="239" y="328" font-size="22" font-weight="700" fill="#191919">Wrap a base module</text>
-    <text x="478" y="328" font-size="19" fill="#5c5c5c" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace">defaults · hide.inputs · fig.fn</text>
-    <g fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5">
-      <rect x="239" y="342" width="108" height="84" rx="8"/>
-      <rect x="369" y="342" width="108" height="84" rx="8"/>
-      <rect x="499" y="342" width="108" height="84" rx="8"/>
-      <rect x="629" y="342" width="108" height="84" rx="8"/>
-      <rect x="759" y="342" width="108" height="84" rx="8"/>
-    </g>
-    <use xlink:href="#ic-volcano" x="239" y="342" width="108" height="84"/>
-    <use xlink:href="#ic-manhattan" x="369" y="342" width="108" height="84"/>
-    <use xlink:href="#ic-pca" x="499" y="342" width="108" height="84"/>
-    <use xlink:href="#ic-enrich" x="629" y="342" width="108" height="84"/>
-    <use xlink:href="#ic-deheat" x="759" y="342" width="108" height="84"/>
-    <g font-size="22" text-anchor="middle" fill="#191919">
-      <text x="293" y="454">Volcano</text><text x="423" y="454">Manhattan</text><text x="553" y="454">PCA biplot</text>
-      <text x="683" y="454">Enrichment</text><text x="813" y="454">DE heatmap</text>
-    </g>
-    <text x="239" y="484" font-size="19" fill="#5c5c5c">+ MA, GWAS QQ, CRISPR screen, dose–response, …</text>
-
-    <!-- Built on the shared helpers -->
-    <rect x="891" y="300" width="267" height="196" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
-    <text x="905" y="328" font-size="22" font-weight="700" fill="#191919">Built on helpers</text>
-    <g fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5">
-      <rect x="905" y="342" width="108" height="84" rx="8"/>
-      <rect x="1037" y="342" width="108" height="84" rx="8"/>
-    </g>
-    <use xlink:href="#ic-surv" x="905" y="342" width="108" height="84"/>
-    <use xlink:href="#ic-onco" x="1037" y="342" width="108" height="84"/>
-    <g font-size="22" text-anchor="middle" fill="#191919">
-      <text x="959" y="454">Survival</text><text x="1091" y="454">Oncoplot</text>
-    </g>
-    <text x="905" y="484" font-size="19" fill="#5c5c5c">+ forest, ROC, PK, …</text>
+    <rect x="16" y="296" width="1088" height="216" rx="14" fill="#ebf8f4" stroke="#5fcfb5" stroke-width="1.5"/>
+    <text x="32" y="336" font-size="24" font-weight="700" fill="#191919">sciVizModules</text>
+    <text x="32" y="365" font-size="19" fill="#5c5c5c">domain-specific</text>
+    <text x="32" y="392" font-size="19" fill="#5c5c5c">41 modules</text>
+    <rect x="224" y="308" width="612" height="192" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="236" y="336" font-size="22" font-weight="700" fill="#191919">Wrap a base module</text>
+    <text x="490" y="335" font-size="17" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" fill="#00785f">defaults · hide.inputs · fig.fn</text>
+    <rect x="236" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-volcano" x="236" y="348" width="108" height="84"/>
+    <text x="290" y="456" font-size="19" text-anchor="middle" fill="#191919">Volcano</text>
+    <rect x="356" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-manhattan" x="356" y="348" width="108" height="84"/>
+    <text x="410" y="456" font-size="19" text-anchor="middle" fill="#191919">Manhattan</text>
+    <rect x="476" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-pca" x="476" y="348" width="108" height="84"/>
+    <text x="530" y="456" font-size="19" text-anchor="middle" fill="#191919">PCA biplot</text>
+    <rect x="596" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-enrich" x="596" y="348" width="108" height="84"/>
+    <text x="650" y="456" font-size="19" text-anchor="middle" fill="#191919">Enrichment</text>
+    <rect x="716" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-deheat" x="716" y="348" width="108" height="84"/>
+    <text x="770" y="456" font-size="19" text-anchor="middle" fill="#191919">DE heatmap</text>
+    <text x="236" y="487" font-size="19" fill="#5c5c5c">+ MA, GWAS QQ, CRISPR screen, dose–response, …</text>
+    <rect x="848" y="308" width="244" height="192" rx="10" fill="none" stroke="#5fcfb5" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="860" y="336" font-size="22" font-weight="700" fill="#191919">Built on helpers</text>
+    <rect x="860" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-surv" x="860" y="348" width="108" height="84"/>
+    <text x="914" y="456" font-size="19" text-anchor="middle" fill="#191919">Survival</text>
+    <rect x="972" y="348" width="108" height="84" rx="8" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
+    <use xlink:href="#ic-onco" x="972" y="348" width="108" height="84"/>
+    <text x="1026" y="456" font-size="19" text-anchor="middle" fill="#191919">Oncoplot</text>
+    <text x="860" y="487" font-size="19" fill="#5c5c5c">+ forest, ROC, PK, …</text>
   </g>
 
-  <!-- Arrows: base modules and helpers up into sciVizModules -->
-  <g fill="none" stroke="#7a7a7a" stroke-width="2.5">
-    <path d="M293 576 V530 M293 530 H553"/>
-  </g>
-  <g stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)">
-    <path d="M293 530 V512"/><path d="M423 530 V512"/><path d="M553 530 V512"/>
-    <path d="M683 576 V512"/><path d="M813 576 V512"/>
-    <path d="M1024 570 V512"/>
+  <!-- Green arrows: extension. The scatter module is wrapped by the first three. -->
+  <path d="M290 584 V538 M289 538 H531" fill="none" stroke="#00a383" stroke-width="2.5"/>
+  <g stroke="#00a383" stroke-width="2.5" marker-end="url(#arrow-ext)">
+    <path d="M290 538 V518"/><path d="M410 538 V518"/><path d="M530 538 V518"/><path d="M650 584 V518"/><path d="M770 584 V518"/><path d="M970 576 V518"/>
   </g>
 
-  <!-- ===================================== Layer 2: VizModules ===================================== -->
+  <!-- ===================================== VizModules ===================================== -->
   <g id="layer-vizmodules">
-    <rect x="16" y="552" width="1150" height="234" rx="14" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.5"/>
+    <rect x="16" y="556" width="1168" height="270" rx="14" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.5"/>
     <text x="32" y="596" font-size="24" font-weight="700" fill="#191919">VizModules</text>
-    <text x="32" y="626" font-size="22" fill="#5c5c5c">CRAN</text>
-    <text x="32" y="654" font-size="22" fill="#5c5c5c">16 modules</text>
-    <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="19" fill="#191919">
-      <rect x="32" y="672" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
-      <rect x="32" y="706" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
-      <rect x="32" y="740" width="180" height="26" rx="13" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
-      <text x="46" y="691">*InputsUI()</text>
-      <text x="46" y="725">*OutputUI()</text>
-      <text x="46" y="759">*Server()</text>
+    <text x="32" y="625" font-size="19" fill="#5c5c5c">general-purpose</text>
+    <text x="32" y="652" font-size="19" fill="#5c5c5c">16 modules</text>
+    <rect x="32" y="670" width="160" height="28" rx="14" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="112" y="690" font-size="17" text-anchor="middle" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" fill="#191919">*InputsUI()</text>
+    <rect x="32" y="706" width="160" height="28" rx="14" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="112" y="726" font-size="17" text-anchor="middle" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" fill="#191919">*OutputUI()</text>
+    <rect x="32" y="742" width="160" height="28" rx="14" fill="#ffffff" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="112" y="762" font-size="17" text-anchor="middle" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" fill="#191919">*Server()</text>
+    <rect x="236" y="584" width="108" height="84" rx="8" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <use xlink:href="#ic-scatter" x="236" y="584" width="108" height="84"/>
+    <text x="290" y="692" font-size="19" text-anchor="middle" fill="#191919">Scatter</text>
+    <rect x="356" y="584" width="108" height="84" rx="8" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <use xlink:href="#ic-line" x="356" y="584" width="108" height="84"/>
+    <text x="410" y="692" font-size="19" text-anchor="middle" fill="#191919">Line</text>
+    <rect x="476" y="584" width="108" height="84" rx="8" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <use xlink:href="#ic-box" x="476" y="584" width="108" height="84"/>
+    <text x="530" y="692" font-size="19" text-anchor="middle" fill="#191919">Box + stats</text>
+    <rect x="596" y="584" width="108" height="84" rx="8" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <use xlink:href="#ic-dot" x="596" y="584" width="108" height="84"/>
+    <text x="650" y="692" font-size="19" text-anchor="middle" fill="#191919">Dot plot</text>
+    <rect x="716" y="584" width="108" height="84" rx="8" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <use xlink:href="#ic-heatmap" x="716" y="584" width="108" height="84"/>
+    <text x="770" y="692" font-size="19" text-anchor="middle" fill="#191919">Heatmap</text>
+    <text x="236" y="725" font-size="19" fill="#5c5c5c">+ 11 more: bar, area, density, histogram, pie, radar, …</text>
+    <g id="shared-helpers">
+    <rect x="848" y="576" width="322" height="160" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <text x="860" y="605" font-size="22" font-weight="700" fill="#191919">Shared helpers</text>
+    <rect x="860" y="617" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="908" y="637.5" font-size="18" text-anchor="middle" fill="#191919">inputs</text>
+    <rect x="961" y="617" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1009" y="637.5" font-size="18" text-anchor="middle" fill="#191919">filtering</text>
+    <rect x="1062" y="617" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1110" y="637.5" font-size="18" text-anchor="middle" fill="#191919">colours</text>
+    <rect x="860" y="654" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="908" y="674.5" font-size="18" text-anchor="middle" fill="#191919">statistics</text>
+    <rect x="961" y="654" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1009" y="674.5" font-size="18" text-anchor="middle" fill="#191919">fit lines</text>
+    <rect x="1062" y="654" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1110" y="674.5" font-size="18" text-anchor="middle" fill="#191919">legends</text>
+    <rect x="860" y="691" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="908" y="711.5" font-size="18" text-anchor="middle" fill="#191919">styling</text>
+    <rect x="961" y="691" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1009" y="711.5" font-size="18" text-anchor="middle" fill="#191919">caching</text>
+    <rect x="1062" y="691" width="96" height="29" rx="14.5" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1110" y="711.5" font-size="18" text-anchor="middle" fill="#191919">export</text>
     </g>
-
-    <!-- Base modules -->
-    <g fill="#ffffff" stroke="#84b9f3" stroke-width="1.5">
-      <rect x="239" y="576" width="108" height="84" rx="8"/>
-      <rect x="369" y="576" width="108" height="84" rx="8"/>
-      <rect x="499" y="576" width="108" height="84" rx="8"/>
-      <rect x="629" y="576" width="108" height="84" rx="8"/>
-      <rect x="759" y="576" width="108" height="84" rx="8"/>
-    </g>
-    <use xlink:href="#ic-scatter" x="239" y="576" width="108" height="84"/>
-    <use xlink:href="#ic-line" x="369" y="576" width="108" height="84"/>
-    <use xlink:href="#ic-box" x="499" y="576" width="108" height="84"/>
-    <use xlink:href="#ic-dot" x="629" y="576" width="108" height="84"/>
-    <use xlink:href="#ic-heatmap" x="759" y="576" width="108" height="84"/>
-    <g font-size="22" text-anchor="middle" fill="#191919">
-      <text x="293" y="688">Scatter</text><text x="423" y="688">Line</text><text x="553" y="688">Box + stats</text>
-      <text x="683" y="688">Dot plot</text><text x="813" y="688">Heatmap</text>
-    </g>
-    <text x="239" y="726" font-size="19" fill="#5c5c5c">+ 11 more: bar, area, density, histogram, pie, radar, …</text>
-
-    <!-- Shared helpers -->
-    <rect x="891" y="570" width="267" height="202" rx="10" fill="#ffffff" fill-opacity="0.6" stroke="#84b9f3" stroke-width="1.5"/>
-    <text x="905" y="598" font-size="22" font-weight="700" fill="#191919">Shared helpers</text>
-    <g fill="#ffffff" stroke="#84b9f3" stroke-width="1.2">
-      <rect x="905" y="612" width="116" height="30" rx="15"/><rect x="1029" y="612" width="116" height="30" rx="15"/>
-      <rect x="905" y="650" width="116" height="30" rx="15"/><rect x="1029" y="650" width="116" height="30" rx="15"/>
-      <rect x="905" y="688" width="116" height="30" rx="15"/><rect x="1029" y="688" width="116" height="30" rx="15"/>
-      <rect x="905" y="726" width="116" height="30" rx="15"/><rect x="1029" y="726" width="116" height="30" rx="15"/>
-    </g>
-    <g font-size="19" text-anchor="middle" fill="#191919">
-      <text x="963" y="634">statistics</text><text x="1087" y="634">colours</text>
-      <text x="963" y="672">legends</text><text x="1087" y="672">styling</text>
-      <text x="963" y="710">inputs</text><text x="1087" y="710">filtering</text>
-      <text x="963" y="748">caching</text><text x="1087" y="748">export</text>
+    <g id="agent-skills">
+    <rect x="224" y="750" width="946" height="62" rx="10" fill="#ffffff" stroke="#84b9f3" stroke-width="1.5"/>
+    <text x="236" y="788" font-size="22" font-weight="700" fill="#191919">Agent Skills</text>
+    <text x="374" y="788" font-size="19" fill="#5c5c5c">teach coding agents to</text>
+    <rect x="584" y="765" width="184" height="32" rx="16" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="676" y="787" font-size="19" text-anchor="middle" fill="#191919">build an app</text>
+    <rect x="780" y="765" width="184" height="32" rx="16" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="872" y="787" font-size="19" text-anchor="middle" fill="#191919">wrap a module</text>
+    <rect x="976" y="765" width="184" height="32" rx="16" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.2"/>
+    <text x="1068" y="787" font-size="19" text-anchor="middle" fill="#191919">write a module</text>
     </g>
   </g>
 
-  <!-- Rail: VizModules modules also go straight into applications -->
-  <path d="M1166 669 H1184 V129 H1170" fill="none" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <path d="M600 860 V832" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
 
-  <!-- Arrow: libraries up into VizModules -->
-  <path d="M698 816 V790" stroke="#7a7a7a" stroke-width="2.5" marker-end="url(#arrow)"/>
-
-  <!-- ===================================== Layer 1: plotting libraries ===================================== -->
+  <!-- ===================================== Plotting libraries ===================================== -->
   <g id="layer-libraries">
-    <rect x="16" y="818" width="1150" height="84" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
-    <text x="32" y="868" font-size="24" font-weight="700" fill="#191919">Built on</text>
-    <g fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2">
-      <rect x="291" y="840" width="88" height="40" rx="20"/>
-      <rect x="393" y="840" width="100" height="40" rx="20"/>
-      <rect x="507" y="840" width="112" height="40" rx="20"/>
-      <rect x="633" y="840" width="124" height="40" rx="20"/>
-      <rect x="771" y="840" width="124" height="40" rx="20"/>
-      <rect x="909" y="840" width="196" height="40" rx="20"/>
-    </g>
-    <g font-size="22" text-anchor="middle" fill="#191919">
-      <text x="335" y="867">shiny</text><text x="443" y="867">plotly</text><text x="563" y="867">ggplot2</text>
-      <text x="695" y="867">dittoViz</text><text x="833" y="867">plotthis</text><text x="1007" y="867">ComplexHeatmap</text>
-    </g>
+    <rect x="16" y="862" width="1168" height="72" rx="14" fill="#f7f7f7" stroke="#d4d4d4" stroke-width="1.5"/>
+    <text x="32" y="906" font-size="24" font-weight="700" fill="#191919">Built on</text>
+    <rect x="224" y="880" width="100" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="274" y="904.5" font-size="19" text-anchor="middle" fill="#191919">shiny</text>
+    <rect x="355.2" y="880" width="110" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="410.2" y="904.5" font-size="19" text-anchor="middle" fill="#191919">plotly</text>
+    <rect x="496.4" y="880" width="120" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="556.4" y="904.5" font-size="19" text-anchor="middle" fill="#191919">ggplot2</text>
+    <rect x="647.5" y="880" width="130" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="712.5" y="904.5" font-size="19" text-anchor="middle" fill="#191919">dittoViz</text>
+    <rect x="808.8" y="880" width="130" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="873.8" y="904.5" font-size="19" text-anchor="middle" fill="#191919">plotthis</text>
+    <rect x="970" y="880" width="200" height="36" rx="18" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
+    <text x="1070" y="904.5" font-size="19" text-anchor="middle" fill="#191919">ComplexHeatmap</text>
   </g>
 </svg>
