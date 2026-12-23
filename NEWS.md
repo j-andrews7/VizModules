@@ -148,6 +148,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 
 ### `dumbbellPlot` and `linePlot`
 
+* **Flip X Axis** and **Flip Y Axis** reverse the axis again. Since 0.6.0 they did nothing until something else redrew the plot, as plotly ignored the change when it was sent only the new layout.
 * A faceted legend lists every group, including those missing from the first panel, and an unnamed palette gives a group one color in every panel (#424).
 * Facet panels follow factor level order, or sorted order for other columns, and rows with no facet value get an "NA" panel rather than an error or being dropped (#427).
 * The source download of a faceted plot, or of a line plot with several X or Y columns, holds the plotted rows, where it was empty (#407).
@@ -240,10 +241,10 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * The `scatterPlot` documentation gives the right default columns and no longer lists a `rows.use` input (#460).
 * The first `linePlot()` example colors its lines by a categorical column, and the `piePlot` documentation names its `sort.slices` defaults key (#432, #435).
 * Fixed the `setup_reactive_defaults()` example, and restored the `register_model_backend()` example, which had been commented out and so ran nothing.
-* New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.
+* New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes. The package overview figure is redrawn to match it, and adds the agent skills.
 * The vignettes and agent skills are rewritten to match the current code and are about 40% and 50% shorter. Examples that did not work as shown are fixed: `hide.inputs` and `hide.tabs` need `shinyjs::useShinyjs()` in the UI, and `defaults` go to both the UI and the server.
 * The `vizmodules-app` skill includes `scripts/check_app.R`, which opens an app in headless Chrome and reports its plots, errors, and hidden controls, so an agent can check its work without writing a browser test.
-* In four runs per task with and without the skills, `vizmodules-app` cut the cost of building an app by 65% and `vizmodules-custom-module` cut the cost of a wrapper module by 43%. Every run in both groups produced a working result. The README has the details.
+* In a benchmark with four runs per condition, a coding agent built the same app for 41% less with VizModules than without it, and for 80% less with the `vizmodules-app` skill as well. The `vizmodules-custom-module` skill cut the cost of a wrapper module by 41%. Every run produced a working result. The README and the paper have the details, and `dev/skills-benchmark` has the prompts, scripts, and results.
 
 
 # VizModules 0.6.0

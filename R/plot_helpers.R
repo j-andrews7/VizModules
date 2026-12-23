@@ -1263,6 +1263,10 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
 #' plotly keeps the selected points and hidden legend entries on them, so a
 #' selection would stay dimmed over an update that kept them.
 #'
+#' Reversing an axis (`autorange = "reversed"`), or putting it back, is sent whole
+#' too. plotly.js takes `"reversed"` and `TRUE` for the same autoranging, so
+#' under one `uirevision` it would keep the direction the axis already has.
+#'
 #' The browser asks for the whole figure (through the `plot.refresh` input that
 #' [setup_manual_edits()] observes) when it cannot apply the update: no plot
 #' drawn yet, or an error hiding it, which only a full render clears. The
@@ -1302,6 +1306,9 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
     # that: those in the browser hold the view state (selected points, hidden legend
     # entries), so a redraw adding just annotations still goes out whole.
     same_plot <- own_revision || identical(sent$layout$uirevision, layout$uirevision)
+    # plotly.js does not see an autoranged axis change direction in a layout-only update.
+    reversed <- names(Filter(function(x) is.list(x) && identical(x$autorange, "reversed"), layout))
+    same_plot <- same_plot && setequal(sent$reversed, reversed)
 
     if (identical(sent$id, id) && identical(sent$rest, rest) && same_plot && !.has_js(layout)) {
         if (own_revision) layout$uirevision <- sent$revision
@@ -1322,6 +1329,7 @@ finalize_manual_edits <- function(fig, plot_source, store, session, regen_keys =
     sent$sends <- (sent$sends %||% 0) + 1
     sent$id <- id
     sent$rest <- rest
+    sent$reversed <- reversed
     sent$layout <- fig$x$layout
     fig
 }

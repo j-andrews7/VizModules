@@ -254,6 +254,55 @@ test_that("a parallel coordinates plot keeps its top margin through renderPlotly
     expect_equal(built$preRenderHook(built)$x$layout$margin$t, 120)
 })
 
+test_that("reversing an axis, or putting it back, is sent whole as a new plot", {
+    # Under one uirevision plotly.js keeps an autoranged axis's direction, so a
+    # layout-only update left the Flip switches doing nothing.
+    session <- .layout_session()
+    store <- .layout_store()
+    fig <- function(direction, title = "A") plotly::layout(.layout_fig(title), yaxis = list(autorange = direction))
+    revision <- function(out) out$x$layout$uirevision
+
+    first <- .finalize(fig(TRUE), store, session)
+    flipped <- .finalize(fig("reversed"), store, session)
+    expect_identical(flipped$x$layout$yaxis$autorange, "reversed")
+    expect_false(identical(revision(flipped), revision(first)))
+    expect_length(session$messages, 0)
+
+    # Restyling a reversed plot is still a layout-only update.
+    expect_error(.finalize(fig("reversed", "B"), store, session), class = "shiny.output.cancel")
+    expect_length(session$messages, 1)
+
+    back <- .finalize(fig(TRUE, "B"), store, session)
+    expect_false(identical(revision(back), revision(flipped)))
+    expect_length(session$messages, 1)
+})
+
+test_that("the Flip switches of linePlot and dumbbellPlot send a new plot", {
+    check <- function(server, data, output_id, inputs) {
+        testServer(server, args = list(data = reactive(data)), {
+            layout <- function(...) {
+                session$setInputs(...)
+                jsonlite::fromJSON(suppressWarnings(output[[output_id]]))$x$layout
+            }
+            first <- do.call(layout, inputs)
+            for (axis in c("x", "y")) {
+                flip <- paste0("flip.", axis)
+                on <- do.call(layout, stats::setNames(list(TRUE), flip))
+                expect_identical(on[[paste0(axis, "axis")]]$autorange, "reversed", info = paste(output_id, flip))
+                expect_false(identical(on$uirevision, first$uirevision), info = paste(output_id, flip))
+                off <- do.call(layout, stats::setNames(list(FALSE), flip))
+                expect_true(off[[paste0(axis, "axis")]]$autorange, info = paste(output_id, flip))
+                expect_false(identical(off$uirevision, on$uirevision), info = paste(output_id, flip))
+            }
+        })
+    }
+    check(linePlotServer, example_sales, "linePlot", .line_inputs(flip.x = FALSE, flip.y = FALSE))
+    check(dumbbellPlotServer, example_school_earnings, "dumbbellPlot", list(
+        x.value = c("Women", "Men"), y.value = "School", colour.by = "X variables",
+        flip.x = FALSE, flip.y = FALSE, auto.update = TRUE
+    ))
+})
+
 test_that("layout-only updates need a render, the option, and a figure sent to that output", {
     fig <- .layout_fig("A")
 
