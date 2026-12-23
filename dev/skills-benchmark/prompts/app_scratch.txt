@@ -1,0 +1,13 @@
+Write app.R in the current directory: a Shiny app in R for the data frame in example_rnaseq.rds, which is in the current directory. Use any installed R packages. VizModules and sciVizModules are not installed; do not use them or their source.
+
+Requirements:
+- A box plot of log2_cpm by cell_type, split by condition. Significance brackets are on when the app opens, using Wilcoxon tests with BH adjustment, and non-significant comparisons are shown too.
+- A line plot of the mean log2_cpm for each cell_type, one line per condition, with SEM error bars.
+- One filterable table below the plots that filters both of them.
+- A dropdown above the plots, with input id "facet_col" and choices "gene" and "replicate", that sets the facet column of the box plot. Changing it must not draw the plot twice.
+- Both plots open with Healthy in #0072B2 and Disease in #D55E00. Users can still change the colors.
+- Users can download the box plot's source data.
+- Both plots are interactive plotly figures, with output ids "box-plot" and "line-plot".
+- Each plot has its own panel of controls, arranged in tabs. controls.csv in the current directory lists every control, with its input id, tab, label, type, starting value, choices, and what it does. Include all of them, with exactly these ids, and make each one change its plot as described. Controls whose id starts with "box-" belong to the box plot and those starting with "line-" to the line plot. Where a description mentions an R function or argument, it is only there to explain the effect.
+
+End the file with shinyApp(ui, server). When you are done, reply with a one-paragraph summary.

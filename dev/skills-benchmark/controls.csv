@@ -1,0 +1,174 @@
+id,tab,label,type,start,choices,description
+box-x.data,Data,X Data,select,cell_type,cell_type | gene | condition | replicate,A character string specifying the column name of the data frame to plot for the x-axis.
+box-y.data,Data,Y Data,select,log2_cpm,log2_cpm | avg_expression | neg_log10_pval,A character string specifying the column name of the data frame to plot for the y-axis.
+box-show.outliers,Data,Show Outliers,checkbox,true,,Toggle whether outlier points beyond the whiskers are displayed on the boxplot
+box-palette.colours.Healthy,Data,Healthy Color,color,#0072B2,,Color of Healthy
+box-palette.colours.Disease,Data,Disease Color,color,#D55E00,,Color of Disease
+box-x.order,Data,X Order,reorderable list,"[""CD4 T"", ""CD8 T"", ""B Cell"", ""NK Cell"", ""Monocyte"", ""pDC""]",,Drag the X groups into the order to plot them in. Ignored while 'Sort X By' is set. Not shown for an X with more than 20 groups. The input's value is a character vector of the groups in order.
+box-boxplot.width,Adjustments,Boxplot Width,number,0.8,,"Set the relative width of each boxplot, where 1 fills the entire available space"
+box-sort_x,Adjustments,Sort X By,text,,,"An R expression on the columns, such as mean(log2_cpm), evaluated for each x group; the groups are ordered by it, ascending. Blank keeps the X Order"
+box-y.max,Adjustments,Max Value of Y Axis,number,fitted to the data,,"Numeric y-axis limits, or quantile notation strings (e.g., `""q95""` for the 95th percentile, `""q5""` for the 5th percentile)."
+box-y.min,Adjustments,Y Axis Min,number,0,,"Numeric y-axis limits, or quantile notation strings (e.g., `""q95""` for the 95th percentile, `""q5""` for the 5th percentile)."
+box-add.points,Adjustments,Add Jitter Points,checkbox,false,,Logical; add jittered or beeswarm points to the plot.
+box-pt.size,Adjustments,Point Size,number,1,,"Numeric size of the points. Default computed from data size: `min(3000 / nrow(data), 0.6)`."
+box-pt.alpha,Adjustments,Point Alpha,number,1,,Numeric transparency of the points.
+box-webgl,Adjustments,Plot with WebGL,checkbox,true,,"Draw the points with WebGL once the plot has 5,000 or more, which is much faster with large data. In SVG downloads, WebGL points are an embedded image rather than vector shapes; turn this off for a fully vector file."
+box-jitter.width,Adjustments,Jitter Width,number,0.3,,"Numeric width of the jitter. Defaults to `0.5`, but set to `0` when `paired_by` is provided."
+box-pt.color,Adjustments,Point Outline Colour,color,#000000,,"Colour of the points. When `add_beeswarm = TRUE` and `pt_color` is `NULL`, points are coloured by the fill variable."
+box-highlight,Highlight,Highlight,text,,,"A specification of points to highlight: `TRUE` (all), a numeric index vector, a logical expression string, or a character vector of row names."
+box-highlight.colour,Highlight,Highlight Colour,color,#000000,,Colour of highlighted points.
+box-highlight.size,Highlight,Highlight Size,number,1,,Size of highlighted points.
+box-highlight.alpha,Highlight,Highlight Alpha,number,1,,Alpha of highlighted points.
+box-facet.scale,Facet,Facet Scale,select,fixed,fixed | free | free_x | free_y,"Whether to scale the axes of facets. Default is ""fixed"" Other options are ""free"", ""free_x"", ""free_y"". See `ggplot2::facet_wrap`"
+box-facet.ncol,Facet,Columns,number,,,A numeric value specifying the number of columns in the facet. When facet_by is a single column and facet_wrap is used.
+box-facet.nrow,Facet,Rows,number,,,A numeric value specifying the number of rows in the facet. When facet_by is a single column and facet_wrap is used.
+box-facet.by.row,Facet,Facet by Row,checkbox,true,,A logical value indicating whether to fill the plots by row. Default is TRUE.
+box-subplot.margin.x,Facet,Subplot Spacing (Horizontal),number,0.03,,Horizontal spacing between facet panel columns as a fraction of the plot area (e.g. 0.03). Only applies when faceting is active.
+box-subplot.margin.y,Facet,Subplot Spacing (Vertical),number,0.1,,Vertical spacing between facet panel rows as a fraction of the plot area (e.g. 0.1). Only applies when faceting is active.
+box-stats.enabled,Stats,Enable Stats,checkbox,true,,Toggle pairwise statistical testing with bracket annotations on the plot
+box-stat.test,Stats,Test,select,wilcox.test,wilcox.test | t.test | kruskal.test | anova,Statistical test for comparisons. Wilcoxon and t-test perform pairwise comparisons. Kruskal-Wallis and ANOVA perform omnibus tests.
+box-stat.p.adjust,Stats,P-value Adjustment,select,BH,holm | hochberg | hommel | bonferroni | BH | BY | fdr | none,Method for multiple testing correction applied to all p-values
+box-stat.display,Stats,Display,select,p.adj,p.adj | p.value | symbol,"What to display on brackets: adjusted p-values, raw p-values, or significance symbols (*, **, ***, ****)"
+box-stat.sig.threshold,Stats,Significance Threshold,number,0.05,,"(Adjusted, if applied) P-values above this threshold are labeled 'ns'. Also used as the boundary for the '*' significance symbol."
+box-stat.hide.ns,Stats,Hide Non-Significant,checkbox,false,,Hide comparison brackets where the adjusted p-value exceeds the significance threshold
+box-stat.paired,Stats,Paired Test,checkbox,false,,Perform paired tests (Wilcoxon signed-rank or paired t-test). Each group must have the same number of observations in corresponding order. Data should be sorted so that paired samples align row-by-row within each group.
+box-stat.pairs,Stats,Comparisons,"select, multiple",[],(none) | Healthy vs Disease,"Select specific pairwise comparisons to display. If empty, all possible pairs are tested."
+box-stat.line.color,Stats,Line Color,color,#000000,,Color for bracket lines and annotation text
+box-stat.line.width,Stats,Line Width,number,1,,Width of bracket lines in pixels
+box-stat.bracket.style,Stats,Bracket Style,select,capped,capped | flat,Capped brackets have vertical ticks at each end; flat brackets are a single horizontal line
+box-stat.step.increase,Stats,Bracket Spacing,number,0.06,,Fraction of the y-axis range used as vertical spacing between successive bracket levels
+box-stat.text.bump,Stats,Text Offset,number,0.04,,Fraction of the y-axis range for vertical distance between the bracket line and annotation text
+box-stat.bracket.inset,Stats,Bracket Inset,number,0.025,,"Fixed amount to inset bracket endpoints from group centers, preventing overlap of adjacent brackets"
+box-stat.per.facet,Stats,Per Facet Panel,checkbox,true,,"When enabled, statistical tests run independently within each facet panel. When disabled, tests run on the full dataset."
+box-legend.show,Legend,Show Legend,checkbox,true,,Show the legend. Turning it off also hides colorbars and any point size legend.
+box-legend.font.family,Legend,Legend Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Font family of the legend title and entry labels.
+box-legend.font.color,Legend,Legend Font Color,color,#000000,,Font color of the legend title and entry labels.
+box-legend.title.size,Legend,Legend Title Size,number,14,,Font size of the legend title.
+box-legend.text.size,Legend,Legend Text Size,number,12,,Font size of the legend entry labels.
+box-rotate,Axes,Rotate (swap X/Y),checkbox,false,,Swap the x and y axes
+box-axis.title.font.size,Axes,Axis Title Size,number,18,,Axis Title Size
+box-axis.title.font.color,Axes,Axis Title Color,color,#000000,,Axis Title Color
+box-axis.title.font.family,Axes,Axis Title Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Axis Title Font
+box-axis.showline,Axes,Show Axis Borders,checkbox,true,,Draw the axis lines
+box-axis.mirror,Axes,Mirror Axis Borders,checkbox,true,,Repeat the axis lines on the opposite side
+box-show.grid.x,Axes,Show X Gridlines,checkbox,true,,Show X Gridlines
+box-show.grid.y,Axes,Show Y Gridlines,checkbox,true,,Show Y Gridlines
+box-grid.color,Axes,Gridline Color,color,#CCCCCC,,Gridline Color
+box-axis.linecolor,Axes,Axis Line Color,color,#000000,,Axis Line Color
+box-axis.linewidth,Axes,Axis Line Width,number,0.5,,Axis Line Width
+box-axis.tickfont.size.x,Axes,X Tick Label Size,number,12,,X Tick Label Size
+box-axis.tickfont.size.y,Axes,Y Tick Label Size,number,12,,Y Tick Label Size
+box-axis.tickfont.color.x,Axes,X Tick Label Color,color,#000000,,X Tick Label Color
+box-axis.tickfont.color.y,Axes,Y Tick Label Color,color,#000000,,Y Tick Label Color
+box-axis.tickfont.family,Axes,Tick Label Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Tick Label Font
+box-axis.tickangle.x,Axes,X Tick Label Angle,number,-45,,X Tick Label Angle
+box-axis.tickangle.y,Axes,Y Tick Label Angle,number,0,,Y Tick Label Angle
+box-axis.ticks,Axes,Tick Position,select,outside,outside | inside | (none),Where tick marks are drawn; '' for none
+box-axis.tickcolor,Axes,Tick Mark Color,color,#000000,,Tick Mark Color
+box-axis.ticklen,Axes,Tick Mark Length,number,5,,Tick Mark Length
+box-axis.tickwidth,Axes,Tick Mark Width,number,1,,Tick Mark Width
+box-axis.scientific,Axes,Scientific Notation Ticks,checkbox,false,,Show numeric tick labels in scientific notation
+box-axis.padding.x,Axes,X Axis Padding,number,,,"Extra space at each end of the x axis, in axis units; blank for automatic"
+box-facet.title.font.size,Axes,Facet Subplot Title Size,number,18,,Facet Subplot Title Size
+box-facet.title.font.color,Axes,Facet Title Color,color,#000000,,Facet Title Color
+box-facet.title.font.family,Axes,Facet Title Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Facet Title Font
+box-hline.intercepts,Lines,Y-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+box-hline.colors,Lines,Y Colors,text,#000000,,"Color(s) for horizontal reference lines, as comma-separated hex codes or color names"
+box-hline.widths,Lines,Y Widths,text,1,,"Width(s) for horizontal reference lines in pixels, as comma-separated values"
+box-hline.linetypes,Lines,Y Line Types,text,dashed,,"Line style(s) for horizontal reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+box-hline.opacities,Lines,Y Opacities (0-1),text,1,,"Opacity of horizontal reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+box-vline.intercepts,Lines,X-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+box-vline.colors,Lines,X Colors,text,#000000,,"Color(s) for vertical reference lines, as comma-separated hex codes or color names"
+box-vline.widths,Lines,X Widths,text,1,,"Width(s) for vertical reference lines in pixels, as comma-separated values"
+box-vline.linetypes,Lines,X Line Types,text,dashed,,"Line style(s) for vertical reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+box-vline.opacities,Lines,X Opacities (0-1),text,1,,"Opacity of vertical reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+box-abline.slopes,Lines,Ab Slopes,text,,,"Slope(s) of diagonal reference lines (rise/run), as comma-separated values"
+box-abline.intercepts,Lines,Ab Y-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+box-abline.colors,Lines,Ab Colors,text,#000000,,"Color(s) for diagonal reference lines, as comma-separated hex codes or color names"
+box-abline.widths,Lines,Ab Widths,text,1,,"Width(s) for diagonal reference lines in pixels, as comma-separated values"
+box-abline.linetypes,Lines,Ab Line Types,text,dashed,,"Line style(s) for diagonal reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+box-abline.opacities,Lines,Ab Opacities (0-1),text,1,,"Opacity of diagonal reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+box-auto.update,(below the tabs),Auto Update,checkbox,true,,"When off, changing a control does not redraw the plot until Update is clicked"
+box-update,(below the tabs),Update,button,,,Redraw the plot with the current controls
+box-reset,(below the tabs),Reset,button,,,Return every control of this plot to its starting value
+line-x.value,Data,X Values,"select, multiple","[""cell_type""]",cell_type | gene | condition | replicate | log2_cpm | avg_expression | neg_log10_pval,"Character vector of column name(s) for the x-axis. Multiple columns create separate traces. . Error bars and ribbons need a single X and a single Y, and a categorical X unless the error type is From columns."
+line-y.value,Data,Y Values,"select, multiple","[""log2_cpm""]",cell_type | gene | condition | replicate | log2_cpm | avg_expression | neg_log10_pval,Character vector of column name(s) for the y-axis. Multiple columns create separate traces.
+line-error.bar,Data,Error Bars,checkbox,true,,"Logical, whether to draw the interval `error.type` selects as error bars. Needs a single `y`, and a single categorical `x` unless `error.type = ""columns""`. For `""sd""`, `""sem""` and `""ci95""`, each bar spans the plotted group mean plus or minus that amount, computed from the group's y-values, where a group is a single x category, split further by `colour.group.by` and `facet.by` when those are set. A group with fewer than two observations has no spread and is drawn without a bar. Default: `FALSE`."
+line-error.ribbon,Data,Error Ribbon,checkbox,false,,"Logical, whether to draw the interval `error.type` selects as a shaded band (a ribbon) behind each line, in the line's own colour, on its own or alongside the error bars. It has the same requirements as `error.bar`. A point without an interval leaves a gap in the band, so an isolated point's interval shows only as a bar. No ribbon is drawn for a numeric `colour.group.by`, which plotly does not split into separate lines. Hovering a band's edge shows that bound. Default: `FALSE`."
+line-error.bar.type,Data,Error Type,select,sem,sd | sem | ci95 | columns,"What the error bars and ribbon show, one of `""sd""` (one standard deviation, the default), `""sem""` (one standard error of the mean, `sd / sqrt(n)`), `""ci95""` (a 95% confidence interval for the mean) or `""columns""` (the interval between the `error.lower` and `error.upper` columns). Missing values are ignored when counting `n`. The first three summarise each group, so they need a categorical `x`. `""columns""` works with any `x`. It suits intervals worked out beforehand, such as a model's confidence or prediction interval, a forecast range or a min/max range."
+line-error.bar.ci.method,Data,Confidence Interval Method,select,normal,normal | t,"How `error.type = ""ci95""` is computed, one of `""normal""` (the default; the standard error times the 97.5th percentile of the normal distribution, 1.96) or `""t""` (the standard error times the 97.5th percentile of the t distribution with `n - 1` degrees of freedom). The t interval is wider for small groups and converges on the normal one as `n` grows. Ignored for the other error types."
+line-error.lower,Data,Lower Bound,select,,(none) | log2_cpm | avg_expression | neg_log10_pval,"Optional character, names of the numeric columns holding each point's lower and upper bound, for `error.type = ""columns""`. Either order works. The bounds are on the y-axis's scale, so `y.adjustment` is applied to them too. With a categorical `x`, they are averaged per group, as `y` is, so supply one row per x position (and colour/facet group). A bound that lies on the wrong side of the line draws no bar on that side. Default: `NULL`."
+line-error.upper,Data,Upper Bound,select,,(none) | log2_cpm | avg_expression | neg_log10_pval,"Optional character, names of the numeric columns holding each point's lower and upper bound, for `error.type = ""columns""`. Either order works. The bounds are on the y-axis's scale, so `y.adjustment` is applied to them too. With a categorical `x`, they are averaged per group, as `y` is, so supply one row per x position (and colour/facet group). A bound that lies on the wrong side of the line draws no bar on that side. Default: `NULL`."
+line-order.by,Data,Order by Y,checkbox,false,,"Optional character vector, column name(s) to order data by before plotting. An `x` or `y` column is ordered by its adjusted values. Default: NULL."
+line-x.adjustment,Data,X Adjustment,select,,(none) | log2 | log | log10 | neg_log10 | log1p | as.factor | abs | sqrt,"Optional character or function, transformation to apply to x values. Options: ""log2"", ""log"", ""log10"", ""neg_log10"", ""log1p"", ""as.factor"", ""abs"", ""sqrt"", or a function. Default: NULL."
+line-y.adjustment,Data,Y Adjustment,select,,(none) | log2 | log | log10 | neg_log10 | log1p | as.factor | abs | sqrt,"Optional character or function, transformation to apply to y values. Options: ""log2"", ""log"", ""log10"", ""neg_log10"", ""log1p"", ""as.factor"", ""abs"", ""sqrt"", or a function. Default: NULL."
+line-facet.by,Facet,Facet By,select,,(none) | cell_type | gene | condition | replicate,"Optional character, column name to facet plots by. Creates a subplot for each unique value, in level order for a factor and sorted order otherwise, with a last one for missing values. Default: NULL."
+line-facet.scales,Facet,Facet Scales,select,fixed,fixed | free | free_x | free_y,"Character, controls axis scaling across facets. Options: ""fixed"" (same for all), ""free"" (independent), ""free_x"" (independent x-axis), ""free_y"" (independent y-axis). Default: ""fixed""."
+line-facet.nrow,Facet,Rows,number,,,Number of rows in the facet grid. Leave blank to auto-compute; only one of rows/columns needs to be set.
+line-facet.ncol,Facet,Columns,number,,,Number of columns in the facet grid. Leave blank to auto-compute; only one of rows/columns needs to be set.
+line-subplot.margin.x,Facet,Subplot Spacing (Horizontal),number,0.05,,Horizontal spacing between facet panel columns as a fraction of the plot area (e.g. 0.03). Only applies when faceting is active.
+line-subplot.margin.y,Facet,Subplot Spacing (Vertical),number,0.05,,Vertical spacing between facet panel rows as a fraction of the plot area (e.g. 0.1). Only applies when faceting is active.
+line-plot.mode,Aesthetics,Plot Type,select,lines,lines | markers | lines+markers,"Character, plotly mode for plot type. Options: ""lines"", ""markers"", ""lines+markers"". Default: ""lines""."
+line-line.type,Aesthetics,Line Type,select,solid,solid | dot | dash | longdash | dashdot | longdashdot,"Character, line style. Options: ""solid"", ""dot"", ""dash"", ""longdash"", ""dashdot"", ""longdashdot"". Default: ""solid""."
+line-palette.colours.Healthy,Aesthetics,Healthy Color,color,#0072B2,,Color of Healthy
+line-palette.colours.Disease,Aesthetics,Disease Color,color,#D55E00,,Color of Disease
+line-error.bar.colour,Aesthetics,Error Bar Colour,color,#000000,,Hex colour of the error bars. Default: `NULL` (the series' own colour).
+line-error.bar.width,Aesthetics,Error Bar Width,number,1,,"Numeric, thickness of the error bars. Default: `NULL` (plotly's default)."
+line-error.ribbon.opacity,Aesthetics,Ribbon Opacity,number,0.25,,"Numeric between 0 and 1, the ribbon's fill opacity. Default: 0.25."
+line-legend.show,Legend,Show Legend,checkbox,true,,Show the legend. Turning it off also hides colorbars and any point size legend.
+line-legend.font.family,Legend,Legend Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Font family of the legend title and entry labels.
+line-legend.font.color,Legend,Legend Font Color,color,#000000,,Font color of the legend title and entry labels.
+line-legend.title.size,Legend,Legend Title Size,number,14,,Font size of the legend title.
+line-legend.text.size,Legend,Legend Text Size,number,12,,Font size of the legend entry labels.
+line-flip.x,Axes,Flip X Axis,checkbox,false,,Reverse the x axis
+line-flip.y,Axes,Flip Y Axis,checkbox,false,,Reverse the y axis
+line-title.font.family,Axes,Title Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Title Font
+line-title.font.color,Axes,Title Color,color,#000000,,Title Color
+line-title.font.size,Axes,Title Size,number,26,,Title Size
+line-axis.title.horizontal.position,Axes,Title position,number,0.5,,"Horizontal position of the plot title, 0 (left) to 1 (right)"
+line-axis.title.font.size,Axes,Axis Title Size,number,18,,Axis Title Size
+line-axis.title.font.color,Axes,Axis Title Color,color,#000000,,Axis Title Color
+line-axis.title.font.family,Axes,Axis Title Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Axis Title Font
+line-axis.showline,Axes,Show Axis Borders,checkbox,true,,Draw the axis lines
+line-axis.mirror,Axes,Mirror Axis Borders,checkbox,true,,Repeat the axis lines on the opposite side
+line-show.grid.x,Axes,Show X Gridlines,checkbox,true,,Show X Gridlines
+line-show.grid.y,Axes,Show Y Gridlines,checkbox,true,,Show Y Gridlines
+line-grid.color,Axes,Gridline Color,color,#CCCCCC,,Gridline Color
+line-axis.linecolor,Axes,Axis Line Color,color,#000000,,Axis Line Color
+line-axis.linewidth,Axes,Axis Line Width,number,0.5,,Axis Line Width
+line-axis.tickfont.size.x,Axes,X Tick Label Size,number,12,,X Tick Label Size
+line-axis.tickfont.size.y,Axes,Y Tick Label Size,number,12,,Y Tick Label Size
+line-axis.tickfont.color.x,Axes,X Tick Label Color,color,#000000,,X Tick Label Color
+line-axis.tickfont.color.y,Axes,Y Tick Label Color,color,#000000,,Y Tick Label Color
+line-axis.tickfont.family,Axes,Tick Label Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Tick Label Font
+line-axis.tickangle.x,Axes,X Tick Label Angle,number,0,,X Tick Label Angle
+line-axis.tickangle.y,Axes,Y Tick Label Angle,number,0,,Y Tick Label Angle
+line-axis.ticks,Axes,Tick Position,select,outside,outside | inside | (none),Where tick marks are drawn; '' for none
+line-axis.tickcolor,Axes,Tick Mark Color,color,#000000,,Tick Mark Color
+line-axis.ticklen,Axes,Tick Mark Length,number,5,,Tick Mark Length
+line-axis.tickwidth,Axes,Tick Mark Width,number,1,,Tick Mark Width
+line-axis.scientific,Axes,Scientific Notation Ticks,checkbox,false,,Show numeric tick labels in scientific notation
+line-axis.padding.x,Axes,X Axis Padding,number,,,"Extra space at each end of the x axis, in axis units; blank for automatic"
+line-axis.padding.y,Axes,Y Axis Padding,number,,,"Extra space at each end of the y axis, in axis units; blank for automatic"
+line-facet.title.font.size,Axes,Facet Subplot Title Size,number,18,,Facet Subplot Title Size
+line-facet.title.font.color,Axes,Facet Title Color,color,#000000,,Facet Title Color
+line-facet.title.font.family,Axes,Facet Title Font,select,Arial,Arial | Balto | Courier New | Droid Sans | Droid Serif | Droid Sans Mono | Gravitas One | Old Standard TT | Open Sans | Overpass | PT Sans Narrow | Raleway | Times New Roman | Verdana | sans-serif | serif | monospace,Facet Title Font
+line-hline.intercepts,Lines,Y-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+line-hline.colors,Lines,Y Colors,text,#000000,,"Color(s) for horizontal reference lines, as comma-separated hex codes or color names"
+line-hline.widths,Lines,Y Widths,text,1,,"Width(s) for horizontal reference lines in pixels, as comma-separated values"
+line-hline.linetypes,Lines,Y Line Types,text,dashed,,"Line style(s) for horizontal reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+line-hline.opacities,Lines,Y Opacities (0-1),text,1,,"Opacity of horizontal reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+line-vline.intercepts,Lines,X-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+line-vline.colors,Lines,X Colors,text,#000000,,"Color(s) for vertical reference lines, as comma-separated hex codes or color names"
+line-vline.widths,Lines,X Widths,text,1,,"Width(s) for vertical reference lines in pixels, as comma-separated values"
+line-vline.linetypes,Lines,X Line Types,text,dashed,,"Line style(s) for vertical reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+line-vline.opacities,Lines,X Opacities (0-1),text,1,,"Opacity of vertical reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+line-abline.slopes,Lines,Ab Slopes,text,,,"Slope(s) of diagonal reference lines (rise/run), as comma-separated values"
+line-abline.intercepts,Lines,Ab Y-intercepts,text,,,"For categorical or factor axes, enter the index (position) of the category rather than its name. For example, if the axis categories are 'Audi', 'Mercedes', 'Bugatti', enter 2 to place a line at 'Mercedes'."
+line-abline.colors,Lines,Ab Colors,text,#000000,,"Color(s) for diagonal reference lines, as comma-separated hex codes or color names"
+line-abline.widths,Lines,Ab Widths,text,1,,"Width(s) for diagonal reference lines in pixels, as comma-separated values"
+line-abline.linetypes,Lines,Ab Line Types,text,dashed,,"Line style(s) for diagonal reference lines (solid, dashed, dotted, dotdash, longdash, twodash)"
+line-abline.opacities,Lines,Ab Opacities (0-1),text,1,,"Opacity of diagonal reference lines between 0 (transparent) and 1 (opaque), as comma-separated values"
+line-auto.update,(below the tabs),Auto Update,checkbox,true,,"When off, changing a control does not redraw the plot until Update is clicked"
+line-update,(below the tabs),Update,button,,,Redraw the plot with the current controls
+line-reset,(below the tabs),Reset,button,,,Return every control of this plot to its starting value

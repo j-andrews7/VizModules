@@ -1,0 +1,12 @@
+Write app.R in the current directory: a Shiny app built with the R package VizModules (already installed), using its bundled example_rnaseq dataset.
+
+Requirements:
+- A box plot of log2_cpm by cell_type, split by condition. Significance brackets are on when the app opens, using Wilcoxon tests with BH adjustment, and non-significant comparisons are shown too.
+- A line plot of the mean log2_cpm for each cell_type, one line per condition, with SEM error bars.
+- One filterable table below the plots that filters both of them.
+- A dropdown above the plots, with input id "facet_col" and choices "gene" and "replicate", that sets the facet column of the box plot. Changing it must not draw the plot twice.
+- Both plots open with Healthy in #0072B2 and Disease in #D55E00. Users can still change the colors.
+- Users cannot see the controls for the grouping column of either plot, the box plot's facet column, or the Plotly tab of either plot.
+- Users can download the box plot's source data.
+
+Use module ids "box" and "line". End the file with shinyApp(ui, server). When you are done, reply with a one-paragraph summary.

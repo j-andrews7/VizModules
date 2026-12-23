@@ -14,7 +14,7 @@ They also provide developers a way to dramatically save time and reduce complexi
 
 ![VizModules and sciVizModules as layered building blocks](man/figures/vizmodules-ecosystem.svg)
 
-[sciVizModules](https://github.com/j-andrews7/sciVizModules) (to be submitted to Bioconductor) is built on these modules: it adds 41 domain-specific modules for omics, genomics, clinical, pharmacology, and structural data, each either wrapping a VizModules base module or built from the shared helpers. Its usage is identical to that of VizModules, though some modules have specific data format requirements.
+[sciVizModules](https://github.com/j-andrews7/sciVizModules) (submitted to Bioconductor) is built on these modules: it adds 41 domain-specific modules for omics, genomics, clinical, pharmacology, and structural data, each either wrapping a VizModules base module or built from the shared helpers. Its usage is identical to that of VizModules, though some modules have specific data format requirements.
 
 **This package is still in an experimental state undergoing active development. While each release should be stable and useable, breaking changes may occur frequently between versions until a major 1.0.0 release is made.**
 
@@ -379,24 +379,24 @@ This writes to `.agents/skills/`, which GitHub Copilot and OpenAI Codex read. Us
 `client = "claude"` for Claude Code (`.claude/skills/`) or `client = "copilot"` for
 `.github/skills/`.
 
-We compared Claude Sonnet 5.6 with and without the skills on two tasks, four runs each.
-Both groups had the installed package, including its help pages and vignettes, and no web access.
-Every run passed all of the browser checks for its task (12 for the app, 10 for the wrapper), so
-the skills changed the cost of a working result and not whether one was reached.
+We measured what the package and the skills save a coding agent (Claude Sonnet 5.6), with four
+runs per condition and no web access. The first task, an app with two linked plots, was built
+without VizModules, with it, and with it and the skills. The second, a volcano plot module
+wrapping the scatter module, needs the package, so it was run with and without the skills.
 
-| Task | Measure | Without skills | With skills | Change |
-|---|---|---|---|---|
-| Two linked plots in an app | Cost | $1.16 (1.12-1.26) | $0.41 (0.38-0.45) | -65% |
-| | Tokens | 1.28M (0.94-1.61) | 0.37M (0.32-0.44) | -71% |
-| | Model time | 113 s (107-120) | 50 s (47-52) | -56% |
-| Volcano plot wrapper module | Cost | $2.01 (1.66-2.38) | $1.15 (1.07-1.25) | -43% |
-| | Tokens | 2.47M (1.72-3.08) | 0.98M (0.77-1.14) | -60% |
-| | Model time | 240 s (218-271) | 171 s (143-190) | -29% |
+![Bar plots of cost, tokens, model time, and lines of code for each task and condition](man/figures/vizmodules-benchmark.png)
 
-Values are means with the range in parentheses. Tokens include cached input, and model time
-excludes running R and the browser. The skills were revised after a trial run on these same
-tasks, so expect smaller savings on requests that they cover less directly.
-`vizmodules-new-module` was not benchmarked.
+Bars and the numbers below them are means, and points are individual runs. Tokens include cached
+input, model time excludes running R and the browser, and lines of code exclude blank lines and
+comments. Every run passed all of the browser checks for its task (12 for the app, 10 for the
+wrapper), and all 12 versions of the app have the same 173 controls and draw the same values. The
+agents working without VizModules were given that list of controls, so the work of designing them is
+not counted.
+
+These are small samples from one model. The skills were revised after a trial run on these same
+tasks, so expect smaller savings on requests that they cover less directly, and
+`vizmodules-new-module` was not benchmarked. The prompts, scripts, and results are in
+[`dev/skills-benchmark`](https://github.com/j-andrews7/VizModules/tree/devel/dev/skills-benchmark).
 
 
 [1]: https://j-andrews7.github.io/VizModules/reference/linePlotApp.html

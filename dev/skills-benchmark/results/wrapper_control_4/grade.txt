@@ -1,0 +1,11 @@
+wrapper_control_4 | PASS | opens with both plots and no errors 
+wrapper_control_4 | PASS | a class colors 
+wrapper_control_4 | PASS | b class colors 
+wrapper_control_4 | PASS | cutoff label 
+wrapper_control_4 | PASS | cutoff reclassifies one copy only 
+wrapper_control_4 | PASS | label follows cutoff 
+wrapper_control_4 | PASS | row filter 
+wrapper_control_4 | PASS | one draw per typed filter 
+wrapper_control_4 | PASS | unsafe filter not run 
+wrapper_control_4 | PASS | Plotly tab hidden in b only 
+[1] TRUE

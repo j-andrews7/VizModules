@@ -1,0 +1,13 @@
+app_scratch_3 | PASS | opens with both plots and no errors 
+app_scratch_3 | PASS | statistics settings 
+app_scratch_3 | PASS | brackets drawn 
+app_scratch_3 | PASS | grouped by condition, SEM bars 
+app_scratch_3 | PASS | box colors 
+app_scratch_3 | PASS | line colors 
+app_scratch_3 | PASS | controls hidden 
+app_scratch_3 | PASS | Plotly tabs hidden 
+app_scratch_3 | PASS | facet follows the dropdown 
+app_scratch_3 | PASS | one draw per facet change 
+app_scratch_3 | PASS | table filters both plots 
+app_scratch_3 | PASS | download button 
+[1] TRUE

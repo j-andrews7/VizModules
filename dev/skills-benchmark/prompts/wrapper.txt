@@ -1,0 +1,12 @@
+Using the R package VizModules (already installed), write a reusable Shiny module for volcano plots that builds on the package's scatter plot module and keeps all of its controls.
+
+In volcano.R, define volcanoInputsUI(id, data, defaults = NULL), volcanoOutputUI(id), and volcanoServer(id, data, defaults = NULL, hide.inputs = NULL, hide.tabs = NULL). `data` for the server is a reactive returning a data frame with columns gene, log2FC, and padj.
+
+Requirements:
+- Plot log2FC against -log10(padj).
+- Add two numeric inputs, "fc_cutoff" (default 1) and "p_cutoff" (default 0.05). Classify each gene as Up, Down, or NS from them, and color the points by that class: Up #D55E00, Down #0072B2, NS #999999 at first, still editable by users.
+- Draw a label on the plot, positioned at the p-value cutoff, whose text starts with "padj" and gives the cutoff. It must follow p_cutoff.
+- Add a text input "row_filter" where users type an expression on the columns, such as abs(log2FC) > 0.5, to choose the rows shown. It must be safe for a public app, and must not redraw the plot on every keystroke.
+- Apps can hide any controls or tabs of the base module through hide.inputs and hide.tabs.
+
+In app.R, source volcano.R and show two independent copies with ids "a" and "b", using a simulated data set of 500 genes in which some genes pass both cutoffs. Hide the "Plotly" tab in copy "b" only. End with shinyApp(ui, server). When you are done, reply with a one-paragraph summary.

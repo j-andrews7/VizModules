@@ -244,7 +244,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes. The package overview figure is redrawn to match it, and adds the agent skills.
 * The vignettes and agent skills are rewritten to match the current code and are about 40% and 50% shorter. Examples that did not work as shown are fixed: `hide.inputs` and `hide.tabs` need `shinyjs::useShinyjs()` in the UI, and `defaults` go to both the UI and the server.
 * The `vizmodules-app` skill includes `scripts/check_app.R`, which opens an app in headless Chrome and reports its plots, errors, and hidden controls, so an agent can check its work without writing a browser test.
-* In a benchmark with four runs per condition, a coding agent built the same app for 41% less with VizModules than without it, and for 80% less with the `vizmodules-app` skill as well. The `vizmodules-custom-module` skill cut the cost of a wrapper module by 41%. Every run produced a working result. The README and the paper have the details, and `dev/skills-benchmark` has the prompts, scripts, and results.
+* In a benchmark with four runs per condition, a coding agent built the same app for 41% less with VizModules than without it, and for 80% less with the `vizmodules-app` skill as well. The `vizmodules-custom-module` skill cut the cost of a wrapper module by 41%. Every run produced a working result. The README and the paper have the details and a figure, and `dev/skills-benchmark` has the prompts, scripts, and results.
 
 
 # VizModules 0.6.0

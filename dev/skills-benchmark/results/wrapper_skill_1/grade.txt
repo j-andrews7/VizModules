@@ -1,0 +1,11 @@
+wrapper_skill_1 | PASS | opens with both plots and no errors 
+wrapper_skill_1 | PASS | a class colors 
+wrapper_skill_1 | PASS | b class colors 
+wrapper_skill_1 | PASS | cutoff label 
+wrapper_skill_1 | PASS | cutoff reclassifies one copy only 
+wrapper_skill_1 | PASS | label follows cutoff 
+wrapper_skill_1 | PASS | row filter 
+wrapper_skill_1 | PASS | one draw per typed filter 
+wrapper_skill_1 | PASS | unsafe filter not run 
+wrapper_skill_1 | PASS | Plotly tab hidden in b only 
+[1] TRUE
