@@ -143,20 +143,22 @@ source-data export without reimplementing them.
 
 ![Architecture of VizModules and sciVizModules. VizModules builds
 general-purpose modules, each with the same three-function contract, on
-established plotting libraries and exports the helpers they share.
-sciVizModules builds domain modules by wrapping a base module (e.g., the
-volcano, Manhattan, and PCA biplot modules wrap the scatter module) or
-from those helpers. Modules from either package drop into any shiny
-application, the galleries, and the Figure
-Builder.](reference/figures/vizmodules-ecosystem.svg)
+established plotting libraries, exports the helpers they share, and
+ships Agent Skills for coding agents. sciVizModules builds domain
+modules by wrapping a base module (e.g., the volcano, Manhattan, and PCA
+biplot modules wrap the scatter module) or from those helpers (green
+arrows). Modules from either package drop into any shiny application and
+the Figure Builder (grey
+arrows).](reference/figures/vizmodules-ecosystem.svg)
 
 Architecture of `VizModules` and `sciVizModules`. `VizModules` builds
 general-purpose modules, each with the same three-function contract, on
-established plotting libraries and exports the helpers they share.
-`sciVizModules` builds domain modules by wrapping a base module (e.g.,
-the volcano, Manhattan, and PCA biplot modules wrap the scatter module)
-or from those helpers. Modules from either package drop into any `shiny`
-application, the galleries, and the Figure Builder.
+established plotting libraries, exports the helpers they share, and
+ships Agent Skills for coding agents. `sciVizModules` builds domain
+modules by wrapping a base module (e.g., the volcano, Manhattan, and PCA
+biplot modules wrap the scatter module) or from those helpers (green
+arrows). Modules from either package drop into any `shiny` application
+and the Figure Builder (grey arrows).
 
 ![Inside a module, and where to extend it. Left: the steps a typical
 module runs, from a reactive data frame to an interactive plot and a
@@ -222,6 +224,60 @@ gallery](https://j-andrews7-vizmodules.share.connect.posit.cloud/) lets
 users evaluate every module and assemble multi-panel figures with
 automatic panel labelling and single-file SVG export in the browser.
 
+We measured how much the package and two of these skills save a coding
+agent (). The first task was an app with a box plot and a line plot that
+share a filterable table, with significance brackets, fixed starting
+colors, a dropdown driving the facets, and several hidden controls. It
+was built without `VizModules`, with it, and with it and the
+`vizmodules-app` skill. A `VizModules` app comes with its modules’
+controls, so the prompt for the runs without the package also listed the
+173 controls its users see, and any other installed package could be
+used. The second task was a volcano plot module wrapping the scatter
+module, with adjustable cutoffs, a cutoff label, and a row filter safe
+for public use. It builds on the package by definition, so it was only
+run with and without the `vizmodules-custom-module` skill. Claude Sonnet
+5.6 attempted each task four times per condition in non-interactive
+Claude Code (version 2.1.227) sessions, each in a new project directory
+without web access. Runs with the package had its help pages and
+vignettes.
+
+A script opened each finished app in headless Chrome and checked it
+against the prompt (12 checks for the app, 10 for the wrapper), for
+example that a facet change drew the plot once and that an unsafe filter
+expression was not run. A second script confirmed that all 12 versions
+of the app had the same 173 controls and drew the same values. Changing
+the controls one at a time altered the plot for at least 167 of the 169
+tested in every version.
+
+![Effect of VizModules and its Agent Skills on two tasks. Bars and the
+numbers below them are the mean of four runs per condition, and points
+are the individual runs. The volcano wrapper builds on VizModules by
+definition, so it has no condition without the package. Cost is the API
+cost reported by Claude Code, tokens include cached input, model time
+excludes running R and the browser, and lines of code exclude blank
+lines and comments.](reference/figures/vizmodules-benchmark.png)
+
+Effect of `VizModules` and its Agent Skills on two tasks. Bars and the
+numbers below them are the mean of four runs per condition, and points
+are the individual runs. The volcano wrapper builds on `VizModules` by
+definition, so it has no condition without the package. Cost is the API
+cost reported by Claude Code, tokens include cached input, model time
+excludes running R and the browser, and lines of code exclude blank
+lines and comments.
+
+All 20 runs passed every check, so the conditions differ in what a
+working result cost. Building the app with `VizModules` cost 41% less
+and took 71% less model time than building the same app without it, with
+62 lines of code instead of 980, though it used about as many tokens.
+Adding the skill brought the savings to 80% and 88%. These are small
+samples from one model. The runs without the package were given a
+finished list of controls, so the work of designing them is not counted,
+and the difference would be smaller for an app that needs few of them.
+The skills were revised after a pilot on the same two tasks, so they are
+likely to save less on requests they cover less directly. The third
+skill, `vizmodules-new-module`, was not tested. The prompts, scripts,
+and results are in the repository under `dev/skills-benchmark`.
+
 The clearest evidence for the building-block design is `sciVizModules`
 \[@sciVizModules\], a companion package available from Bioconductor that
 provides 41 modules across nine domains: bulk and differential
@@ -230,13 +286,13 @@ expression, gene-set enrichment, single-cell analysis (via `dittoSeq`
 mutation, clinical biostatistics, pharmacology, and structural biology.
 It accepts common data structures such as `SummarizedExperiment` and
 `SingleCellExperiment`, and reads DESeq2/edgeR/limma, MAGeCK, AlphaFold,
-PDB/mmCIF, and GROMACS output. Thirteen of its modules wrap a
-`VizModules` base module directly, seven on the scatter module alone
-(volcano, MA, Manhattan, GWAS QQ, PCA biplot, CRISPR screen rank, and
-dose–response plots), and the other 28 are written with the same
-three-function design and exported helpers. Its modules therefore
-inherit the interactivity, styling controls, and export of the base
-package.
+PDB/mmCIF, and GROMACS output. Twelve of its modules wrap a `VizModules`
+base module directly, seven on the scatter module alone (volcano, MA,
+Manhattan, GWAS QQ, PCA biplot, CRISPR screen rank, and dose–response
+plots), a sample PCA module wraps the PCA biplot in turn, and the other
+28 are written with the same three-function design and exported helpers.
+Its modules therefore inherit the interactivity, styling controls, and
+export of the base package.
 
 By giving developers a tested, interactivity-first visualization base
 and providing downstream users a code-free way to explore and visualize

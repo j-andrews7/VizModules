@@ -80,7 +80,7 @@ use_vizmodules_skills(tempdir())
 #> Installed 'vizmodules-custom-module'.
 #> Installed 'vizmodules-new-module'.
 #> 
-#> 3 skill(s) written to '/tmp/Rtmp2SVlim/.agents/skills'.
+#> 3 skill(s) written to '/tmp/RtmpnKvaJ3/.agents/skills'.
 #> Restart your agent session if it was already running, so the new directory is picked up.
 
 if (FALSE) { # \dontrun{

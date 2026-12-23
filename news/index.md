@@ -332,6 +332,9 @@ tests cover hostile calls nested inside allowed ones.
 
 #### `dumbbellPlot` and `linePlot`
 
+- **Flip X Axis** and **Flip Y Axis** reverse the axis again. Since
+  0.6.0 they did nothing until something else redrew the plot, as plotly
+  ignored the change when it was sent only the new layout.
 - A faceted legend lists every group, including those missing from the
   first panel, and an unnamed palette gives a group one color in every
   panel ([\#424](https://github.com/j-andrews7/VizModules/issues/424)).
@@ -579,6 +582,8 @@ tests cover hostile calls nested inside allowed ones.
 - New figure of the steps inside a module, the exported helper behind
   each, and the points where a module can be extended, in the README,
   the paper, and the custom-modules and adding-a-new-module vignettes.
+  The package overview figure is redrawn to match it, and adds the agent
+  skills.
 - The vignettes and agent skills are rewritten to match the current code
   and are about 40% and 50% shorter. Examples that did not work as shown
   are fixed: `hide.inputs` and `hide.tabs` need
@@ -588,10 +593,13 @@ tests cover hostile calls nested inside allowed ones.
   an app in headless Chrome and reports its plots, errors, and hidden
   controls, so an agent can check its work without writing a browser
   test.
-- In four runs per task with and without the skills, `vizmodules-app`
-  cut the cost of building an app by 65% and `vizmodules-custom-module`
-  cut the cost of a wrapper module by 43%. Every run in both groups
-  produced a working result. The README has the details.
+- In a benchmark with four runs per condition, a coding agent built the
+  same app for 41% less with VizModules than without it, and for 80%
+  less with the `vizmodules-app` skill as well. The
+  `vizmodules-custom-module` skill cut the cost of a wrapper module by
+  41%. Every run produced a working result. The README and the paper
+  have the details and a figure, and `dev/skills-benchmark` has the
+  prompts, scripts, and results.
 
 ## VizModules 0.6.0
 

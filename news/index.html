@@ -241,7 +241,9 @@
 <h4 id="dumbbellplot-and-lineplot-0-7-0">
 <code>dumbbellPlot</code> and <code>linePlot</code>
 <a class="anchor" aria-label="anchor" href="#dumbbellplot-and-lineplot-0-7-0"></a></h4>
-<ul><li>A faceted legend lists every group, including those missing from the first panel, and an unnamed palette gives a group one color in every panel (<a href="https://github.com/j-andrews7/VizModules/issues/424" class="external-link">#424</a>).</li>
+<ul><li>
+<strong>Flip X Axis</strong> and <strong>Flip Y Axis</strong> reverse the axis again. Since 0.6.0 they did nothing until something else redrew the plot, as plotly ignored the change when it was sent only the new layout.</li>
+<li>A faceted legend lists every group, including those missing from the first panel, and an unnamed palette gives a group one color in every panel (<a href="https://github.com/j-andrews7/VizModules/issues/424" class="external-link">#424</a>).</li>
 <li>Facet panels follow factor level order, or sorted order for other columns, and rows with no facet value get an “NA” panel rather than an error or being dropped (<a href="https://github.com/j-andrews7/VizModules/issues/427" class="external-link">#427</a>).</li>
 <li>The source download of a faceted plot, or of a line plot with several X or Y columns, holds the plotted rows, where it was empty (<a href="https://github.com/j-andrews7/VizModules/issues/407" class="external-link">#407</a>).</li>
 <li>
@@ -366,10 +368,10 @@
 <ul><li>The <code>scatterPlot</code> documentation gives the right default columns and no longer lists a <code>rows.use</code> input (<a href="https://github.com/j-andrews7/VizModules/issues/460" class="external-link">#460</a>).</li>
 <li>The first <code><a href="../reference/linePlot.html">linePlot()</a></code> example colors its lines by a categorical column, and the <code>piePlot</code> documentation names its <code>sort.slices</code> defaults key (<a href="https://github.com/j-andrews7/VizModules/issues/432" class="external-link">#432</a>, <a href="https://github.com/j-andrews7/VizModules/issues/435" class="external-link">#435</a>).</li>
 <li>Fixed the <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> example, and restored the <code><a href="../reference/register_model_backend.html">register_model_backend()</a></code> example, which had been commented out and so ran nothing.</li>
-<li>New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes.</li>
+<li>New figure of the steps inside a module, the exported helper behind each, and the points where a module can be extended, in the README, the paper, and the custom-modules and adding-a-new-module vignettes. The package overview figure is redrawn to match it, and adds the agent skills.</li>
 <li>The vignettes and agent skills are rewritten to match the current code and are about 40% and 50% shorter. Examples that did not work as shown are fixed: <code>hide.inputs</code> and <code>hide.tabs</code> need <code><a href="https://rdrr.io/pkg/shinyjs/man/useShinyjs.html" class="external-link">shinyjs::useShinyjs()</a></code> in the UI, and <code>defaults</code> go to both the UI and the server.</li>
 <li>The <code>vizmodules-app</code> skill includes <code>scripts/check_app.R</code>, which opens an app in headless Chrome and reports its plots, errors, and hidden controls, so an agent can check its work without writing a browser test.</li>
-<li>In four runs per task with and without the skills, <code>vizmodules-app</code> cut the cost of building an app by 65% and <code>vizmodules-custom-module</code> cut the cost of a wrapper module by 43%. Every run in both groups produced a working result. The README has the details.</li>
+<li>In a benchmark with four runs per condition, a coding agent built the same app for 41% less with VizModules than without it, and for 80% less with the <code>vizmodules-app</code> skill as well. The <code>vizmodules-custom-module</code> skill cut the cost of a wrapper module by 41%. Every run produced a working result. The README and the paper have the details and a figure, and <code>dev/skills-benchmark</code> has the prompts, scripts, and results.</li>
 </ul></div>
 </div>
     <div class="section level2">

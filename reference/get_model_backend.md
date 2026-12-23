@@ -30,14 +30,14 @@ get_model_backend("lm")
 #> $fit
 #> function (formula, data, ...) 
 #> stats::lm(formula, data = data)
-#> <bytecode: 0x55597c58a258>
-#> <environment: 0x55597c58ccb8>
+#> <bytecode: 0x556c2156a058>
+#> <environment: 0x556c2156c970>
 #> 
 #> $predict
 #> function (model, newdata) 
 #> as.numeric(stats::predict(model, newdata = newdata))
-#> <bytecode: 0x55597c589f48>
-#> <environment: 0x55597c58ccb8>
+#> <bytecode: 0x556c21569d48>
+#> <environment: 0x556c2156c970>
 #> 
 #> $validate_classes
 #> [1] "lm"

@@ -215,7 +215,7 @@
   <g id="module-steps">
     <rect x="16" y="16" width="760" height="976" rx="14" fill="#eef5fe" stroke="#84b9f3" stroke-width="1.5"/>
     <text x="32" y="52" font-size="24" font-weight="700" fill="#191919">Inside a module</text>
-    <text x="760" y="52" font-size="20" text-anchor="end" fill="#5c5c5c">three functions, one id</text>
+    <text x="760" y="52" font-size="19" text-anchor="end" fill="#5c5c5c">three functions, one id</text>
 
     <!-- Which of the three functions each step belongs to -->
     <g id="function-labels">
@@ -252,7 +252,7 @@
       <rect x="196" y="72" width="566" height="96" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
       <use xlink:href="#ic-table" x="208" y="86" width="88" height="68.6"/>
       <text x="310" y="112" font-size="22" font-weight="700" fill="#191919">Data</text>
-      <text x="310" y="140" font-size="18" fill="#5c5c5c">a reactive data frame, any columns</text>
+      <text x="310" y="140" font-size="19" fill="#5c5c5c">a reactive data frame, any columns</text>
     </g>
 
     <!-- 1 Controls -->
@@ -262,7 +262,7 @@
       <circle cx="323" cy="216" r="13" fill="#257de0"/>
       <text x="323" y="222" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">1</text>
       <text x="344" y="223" font-size="22" font-weight="700" fill="#191919">Controls</text>
-      <text x="310" y="251" font-size="18" fill="#5c5c5c">tabbed inputs built from the data's columns</text>
+      <text x="310" y="251" font-size="19" fill="#5c5c5c">tabbed inputs built from the data's columns</text>
       <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
         <text x="310" y="276">organize_inputs() · uniform_*_inputs_ui()</text>
         <text x="310" y="298">viz_select_input() · multiColorPicker()</text>
@@ -276,7 +276,7 @@
       <circle cx="323" cy="358" r="13" fill="#257de0"/>
       <text x="323" y="364" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">2</text>
       <text x="344" y="365" font-size="22" font-weight="700" fill="#191919">Set up</text>
-      <text x="310" y="393" font-size="18" fill="#5c5c5c">resolves defaults; keeps colours and edits</text>
+      <text x="310" y="393" font-size="19" fill="#5c5c5c">resolves defaults; keeps colours and edits</text>
       <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
         <text x="310" y="418">setup_reactive_defaults()</text>
         <text x="310" y="440">setup_group_colors() · setup_manual_edits()</text>
@@ -292,7 +292,7 @@
       <text x="344" y="507" font-size="22" font-weight="700" fill="#191919">Draw</text>
       <rect x="426" y="487" width="78" height="26" rx="13" fill="#257de0"/>
       <text x="465" y="505.5" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">cached</text>
-      <text x="310" y="535" font-size="18" fill="#5c5c5c">the plot itself, redrawn only when needed</text>
+      <text x="310" y="535" font-size="19" fill="#5c5c5c">the plot itself, redrawn only when needed</text>
       <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
         <text x="310" y="560">cached_structure(draw_fn, …)</text>
         <text x="310" y="582">plot fn → ggplotly() → overlays</text>
@@ -306,7 +306,7 @@
       <circle cx="323" cy="642" r="13" fill="#257de0"/>
       <text x="323" y="648" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">4</text>
       <text x="344" y="649" font-size="22" font-weight="700" fill="#191919">Style</text>
-      <text x="310" y="677" font-size="18" fill="#5c5c5c">titles, axes, legend, lines; never redraws</text>
+      <text x="310" y="677" font-size="19" fill="#5c5c5c">titles, axes, legend, lines; never redraws</text>
       <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
         <text x="310" y="702">apply_uniform_styling()</text>
         <text x="310" y="724">add_reference_lines() · add_plot_config()</text>
@@ -319,7 +319,7 @@
       <circle cx="221" cy="784" r="13" fill="#257de0"/>
       <text x="221" y="790" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">5</text>
       <text x="242" y="791" font-size="22" font-weight="700" fill="#191919">Render</text>
-      <text x="212" y="818" font-size="18" fill="#5c5c5c">fits margins, keeps edits</text>
+      <text x="212" y="818" font-size="19" fill="#5c5c5c">fits margins, keeps edits</text>
       <g font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">
         <text x="212" y="841">apply_render_margins()</text>
         <text x="212" y="861">finalize_manual_edits()</text>
@@ -332,23 +332,23 @@
       <circle cx="511" cy="784" r="13" fill="#257de0"/>
       <text x="511" y="790" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">6</text>
       <text x="532" y="791" font-size="22" font-weight="700" fill="#191919">Export</text>
-      <text x="502" y="818" font-size="18" fill="#5c5c5c">plot, data, inputs, stats</text>
+      <text x="502" y="818" font-size="19" fill="#5c5c5c">plot, data, inputs, stats</text>
       <text x="502" y="841" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#1757ac">collect_source_data()</text>
-      <text x="502" y="861" font-size="18" fill="#5c5c5c">returned by the server</text>
+      <text x="502" y="861" font-size="19" fill="#5c5c5c">returned by the server</text>
     </g>
 
     <!-- Outputs -->
     <g id="output-plot">
       <rect x="196" y="892" width="276" height="84" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
       <use xlink:href="#ic-plot-window" x="206" y="906" width="72" height="56"/>
-      <text x="290" y="928" font-size="18" font-weight="700" fill="#191919">Interactive plot</text>
-      <text x="290" y="953" font-size="17" fill="#5c5c5c">hover, zoom, drag</text>
+      <text x="290" y="928" font-size="19" font-weight="700" fill="#191919">Interactive plot</text>
+      <text x="290" y="953" font-size="19" fill="#5c5c5c">hover, zoom, drag</text>
     </g>
     <g id="output-archive">
       <rect x="486" y="892" width="276" height="84" rx="10" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.5"/>
       <use xlink:href="#ic-archive" x="496" y="906" width="72" height="56"/>
-      <text x="580" y="928" font-size="18" font-weight="700" fill="#191919">Source archive</text>
-      <text x="580" y="953" font-size="17" fill="#5c5c5c">zip · Figure Builder</text>
+      <text x="580" y="928" font-size="19" font-weight="700" fill="#191919">Source archive</text>
+      <text x="580" y="953" font-size="19" fill="#5c5c5c">zip · Figure Builder</text>
     </g>
   </g>
 
@@ -361,32 +361,32 @@
   <g id="extension-points">
     <rect x="792" y="16" width="392" height="976" rx="14" fill="#ebf8f4" stroke="#5fcfb5" stroke-width="1.5"/>
     <text x="808" y="52" font-size="24" font-weight="700" fill="#191919">Extending it</text>
-    <text x="1168" y="52" font-size="20" text-anchor="end" fill="#5c5c5c">wrap or rebuild</text>
+    <text x="1168" y="52" font-size="19" text-anchor="end" fill="#5c5c5c">wrap or rebuild</text>
 
     <!-- Any data structure -->
     <g id="extend-data">
       <rect x="806" y="72" width="364" height="96" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
-      <text x="822" y="105" font-size="21" font-weight="700" fill="#191919">Any data structure</text>
-      <text x="822" y="132" font-size="18" fill="#5c5c5c">becomes a data frame in the</text>
-      <text x="822" y="155" font-size="18" fill="#5c5c5c">wrapper's <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">moduleServer(id)</tspan></text>
+      <text x="822" y="105" font-size="22" font-weight="700" fill="#191919">Any data structure</text>
+      <text x="822" y="132" font-size="19" fill="#5c5c5c">becomes a data frame in the</text>
+      <text x="822" y="155" font-size="19" fill="#5c5c5c">wrapper's <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">moduleServer(id)</tspan></text>
       <use xlink:href="#ic-object" x="1094" y="89" width="68" height="53"/>
     </g>
 
     <!-- Your own controls -->
     <g id="extend-controls">
       <rect x="806" y="190" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
-      <text x="822" y="223" font-size="21" font-weight="700" fill="#191919">Your own controls</text>
-      <text x="822" y="254" font-size="18" fill="#5c5c5c">namespaced with <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">NS(id)</tspan>,</text>
-      <text x="822" y="280" font-size="18" fill="#5c5c5c">beside <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">*InputsUI(id)</tspan></text>
+      <text x="822" y="223" font-size="22" font-weight="700" fill="#191919">Your own controls</text>
+      <text x="822" y="254" font-size="19" fill="#5c5c5c">namespaced with <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">NS(id)</tspan>,</text>
+      <text x="822" y="280" font-size="19" fill="#5c5c5c">beside <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">*InputsUI(id)</tspan></text>
       <use xlink:href="#ic-own-control" x="1094" y="240" width="68" height="53"/>
     </g>
 
     <!-- Preset, drive, or hide -->
     <g id="extend-defaults">
       <rect x="806" y="332" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
-      <text x="822" y="365" font-size="21" font-weight="700" fill="#191919">Preset, drive, or hide</text>
+      <text x="822" y="365" font-size="22" font-weight="700" fill="#191919">Preset, drive, or hide</text>
       <text x="822" y="393" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">defaults = list(…)</text>
-      <text x="822" y="417" font-size="18" fill="#5c5c5c">values or <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">reactive()</tspan>s</text>
+      <text x="822" y="417" font-size="19" fill="#5c5c5c">values or <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">reactive()</tspan>s</text>
       <text x="822" y="441" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">hide.inputs · hide.tabs</text>
       <use xlink:href="#ic-preset" x="1094" y="382" width="68" height="53"/>
     </g>
@@ -394,27 +394,27 @@
     <!-- Your own plot function -->
     <g id="extend-plot-function">
       <rect x="806" y="474" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
-      <text x="822" y="507" font-size="21" font-weight="700" fill="#191919">Your own plot function</text>
-      <text x="822" y="535" font-size="18" fill="#5c5c5c">any ggplot2 or plotly code</text>
-      <text x="822" y="559" font-size="18" fill="#5c5c5c">as <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">draw_fn</tspan>; the other steps</text>
-      <text x="822" y="583" font-size="18" fill="#5c5c5c">are reused as they are</text>
+      <text x="822" y="507" font-size="22" font-weight="700" fill="#191919">Your own plot function</text>
+      <text x="822" y="535" font-size="19" fill="#5c5c5c">any ggplot2 or plotly code</text>
+      <text x="822" y="559" font-size="19" fill="#5c5c5c">as <tspan font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">draw_fn</tspan>; the other steps</text>
+      <text x="822" y="583" font-size="19" fill="#5c5c5c">are reused as they are</text>
       <use xlink:href="#ic-own-plot" x="1094" y="524" width="68" height="53"/>
     </g>
 
     <!-- Extra layers -->
     <g id="extend-layers">
       <rect x="806" y="616" width="364" height="120" rx="10" fill="#ffffff" stroke="#5fcfb5" stroke-width="1.5"/>
-      <text x="822" y="649" font-size="21" font-weight="700" fill="#191919">Extra layers</text>
+      <text x="822" y="649" font-size="22" font-weight="700" fill="#191919">Extra layers</text>
       <text x="822" y="677" font-family="Hack, 'DejaVu Sans Mono', Consolas, Menlo, monospace" font-size="17" fill="#00785f">fig.fn = function(fig, …)</text>
-      <text x="822" y="701" font-size="18" fill="#5c5c5c">thresholds, arrows, labels</text>
-      <text x="822" y="725" font-size="18" fill="#5c5c5c">on the scatter module</text>
+      <text x="822" y="701" font-size="19" fill="#5c5c5c">thresholds, arrows, labels</text>
+      <text x="822" y="725" font-size="19" fill="#5c5c5c">on the scatter module</text>
       <use xlink:href="#ic-layers" x="1094" y="666" width="68" height="53"/>
     </g>
 
     <!-- Result -->
     <g id="extend-result">
       <rect x="806" y="758" width="364" height="218" rx="10" fill="#ffffff" stroke="#00a383" stroke-width="2.5"/>
-      <text x="822" y="791" font-size="21" font-weight="700" fill="#191919">Result: your own module</text>
+      <text x="822" y="791" font-size="22" font-weight="700" fill="#191919">Result: your own module</text>
       <rect x="822" y="806" width="332" height="98" rx="4" fill="#ffffff" stroke="#c8c8c8" stroke-width="1.2"/>
       <rect x="822" y="806" width="332" height="12" rx="4" fill="#ededed"/>
       <circle cx="830" cy="812" r="2.5" fill="#c4c4c4"/><circle cx="838" cy="812" r="2.5" fill="#c4c4c4"/><circle cx="846" cy="812" r="2.5" fill="#c4c4c4"/>
@@ -432,8 +432,8 @@
       <path d="M834 891 H929" stroke="#c4c4c4" stroke-width="3" stroke-linecap="round"/>
       <circle cx="878" cy="891" r="5" fill="#257de0"/>
       <use xlink:href="#ic-volcano" x="994" y="821" width="104" height="81"/>
-      <text x="822" y="932" font-size="18" fill="#5c5c5c">same three functions: use it in any</text>
-      <text x="822" y="957" font-size="18" fill="#5c5c5c">shiny app or the Figure Builder</text>
+      <text x="822" y="932" font-size="19" fill="#5c5c5c">same three functions: use it in any</text>
+      <text x="822" y="957" font-size="19" fill="#5c5c5c">shiny app or the Figure Builder</text>
     </g>
   </g>
 </svg>
