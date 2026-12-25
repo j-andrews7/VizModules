@@ -258,7 +258,8 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             if (is.null(df)) {
                 return(character(0))
             }
-            col_to_use <- blank_to_null(input$color.by) %__% blank_to_null(input$group.by)
+            col_to_use <- blank_to_null(.input_value(input, "color.by", params)) %__%
+                blank_to_null(.input_value(input, "group.by", params))
             if (is.null(col_to_use) || !col_to_use %in% names(df)) {
                 return(character(0))
             }

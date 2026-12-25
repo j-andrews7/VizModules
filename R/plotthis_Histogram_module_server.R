@@ -68,7 +68,7 @@ plotthis_HistogramServer <- function(id, data, hide.inputs = NULL, hide.tabs = N
                 return(character(0))
             }
 
-            group_col <- input$group.by
+            group_col <- .input_value(input, "group.by", params)
 
             # Only return groups when group.by is set to a valid categorical column
             if (!is.null(group_col) && nzchar(group_col) && group_col %in% names(df)) {

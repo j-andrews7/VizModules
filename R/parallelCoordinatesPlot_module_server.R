@@ -69,7 +69,7 @@ parallelCoordinatesPlotServer <- function(id, data, hide.inputs = NULL, hide.tab
             if (is.null(df)) {
                 return(character(0))
             }
-            color_by <- input$color.by
+            color_by <- .input_value(input, "color.by", params)
             if (is.null(color_by) || !nzchar(color_by) || !(color_by %in% names(df))) {
                 return(character(0))
             }

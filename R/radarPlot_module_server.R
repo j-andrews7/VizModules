@@ -63,7 +63,7 @@ radarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defa
 
         trace_levels <- reactive({
             d <- data_reactive()
-            grp <- input$group
+            grp <- .input_value(input, "group", params)
             if (is.null(d) || is.null(grp) || !nzchar(grp) || !grp %in% names(d)) {
                 return(character(0))
             }

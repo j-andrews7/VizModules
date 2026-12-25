@@ -72,8 +72,8 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                 return(character(0))
             }
 
-            group_col <- input$group.by
-            x_col <- input$x.data
+            group_col <- .input_value(input, "group.by", params)
+            x_col <- .input_value(input, "x.data", params)
 
             if (!is.null(group_col) && nzchar(group_col) && group_col %in% names(df)) {
                 unique(na.omit(as.character(df[[group_col]])))

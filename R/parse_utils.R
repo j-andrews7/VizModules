@@ -468,15 +468,8 @@ setup_group_colors <- function(input, key, groups, default_palette = NULL,
             return()
         }
 
-        # A store-backed key is driven by the parent app, not the client input.
-        selected <- if (!is.null(params) && params$has(key)) {
-            params$get(key)
-        } else {
-            input[[key]]
-        }
-
         store(resolve_palette(
-            levels, selected, default_palette,
+            levels, .input_value(input, key, params), default_palette,
             default_group_colors(defaults, key)
         ))
         # Ahead of the plot's render, so a change reaches it in the same flush
@@ -565,11 +558,8 @@ setup_axis_range <- function(input, session, min_key = "y.min", max_key = "y.max
     reported <- NULL
 
     observe({
-        pick <- function(key) {
-            if (!is.null(params) && params$has(key)) params$get(key) else input[[key]]
-        }
-        lo <- pick(min_key)
-        hi <- pick(max_key)
+        lo <- .input_value(input, min_key, params)
+        hi <- .input_value(input, max_key, params)
         # A control that has not changed since the last run (this one is for the
         # headroom) may still hold the limit it had before the server set a new one,
         # whose echo is on its way. The store has the limit in force.

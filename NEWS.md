@@ -60,6 +60,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * Source Download archives no longer carry a `_plot_files/` folder of unused libraries, an empty inputs CSV, or a half-written plot when pandoc is missing (#408).
 * **Reset** restores **Axis Title Size** in every module that has it, and the custom model rows given in `defaults`, which it used to clear (#411).
 * A reactive `palette.colours` default that changes to R color names draws those colors, where every group used to turn black (#413).
+* A reactive default for the color or group column draws the plot once with the right palette. It used to be drawn first with the previous column's groups, which could log an error such as "Insufficient values in manual scale".
 * `*App(defaults = )` replaces a list-valued default of the example (annotation rows, model rows) with yours, where it used to keep the example's other rows (#420).
 * The first `*App()` of a session opens a few seconds faster, as it no longer loads ComplexHeatmap and its dependencies to open another module (#419).
 * **Scientific Notation Ticks** and **X Axis Padding** treat groups named 1 to n (cluster IDs, for example) as categories, so their labels are left alone and the outer boxes and bars are no longer cut off. `apply_tick_notation()` and `apply_axis_padding()` now go by the type of the plotted variable (#396).

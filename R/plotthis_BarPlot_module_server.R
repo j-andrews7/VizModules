@@ -69,7 +69,7 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
 
         fill_numeric <- reactive({
             df <- data()
-            fill_col <- input$fill.by
+            fill_col <- .input_value(input, "fill.by", params)
             !is.null(fill_col) && nzchar(fill_col) &&
                 fill_col %in% names(df) && is.numeric(df[[fill_col]])
         })
@@ -79,10 +79,10 @@ plotthis_BarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             if (is.null(df)) {
                 return(character(0))
             }
-            fill_col <- input$fill.by
+            fill_col <- .input_value(input, "fill.by", params)
 
-            group_col <- input$group.by
-            x_col <- input$x.data
+            group_col <- .input_value(input, "group.by", params)
+            x_col <- .input_value(input, "x.data", params)
 
             col_to_use <- if (!fill_numeric() && !is.null(fill_col) && nzchar(fill_col) && fill_col %in% names(df)) {
                 fill_col

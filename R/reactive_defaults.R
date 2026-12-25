@@ -166,6 +166,25 @@ setup_reactive_defaults <- function(defaults, input, session) {
 }
 
 
+#' The value of an input, or of the reactive default that drives it
+#'
+#' For a reactive that reads an input outside `isolate_fn()`, such as the groups a
+#' color picker offers. An input driven by a reactive default holds its previous value
+#' until the browser reports back, so reading it directly pairs new data with the old
+#' column for one draw.
+#'
+#' @param input The module's `input`.
+#' @param key The input's ID.
+#' @param params The store from [setup_reactive_defaults()], or `NULL`.
+#' @return The input's value.
+#'
+#' @author Jared Andrews
+#' @rdname INTERNAL_input_value
+#' @keywords internal
+.input_value <- function(input, key, params = NULL) {
+    if (!is.null(params) && params$has(key)) params$get(key) else input[[key]]
+}
+
 #' Extract the input name from an `input$key` expression
 #'
 #' Used by [setup_auto_update_logic()] to recognise which parameter a call such
