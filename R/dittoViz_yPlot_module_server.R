@@ -158,8 +158,8 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             }
 
             # Determine which column to use for palette groups
-            color_col <- input$color.by
-            group_col <- input$group.by
+            color_col <- params$get("color.by")
+            group_col <- params$get("group.by")
 
             # Use color.by if specified, otherwise fall back to group.by
             col_to_use <- if (!is.null(color_col) && nzchar(color_col) && color_col %in% names(df)) {

@@ -68,9 +68,9 @@ dumbbellPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, d
                 return(character(0))
             }
 
-            x_vals <- input$x.value
-            y_val <- input$y.value
-            colour_by <- input$colour.by
+            x_vals <- params$get("x.value")
+            y_val <- params$get("y.value")
+            colour_by <- params$get("colour.by")
 
             # Ensure max 2 x values
             if (!is.null(x_vals) && length(x_vals) > 2) {

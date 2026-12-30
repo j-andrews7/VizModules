@@ -36,7 +36,7 @@ If an axis has its own limit inputs, leave it out of `include.padding`, and out 
 | Helper | Use | Read in the drawing function |
 |---|---|---|
 | `require_data_frame(data)` | Wait for `NULL` data and convert other types. First line of the server | `data()` |
-| `setup_reactive_defaults(defaults, input, session)` | Reactive defaults. First in `moduleServer()` | |
+| `setup_reactive_defaults(defaults, input, session)` | Reactive defaults. First in `moduleServer()`. Read inputs as `params$get("key")` in a reactive without `isolate_fn`, such as `palette_groups` | |
 | `cached_structure(build, input, session, data, params, extra)` | Draw and cache the plot | |
 | `setup_auto_update_logic(input, params)` | Gives `isolate_fn` for the styling step | |
 | `setup_group_colors(input, key, groups, default_palette, defaults, params)` | Color picker values | `isolate_fn(palette_store())` |

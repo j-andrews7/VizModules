@@ -15,10 +15,16 @@ may be a \code{reactive()}/\code{reactiveVal}.}
 \item{session}{The Shiny \code{session} object from inside \code{moduleServer()}.}
 }
 \value{
-\code{NULL} when \code{defaults} holds no reactive entries, in which case
-modules behave exactly as they did before. Otherwise a list with two
-functions, \code{has(key)} and \code{get(key)}, for \code{\link[=setup_auto_update_logic]{setup_auto_update_logic()}} to
-read, and \code{keys}, the input ids the store backs.
+A list for \code{\link[=setup_auto_update_logic]{setup_auto_update_logic()}} to read:
+\itemize{
+\item \code{keys}: the input ids the store backs, empty when \code{defaults} holds no
+reactive entries.
+\item \code{has(key)}: whether the store backs an input.
+\item \code{get(key)}: the stored value, or \code{input[[key]]} for an input the store does
+not back. Use it in a reactive that has no \code{isolate_fn}, such as the groups a
+color picker offers: \code{input[[key]]} holds the previous value of a reactive
+default until the browser reports the new one.
+}
 }
 \description{
 Plot module parameters normally travel through client-side inputs: the value

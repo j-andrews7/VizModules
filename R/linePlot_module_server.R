@@ -106,9 +106,9 @@ linePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defau
                 return(character(0))
             }
 
-            x_vals <- input$x.value
-            y_vals <- input$y.value
-            group_col <- input$group.by
+            x_vals <- params$get("x.value")
+            y_vals <- params$get("y.value")
+            group_col <- params$get("group.by")
             multi_axis <- xor(length(x_vals) > 1, length(y_vals) > 1)
 
             if (multi_axis) {

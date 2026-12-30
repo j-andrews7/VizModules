@@ -61,11 +61,13 @@ test_that(".input_key recognises direct input accesses only", {
     expect_null(.input_key(quote(input[[key]])))
 })
 
-test_that("setup_reactive_defaults returns NULL when nothing is reactive", {
-    expect_null(setup_reactive_defaults(NULL, NULL, NULL))
-    expect_null(setup_reactive_defaults(list(), NULL, NULL))
-    expect_null(setup_reactive_defaults(list(main = "fixed", size = 3), NULL, NULL))
-    expect_null(setup_reactive_defaults(list(function() 1), NULL, NULL))
+test_that("setup_reactive_defaults backs no inputs when nothing is reactive", {
+    for (defaults in list(NULL, list(), list(main = "fixed", size = 3), list(function() 1))) {
+        params <- setup_reactive_defaults(defaults, list(main = "typed"), NULL)
+        expect_identical(params$keys, character(0))
+        expect_false(params$has("main"))
+        expect_equal(params$get("main"), "typed")
+    }
 })
 
 test_that("static defaults leave the input-reading path untouched", {
@@ -77,10 +79,11 @@ test_that("static defaults leave the input-reading path untouched", {
             runs = shiny::reactiveVal(0L)
         ),
         {
-            expect_null(params)
+            expect_false(params$has("main"))
 
             session$setInputs(auto.update = TRUE, main = "typed")
             expect_equal(generate()$main, "typed")
+            expect_equal(params$get("main"), "typed")
         }
     )
 })
@@ -199,4 +202,35 @@ test_that("a reactive colour map is sent to its picker as hex (#413)", {
     sent <- .input_sync_message(c(A = "orange", B = "#00ff00", C = "not a colour"))$value
     expect_equal(vapply(sent, `[[`, "", "name"), c("A", "B", "C"))
     expect_equal(vapply(sent, `[[`, "", "value"), c("#FFA500", "#00FF00", "not a colour"))
+})
+
+test_that("the palette's groups follow a reactive color column in the same flush", {
+    # The browser has not reported the new column yet, as `input` never changes here.
+    follows <- function(server, defaults, key, columns, groups, levels = "palette_groups") {
+        column <- shiny::reactiveVal(columns[1])
+        defaults[[key]] <- column
+        shiny::testServer(server, args = list(data = shiny::reactive(example_iris), defaults = defaults), {
+            suppressWarnings(session$setInputs(auto.update = TRUE))
+            expect_equal(session$env[[levels]](), groups[[1]])
+            column(columns[2])
+            suppressWarnings(session$flushReact())
+            expect_equal(session$env[[levels]](), groups[[2]])
+        })
+    }
+    example_iris$Site <- rep(c("North", "South"), length.out = nrow(example_iris))
+    species <- unique(as.character(example_iris$Species))
+    sites <- c("North", "South")
+
+    follows(
+        dittoViz_scatterPlotServer, list(x.by = "Sepal.Length", y.by = "Sepal.Width"), "color.by",
+        c("Sepal.Width", "Site"), list(character(0), sites), "color_levels"
+    )
+    follows(
+        dittoViz_scatterPlotServer, list(x.by = "Sepal.Length", y.by = "Sepal.Width"), "color.by",
+        c("Species", ""), list(species, character(0)), "color_levels"
+    )
+    for (server in list(dittoViz_yPlotServer, plotthis_BoxPlotServer, plotthis_DensityPlotServer, linePlotServer)) {
+        follows(server, list(), "group.by", c("Species", "Site"), list(species, sites))
+    }
+    follows(plotthis_BarPlotServer, list(), "fill.by", c("Species", "Site"), list(species, sites))
 })

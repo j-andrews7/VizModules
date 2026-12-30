@@ -119,7 +119,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
         # groups of a numeric column.
         color_levels <- reactive({
             df <- data()
-            color_by <- input$color.by
+            color_by <- params$get("color.by")
 
             if (is.null(df) || is.null(color_by) || color_by == "" || !color_by %in% names(df)) {
                 return(character(0))
@@ -127,7 +127,7 @@ dittoViz_scatterPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs =
 
             # An adjustment that fails on this column is reported by the plot itself.
             col_data <- tryCatch(
-                adjusted_values(df[[color_by]], input$color.adjustment, input$color.adj.fxn),
+                adjusted_values(df[[color_by]], params$get("color.adjustment"), params$get("color.adj.fxn")),
                 error = function(e) df[[color_by]]
             )
 

@@ -40,10 +40,16 @@
 #' @param input The Shiny `input` object from inside `moduleServer()`.
 #' @param session The Shiny `session` object from inside `moduleServer()`.
 #'
-#' @return `NULL` when `defaults` holds no reactive entries, in which case
-#'   modules behave exactly as they did before. Otherwise a list with two
-#'   functions, `has(key)` and `get(key)`, for [setup_auto_update_logic()] to
-#'   read, and `keys`, the input ids the store backs.
+#' @return A list for [setup_auto_update_logic()] to read:
+#' \itemize{
+#'   \item `keys`: the input ids the store backs, empty when `defaults` holds no
+#'     reactive entries.
+#'   \item `has(key)`: whether the store backs an input.
+#'   \item `get(key)`: the stored value, or `input[[key]]` for an input the store does
+#'     not back. Use it in a reactive that has no `isolate_fn`, such as the groups a
+#'     color picker offers: `input[[key]]` holds the previous value of a reactive
+#'     default until the browser reports the new one.
+#' }
 #'
 #' @seealso [setup_auto_update_logic()], [get_default()]
 #'
@@ -77,10 +83,6 @@
 #' }
 setup_reactive_defaults <- function(defaults, input, session) {
     keys <- .reactive_default_keys(defaults)
-    if (length(keys) == 0) {
-        return(NULL)
-    }
-
     store <- reactiveValues()
     for (key in keys) {
         store[[key]] <- isolate(defaults[[key]]())
@@ -114,7 +116,7 @@ setup_reactive_defaults <- function(defaults, input, session) {
 
     list(
         has = function(key) key %in% keys,
-        get = function(key) store[[key]],
+        get = function(key) if (key %in% keys) store[[key]] else input[[key]],
         keys = keys
     )
 }

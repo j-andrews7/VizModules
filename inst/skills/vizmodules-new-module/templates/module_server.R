@@ -73,8 +73,8 @@
             if (is.null(df)) {
                 return(character(0))
             }
-            group_col <- input$group.by
-            x_col <- input$x.data
+            group_col <- params$get("group.by")
+            x_col <- params$get("x.data")
             if (!is.null(group_col) && nzchar(group_col) && group_col %in% names(df)) {
                 unique(na.omit(as.character(df[[group_col]])))
             } else if (!is.null(x_col) && nzchar(x_col) && x_col %in% names(df)) {

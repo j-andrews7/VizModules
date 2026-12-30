@@ -102,7 +102,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
 
         fill_by_is_numeric <- reactive({
             df <- data()
-            fill_col <- input$fill.by
+            fill_col <- params$get("fill.by")
             if (!is.null(df) && !is.null(fill_col) && nzchar(fill_col) && fill_col %in% names(df)) {
                 is.numeric(df[[fill_col]])
             } else {
@@ -116,7 +116,7 @@ plotthis_SplitBarPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs 
                 return(character(0))
             }
 
-            fill_col <- input$fill.by
+            fill_col <- params$get("fill.by")
 
             if (nz_value(fill_col) && fill_col %in% names(df)) {
                 unique(na.omit(as.character(df[[fill_col]])))

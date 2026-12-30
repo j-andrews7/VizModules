@@ -62,7 +62,7 @@ piePlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL, defaul
 
         slice_levels <- reactive({
             d <- data_reactive()
-            lbl <- input$labels
+            lbl <- params$get("labels")
             if (is.null(d) || is.null(lbl) || !nzchar(lbl) || !lbl %in% names(d)) {
                 return(character(0))
             }

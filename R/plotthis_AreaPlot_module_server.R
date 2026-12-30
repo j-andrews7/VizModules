@@ -66,7 +66,7 @@ plotthis_AreaPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                 return(character(0))
             }
 
-            group_col <- input$group.by
+            group_col <- params$get("group.by")
 
             if (nz_value(group_col) && group_col %in% names(df)) {
                 unique(na.omit(as.character(df[[group_col]])))
