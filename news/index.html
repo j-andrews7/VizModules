@@ -98,6 +98,8 @@
 <code><a href="../reference/create_axis_styles.html">create_axis_styles()</a></code> reads each axis’s tick label size and color from <code>axis.tickfont.size.x</code>, <code>axis.tickfont.color.y</code>, and so on, falling back on <code>axis.tickfont.size</code> and <code>axis.tickfont.color</code> if not defined for each axis separately. <code><a href="../reference/linePlot.html">linePlot()</a></code> and <code><a href="../reference/dumbbellPlot.html">dumbbellPlot()</a></code> take the same per-axis arguments, defaulting to the shared ones.</li>
 <li>
 <code><a href="../reference/adjust_column_values.html">adjust_column_values()</a></code> accepts functions as well as function names (<a href="https://github.com/j-andrews7/VizModules/issues/431" class="external-link">#431</a>).</li>
+<li>
+<code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> always returns its store, where it used to return <code>NULL</code> when no default was reactive. Its <code>get(key)</code> returns <code>input[[key]]</code> for an input the store does not back, so a custom module can read any input through it.</li>
 </ul></div>
 </div>
 <div class="section level3">
@@ -125,6 +127,7 @@
 <li>
 <strong>Reset</strong> restores <strong>Axis Title Size</strong> in every module that has it, and the custom model rows given in <code>defaults</code>, which it used to clear (<a href="https://github.com/j-andrews7/VizModules/issues/411" class="external-link">#411</a>).</li>
 <li>A reactive <code>palette.colours</code> default that changes to R color names draws those colors, where every group used to turn black (<a href="https://github.com/j-andrews7/VizModules/issues/413" class="external-link">#413</a>).</li>
+<li>A reactive default for the color or group column draws the plot once with the right palette. It used to be drawn first with the previous column’s groups, which could log an error such as “Insufficient values in manual scale”.</li>
 <li>
 <code>*App(defaults = )</code> replaces a list-valued default of the example (annotation rows, model rows) with yours, where it used to keep the example’s other rows (<a href="https://github.com/j-andrews7/VizModules/issues/420" class="external-link">#420</a>).</li>
 <li>The first <code>*App()</code> of a session opens a few seconds faster, as it no longer loads ComplexHeatmap and its dependencies to open another module (<a href="https://github.com/j-andrews7/VizModules/issues/419" class="external-link">#419</a>).</li>

@@ -33,11 +33,19 @@ setup_reactive_defaults(defaults, input, session)
 
 ## Value
 
-`NULL` when `defaults` holds no reactive entries, in which case modules
-behave exactly as they did before. Otherwise a list with two functions,
-`has(key)` and `get(key)`, for
+A list for
 [`setup_auto_update_logic()`](https://j-andrews7.github.io/VizModules/reference/setup_auto_update_logic.md)
-to read, and `keys`, the input ids the store backs.
+to read:
+
+- `keys`: the input ids the store backs, empty when `defaults` holds no
+  reactive entries.
+
+- `has(key)`: whether the store backs an input.
+
+- `get(key)`: the stored value, or `input[[key]]` for an input the store
+  does not back. Use it in a reactive that has no `isolate_fn`, such as
+  the groups a color picker offers: `input[[key]]` holds the previous
+  value of a reactive default until the browser reports the new one.
 
 ## Details
 

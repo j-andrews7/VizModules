@@ -93,11 +93,14 @@ may be a <code><a href="https://rdrr.io/pkg/shiny/man/reactive.html" class="exte
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p><code>NULL</code> when <code>defaults</code> holds no reactive entries, in which case
-modules behave exactly as they did before. Otherwise a list with two
-functions, <code>has(key)</code> and <code>get(key)</code>, for <code><a href="setup_auto_update_logic.html">setup_auto_update_logic()</a></code> to
-read, and <code>keys</code>, the input ids the store backs.</p>
-    </div>
+    <p>A list for <code><a href="setup_auto_update_logic.html">setup_auto_update_logic()</a></code> to read:</p><ul><li><p><code>keys</code>: the input ids the store backs, empty when <code>defaults</code> holds no
+reactive entries.</p></li>
+<li><p><code>has(key)</code>: whether the store backs an input.</p></li>
+<li><p><code>get(key)</code>: the stored value, or <code>input[[key]]</code> for an input the store does
+not back. Use it in a reactive that has no <code>isolate_fn</code>, such as the groups a
+color picker offers: <code>input[[key]]</code> holds the previous value of a reactive
+default until the browser reports the new one.</p></li>
+</ul></div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>setup_reactive_defaults()</code> fixes that by giving the module a <em>server-side</em>

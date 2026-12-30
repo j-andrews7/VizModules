@@ -102,6 +102,11 @@ tests cover hostile calls nested inside allowed ones.
 - [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/reference/adjust_column_values.md)
   accepts functions as well as function names
   ([\#431](https://github.com/j-andrews7/VizModules/issues/431)).
+- [`setup_reactive_defaults()`](https://j-andrews7.github.io/VizModules/reference/setup_reactive_defaults.md)
+  always returns its store, where it used to return `NULL` when no
+  default was reactive. Its `get(key)` returns `input[[key]]` for an
+  input the store does not back, so a custom module can read any input
+  through it.
 
 ### Deprecations and Removals
 
@@ -148,6 +153,10 @@ tests cover hostile calls nested inside allowed ones.
 - A reactive `palette.colours` default that changes to R color names
   draws those colors, where every group used to turn black
   ([\#413](https://github.com/j-andrews7/VizModules/issues/413)).
+- A reactive default for the color or group column draws the plot once
+  with the right palette. It used to be drawn first with the previous
+  column’s groups, which could log an error such as “Insufficient values
+  in manual scale”.
 - `*App(defaults = )` replaces a list-valued default of the example
   (annotation rows, model rows) with yours, where it used to keep the
   example’s other rows
