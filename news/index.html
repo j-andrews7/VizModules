@@ -99,6 +99,8 @@
 <li>
 <code><a href="../reference/adjust_column_values.html">adjust_column_values()</a></code> accepts functions as well as function names (<a href="https://github.com/j-andrews7/VizModules/issues/431" class="external-link">#431</a>).</li>
 <li>
+<code><a href="../reference/align_box_positions.html">align_box_positions()</a></code> is exported, and <code><a href="../reference/scale_violin_widths.html">scale_violin_widths()</a></code> is new. After <code><a href="https://rdrr.io/pkg/plotly/man/ggplotly.html" class="external-link">ggplotly()</a></code>, they put dodged boxes and violins where <code>ggplot2</code> drew them, at the width it gave them.</li>
+<li>
 <code><a href="../reference/setup_reactive_defaults.html">setup_reactive_defaults()</a></code> always returns its store, where it used to return <code>NULL</code> when no default was reactive. Its <code>get(key)</code> returns <code>input[[key]]</code> for an input the store does not back, so a custom module can read any input through it.</li>
 </ul></div>
 </div>
@@ -198,6 +200,7 @@
 <li>A result above <strong>Significance Threshold</strong> is always labelled <code>ns</code>, where it could be starred if the threshold was below one of the star cut-offs (<a href="https://github.com/j-andrews7/VizModules/issues/384" class="external-link">#384</a>).</li>
 <li>Groups named <code>all</code>, or with <code>vs</code> in their name, are now compared and labelled like any other (<a href="https://github.com/j-andrews7/VizModules/issues/385" class="external-link">#385</a>).</li>
 <li>With statistics on, the figure is drawn once at startup and once for a new column or scale, with room for the brackets, rather than twice (<a href="https://github.com/j-andrews7/VizModules/issues/461" class="external-link">#461</a>, <a href="https://github.com/j-andrews7/VizModules/issues/462" class="external-link">#462</a>).</li>
+<li>Violins of different <strong>Color By</strong> groups no longer lie over each other in <code>freqPlot</code> and <code>yPlot</code>, and they follow <strong>Boxplot Position Dodge</strong> as the boxes do.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="complexheatmap-0-7-0"><code>ComplexHeatmap</code><a class="anchor" aria-label="anchor" href="#complexheatmap-0-7-0"></a></h4>
@@ -227,6 +230,7 @@
 <code>DotPlot</code> and <code>scatterPlot</code>
 <a class="anchor" aria-label="anchor" href="#dotplot-and-scatterplot-0-7-0-1"></a></h4>
 <ul><li>The size legend shows a single entry when the size column holds one value, and never repeats a label (<a href="https://github.com/j-andrews7/VizModules/issues/391" class="external-link">#391</a>).</li>
+<li>A custom model line is smooth on a log X axis set by a wrapper module, where its first segment could cover most of the axis.</li>
 </ul></div>
 <div class="section level4">
 <h4 id="dotplot-lineplot-and-scatterplot-0-7-0">
@@ -263,7 +267,8 @@
 <h4 id="freqplot-scatterplot-and-yplot-0-7-0">
 <code>freqPlot</code>, <code>scatterPlot</code>, and <code>yPlot</code>
 <a class="anchor" aria-label="anchor" href="#freqplot-scatterplot-and-yplot-0-7-0"></a></h4>
-<ul><li>Points selected with the lasso or box are cleared when the data, or an input that regroups the points, change. Their labels used to move to other points (<a href="https://github.com/j-andrews7/VizModules/issues/457" class="external-link">#457</a>).</li>
+<ul><li><p>Points selected with the lasso or box are cleared when the data, or an input that regroups the points, change. Their labels used to move to other points (<a href="https://github.com/j-andrews7/VizModules/issues/457" class="external-link">#457</a>).</p></li>
+<li><p>A cleared <strong>Axis Line Width</strong> means its default, 0.5, where it stopped the plot. This applies to the <code>plotthis</code> modules too.</p></li>
 </ul></div>
 <div class="section level4">
 <h4 id="lineplot-0-7-0"><code>linePlot</code><a class="anchor" aria-label="anchor" href="#lineplot-0-7-0"></a></h4>
@@ -349,6 +354,8 @@
 <li>In <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the <code>*App()</code> functions, loading a file no longer resets the controls and table filter of the dataset on screen, a file with no rows is rejected, and replacing a dataset of the same name shows a warning (<a href="https://github.com/j-andrews7/VizModules/issues/414" class="external-link">#414</a>).</li>
 <li>
 <code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> also passes <code>defaults</code>, <code>hide.inputs</code>, and <code>hide.tabs</code> to a server function that takes them through <code>...</code> (<a href="https://github.com/j-andrews7/VizModules/issues/412" class="external-link">#412</a>).</li>
+<li>
+<code><a href="../reference/createModuleApp.html">createModuleApp()</a></code> and the Figure Builder keep a server function’s own default for <code>hide.inputs</code>, <code>hide.tabs</code>, or <code>defaults</code> when the app is not given one, where they replaced it with <code>NULL</code>.</li>
 <li>A <code><a href="../reference/multiDynamicInput.html">multiDynamicInput()</a></code> row that leaves out a field with no default shows it blank, where a text field used to read “[object Object]” (<a href="https://github.com/j-andrews7/VizModules/issues/415" class="external-link">#415</a>).</li>
 <li>
 <code><a href="../reference/setup_axis_range.html">setup_axis_range()</a></code> no longer returns to a control’s previous limits when the headroom changes before the browser has reported the new ones (<a href="https://github.com/j-andrews7/VizModules/issues/461" class="external-link">#461</a>).</li>

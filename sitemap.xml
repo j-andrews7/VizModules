@@ -35,6 +35,7 @@
 <url><loc>https://j-andrews7.github.io/VizModules/reference/adjusted_axis_label.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/adjusted_values.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/adjustment_fn.html</loc></url>
+<url><loc>https://j-andrews7.github.io/VizModules/reference/align_box_positions.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/apply_axis_padding.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/apply_axis_title_to_annotations.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/apply_facet_subplot_spacing.html</loc></url>
@@ -209,6 +210,7 @@
 <url><loc>https://j-andrews7.github.io/VizModules/reference/resolve_palette.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/safe_eval_filter.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/safe_resolve_adj_fxn.html</loc></url>
+<url><loc>https://j-andrews7.github.io/VizModules/reference/scale_violin_widths.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/setup_auto_update_logic.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/setup_axis_range.html</loc></url>
 <url><loc>https://j-andrews7.github.io/VizModules/reference/setup_group_colors.html</loc></url>

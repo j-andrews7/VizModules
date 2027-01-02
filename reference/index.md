@@ -435,6 +435,8 @@ configuration.
   : Apply the uniform Legend inputs to a plotly figure
 - [`add_size_legend()`](https://j-andrews7.github.io/VizModules/reference/add_size_legend.md)
   : Add a point-size legend to a plotly figure
+- [`align_box_positions()`](https://j-andrews7.github.io/VizModules/reference/align_box_positions.md)
+  : Put box traces back on the positions ggplot2 dodged them to
 - [`apply_plotly_newshape()`](https://j-andrews7.github.io/VizModules/reference/apply_plotly_newshape.md)
   : Apply Plotly newshape styling from uniform Plotly inputs
 - [`apply_render_margins()`](https://j-andrews7.github.io/VizModules/reference/apply_render_margins.md)
@@ -461,6 +463,8 @@ configuration.
   : Convert linetype name to plotly dash style
 - [`recycle_line_style()`](https://j-andrews7.github.io/VizModules/reference/recycle_line_style.md)
   : Recycle style vector to match line count
+- [`scale_violin_widths()`](https://j-andrews7.github.io/VizModules/reference/scale_violin_widths.md)
+  : Draw violins as wide as ggplot2 did
 - [`split_color_shape_legend()`](https://j-andrews7.github.io/VizModules/reference/split_color_shape_legend.md)
   : Give a plot's colour and shape their own legend sections
 - [`string_to_linetypes()`](https://j-andrews7.github.io/VizModules/reference/string_to_linetypes.md)

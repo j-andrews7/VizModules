@@ -102,7 +102,7 @@ add_plot_config()
 #> [1] "png"
 #> 
 #> $toImageButtonOptions$filename
-#> [1] "2026-12-30"
+#> [1] "2027-01-02"
 #> 
 #> 
 #> $displaylogo
@@ -163,7 +163,7 @@ add_plot_config(download.format = "svg", include.modebar.buttons = FALSE)
 #> [1] "svg"
 #> 
 #> $toImageButtonOptions$filename
-#> [1] "2026-12-30"
+#> [1] "2027-01-02"
 #> 
 #> 
 #> $displaylogo

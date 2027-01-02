@@ -102,6 +102,13 @@ tests cover hostile calls nested inside allowed ones.
 - [`adjust_column_values()`](https://j-andrews7.github.io/VizModules/reference/adjust_column_values.md)
   accepts functions as well as function names
   ([\#431](https://github.com/j-andrews7/VizModules/issues/431)).
+- [`align_box_positions()`](https://j-andrews7.github.io/VizModules/reference/align_box_positions.md)
+  is exported, and
+  [`scale_violin_widths()`](https://j-andrews7.github.io/VizModules/reference/scale_violin_widths.md)
+  is new. After
+  [`ggplotly()`](https://rdrr.io/pkg/plotly/man/ggplotly.html), they put
+  dodged boxes and violins where `ggplot2` drew them, at the width it
+  gave them.
 - [`setup_reactive_defaults()`](https://j-andrews7.github.io/VizModules/reference/setup_reactive_defaults.md)
   always returns its store, where it used to return `NULL` when no
   default was reactive. Its `get(key)` returns `input[[key]]` for an
@@ -283,6 +290,9 @@ tests cover hostile calls nested inside allowed ones.
   new column or scale, with room for the brackets, rather than twice
   ([\#461](https://github.com/j-andrews7/VizModules/issues/461),
   [\#462](https://github.com/j-andrews7/VizModules/issues/462)).
+- Violins of different **Color By** groups no longer lie over each other
+  in `freqPlot` and `yPlot`, and they follow **Boxplot Position Dodge**
+  as the boxes do.
 
 #### `ComplexHeatmap`
 
@@ -320,6 +330,8 @@ tests cover hostile calls nested inside allowed ones.
 - The size legend shows a single entry when the size column holds one
   value, and never repeats a label
   ([\#391](https://github.com/j-andrews7/VizModules/issues/391)).
+- A custom model line is smooth on a log X axis set by a wrapper module,
+  where its first segment could cover most of the axis.
 
 #### `DotPlot`, `linePlot`, and `scatterPlot`
 
@@ -381,6 +393,9 @@ tests cover hostile calls nested inside allowed ones.
   input that regroups the points, change. Their labels used to move to
   other points
   ([\#457](https://github.com/j-andrews7/VizModules/issues/457)).
+
+- A cleared **Axis Line Width** means its default, 0.5, where it stopped
+  the plot. This applies to the `plotthis` modules too.
 
 #### `linePlot`
 
@@ -524,6 +539,10 @@ tests cover hostile calls nested inside allowed ones.
   also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server
   function that takes them through `...`
   ([\#412](https://github.com/j-andrews7/VizModules/issues/412)).
+- [`createModuleApp()`](https://j-andrews7.github.io/VizModules/reference/createModuleApp.md)
+  and the Figure Builder keep a server function’s own default for
+  `hide.inputs`, `hide.tabs`, or `defaults` when the app is not given
+  one, where they replaced it with `NULL`.
 - A
   [`multiDynamicInput()`](https://j-andrews7.github.io/VizModules/reference/multiDynamicInput.md)
   row that leaves out a field with no default shows it blank, where a
