@@ -635,11 +635,14 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
             # be the one freqPlot() built the ggplot with: boxplot.position.dodge and
             # jitter.position.dodge both default to vlnplot.width, passed as
             # 1 - boxgap above.
-            fig <- .align_box_positions(
+            fig <- align_box_positions(
                 fig,
                 dodge.width = 1 - boxgap,
                 box.width = 1 - boxgroupgap
             )
+            if ("vlnplot" %in% isolate_fn(input$plots)) {
+                fig <- scale_violin_widths(fig, width = 1 - boxgap)
+            }
 
             # Statistical annotations. Comparisons are between the x-axis groups of
             # the summarised frame, and always within a facet: the facets hold
@@ -681,7 +684,7 @@ dittoViz_freqPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NU
                         text.bump = isolate_fn(input$stat.text.bump),
                         bracket.inset = isolate_fn(input$stat.bracket.inset),
                         # Brackets between two groups sit on the same slot centres
-                        # .align_box_positions() puts the boxes on.
+                        # align_box_positions() puts the boxes on.
                         dodge.width = 1 - boxgap,
                         free.y = free.y
                     )

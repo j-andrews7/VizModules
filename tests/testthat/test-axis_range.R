@@ -90,8 +90,8 @@ test_that("y.min and y.max defaults hold through startup, a row filter, and Rese
 
 test_that("the figure is drawn once at startup and once for a new column, with room for brackets (#461, #462)", {
     draws <- 0
-    align <- .align_box_positions
-    local_mocked_bindings(.align_box_positions = function(...) {
+    align <- align_box_positions
+    local_mocked_bindings(align_box_positions = function(...) {
         draws <<- draws + 1
         align(...)
     })

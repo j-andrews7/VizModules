@@ -655,11 +655,14 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
             # be the one yPlot() built the ggplot with: boxplot.position.dodge and
             # jitter.position.dodge both default to vlnplot.width, which is
             # passed as 1 - boxgap above.
-            fig <- .align_box_positions(
+            fig <- align_box_positions(
                 fig,
                 dodge.width = 1 - boxgap,
                 box.width = 1 - boxgroupgap
             )
+            if ("vlnplot" %in% isolate_fn(input$plots)) {
+                fig <- scale_violin_widths(fig, width = 1 - boxgap)
+            }
 
             # Statistical annotations. With several Y variables the tests are run per
             # variable against dittoViz's reshaped data, which only lines up with what
@@ -715,7 +718,7 @@ dittoViz_yPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NULL,
                     text.bump = isolate_fn(input$stat.text.bump),
                     bracket.inset = isolate_fn(input$stat.bracket.inset),
                     # Brackets between two groups sit on the same slot centres
-                    # .align_box_positions() puts the boxes on.
+                    # align_box_positions() puts the boxes on.
                     dodge.width = 1 - boxgap,
                     free.y = free.y
                 )

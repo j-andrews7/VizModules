@@ -38,6 +38,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `apply_legend_styling()` gains `item.gap`, the gap between legend groups (plotly's `legend.tracegroupgap`), which `apply_legend_inputs()` sets to 0.
 * `create_axis_styles()` reads each axis's tick label size and color from `axis.tickfont.size.x`, `axis.tickfont.color.y`, and so on, falling back on `axis.tickfont.size` and `axis.tickfont.color` if not defined for each axis separately. `linePlot()` and `dumbbellPlot()` take the same per-axis arguments, defaulting to the shared ones.
 * `adjust_column_values()` accepts functions as well as function names (#431).
+* `align_box_positions()` is exported, and `scale_violin_widths()` is new. After `ggplotly()`, they put dodged boxes and violins where `ggplot2` drew them, at the width it gave them.
 * `setup_reactive_defaults()` always returns its store, where it used to return `NULL` when no default was reactive. Its `get(key)` returns `input[[key]]` for an input the store does not back, so a custom module can read any input through it.
 
 ## Deprecations and Removals
@@ -115,6 +116,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * A result above **Significance Threshold** is always labelled `ns`, where it could be starred if the threshold was below one of the star cut-offs (#384).
 * Groups named `all`, or with ` vs ` in their name, are now compared and labelled like any other (#385).
 * With statistics on, the figure is drawn once at startup and once for a new column or scale, with room for the brackets, rather than twice (#461, #462).
+* Violins of different **Color By** groups no longer lie over each other in `freqPlot` and `yPlot`, and they follow **Boxplot Position Dodge** as the boxes do.
 
 ### `ComplexHeatmap`
 
@@ -137,6 +139,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `DotPlot` and `scatterPlot`
 
 * The size legend shows a single entry when the size column holds one value, and never repeats a label (#391).
+* A custom model line is smooth on a log X axis set by a wrapper module, where its first segment could cover most of the axis.
 
 ### `DotPlot`, `linePlot`, and `scatterPlot`
 
@@ -165,6 +168,8 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 ### `freqPlot`, `scatterPlot`, and `yPlot`
 
 * Points selected with the lasso or box are cleared when the data, or an input that regroups the points, change. Their labels used to move to other points (#457).
+
+* A cleared **Axis Line Width** means its default, 0.5, where it stopped the plot. This applies to the `plotthis` modules too.
 
 ### `linePlot`
 
@@ -229,6 +234,7 @@ Better data sharing and setup to reduce testing time. Assertions that could not 
 * `safe_eval_filter()` returns one logical value per row, or `NULL` with a warning for an expression that gives anything else, and it, `validate_expression()`, and `safe_resolve_adj_fxn()` no longer error on more than one string (#393).
 * In `createModuleApp()` and the `*App()` functions, loading a file no longer resets the controls and table filter of the dataset on screen, a file with no rows is rejected, and replacing a dataset of the same name shows a warning (#414).
 * `createModuleApp()` also passes `defaults`, `hide.inputs`, and `hide.tabs` to a server function that takes them through `...` (#412).
+* `createModuleApp()` and the Figure Builder keep a server function's own default for `hide.inputs`, `hide.tabs`, or `defaults` when the app is not given one, where they replaced it with `NULL`.
 * A `multiDynamicInput()` row that leaves out a field with no default shows it blank, where a text field used to read "[object Object]" (#415).
 * `setup_axis_range()` no longer returns to a control's previous limits when the headroom changes before the browser has reported the new ones (#461).
 * `apply_uniform_styling()`, `apply_title_layout()`, and `apply_subplot_axis_styling()` keep the main and axis titles of a native `plotly::plot_ly()` figure, which they dropped when the titles were plain strings (#394).

@@ -868,6 +868,8 @@ create_axis_styles <- function(input, axis_side = c("x", "y"), isolate_fn = isol
 #' )
 #' create_ggplot_axis_style(input, isolate_fn = identity)
 create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
+    # A blank width is a logical NA, which ggplot2's theme elements refuse.
+    linewidth <- na_to_null(isolate_fn(input$axis.linewidth)) %||% 0.5
     show_line <- isTRUE(isolate_fn(input$axis.showline))
     mirror <- isTRUE(isolate_fn(input$axis.mirror))
     if (show_line && mirror) {
@@ -876,7 +878,7 @@ create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
             panel.border = ggplot2::element_rect(
                 colour = isolate_fn(input$axis.linecolor),
                 fill = NA,
-                linewidth = isolate_fn(input$axis.linewidth)
+                linewidth = linewidth
             ),
             axis.line = element_blank(),
             axis.ticks = element_blank()
@@ -886,7 +888,7 @@ create_ggplot_axis_style <- function(input, isolate_fn = isolate) {
         theme_args <- list(
             axis.line = ggplot2::element_line(
                 colour = isolate_fn(input$axis.linecolor),
-                linewidth = isolate_fn(input$axis.linewidth)
+                linewidth = linewidth
             ),
             panel.border = element_blank(),
             axis.ticks = element_blank()

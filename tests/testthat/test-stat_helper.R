@@ -477,14 +477,14 @@ test_that(".get_x_pos dodges only the groups present at that x category", {
     })
 }
 
-test_that(".get_x_pos agrees with the positions .align_box_positions uses", {
+test_that(".get_x_pos agrees with the positions align_box_positions uses", {
     df <- .absent_group_fixture(7)
 
     fig <- plotly::ggplotly(plotthis::BoxPlot(
         df,
         x = "tissue", y = "val", group_by = "grp"
     ))
-    aligned <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    aligned <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
 
     for (trace in aligned$x$data) {
         if (is.null(trace$type) || trace$type != "box") next

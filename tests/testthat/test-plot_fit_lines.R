@@ -94,3 +94,18 @@ test_that(".safe_build_model accepts only the plotted y as the response, and nee
     }
     expect_warning(expect_null(build("mpg ~ hp")), "right-hand side")
 })
+
+test_that("a model over a wide positive range is evaluated evenly on a log axis too", {
+    df <- data.frame(dose = c(0, 0.001, 0.01, 0.1, 1, 10, 100), y = 1:7)
+    fit <- .compute_custom_model_fit(stats::lm(y ~ dose, df), df, "dose")
+    expect_equal(range(fit$x), c(0, 100))
+    expect_equal(fit$y, unname(stats::predict(stats::lm(y ~ dose, df), data.frame(dose = fit$x))))
+    drawn <- log10(fit$x[fit$x > 0])
+    expect_lt(max(diff(drawn)), diff(range(drawn)) / 50)
+
+    # A narrow range, or one crossing zero, keeps its even grid.
+    for (x in list(1:7, -3:3)) {
+        narrow <- data.frame(x = x, y = 1:7)
+        expect_length(.compute_custom_model_fit(stats::lm(y ~ x, narrow), narrow, "x")$x, 100)
+    }
+})
