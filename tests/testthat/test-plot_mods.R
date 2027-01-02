@@ -34,7 +34,7 @@ test_that(".hide_jitter_from_legend rejects non-plotly objects", {
     )
 })
 
-# ─── .align_box_positions ───────────────────────────────────────
+# ─── align_box_positions ───────────────────────────────────────
 
 # "blood" carries all three groups, the other two only A and B. This uneven
 # coverage is what #356 is about: ggplot dodges two slots at lung/liver while
@@ -79,13 +79,13 @@ test_that(".hide_jitter_from_legend rejects non-plotly objects", {
     out
 }
 
-test_that(".align_box_positions dodges only the groups present at each x", {
+test_that("align_box_positions dodges only the groups present at each x", {
     fig <- .uneven_box_fig()
 
     # Before: every box trace still carries the raw category index.
     expect_equal(.box_trace_positions(fig)$A, c(1, 2, 3))
 
-    result <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    result <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
     pos <- .box_trace_positions(result)
 
     # blood splits three ways, lung and liver two.
@@ -95,8 +95,8 @@ test_that(".align_box_positions dodges only the groups present at each x", {
     expect_equal(result$x$layout$boxmode, "overlay")
 })
 
-test_that(".align_box_positions puts boxes over their jitter points (#356)", {
-    result <- VizModules:::.align_box_positions(
+test_that("align_box_positions puts boxes over their jitter points (#356)", {
+    result <- align_box_positions(
         .uneven_box_fig(),
         dodge.width = VizModules:::.PLOTTHIS_DODGE_WIDTH, box.width = 0.8
     )
@@ -123,11 +123,11 @@ test_that(".align_box_positions puts boxes over their jitter points (#356)", {
     expect_equal(checked, 3)
 })
 
-test_that(".align_box_positions scales offsets with dodge.width and sets width", {
+test_that("align_box_positions scales offsets with dodge.width and sets width", {
     fig <- .uneven_box_fig()
 
-    wide <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
-    narrow <- VizModules:::.align_box_positions(fig, dodge.width = 0.5, box.width = 0.8)
+    wide <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    narrow <- align_box_positions(fig, dodge.width = 0.5, box.width = 0.8)
 
     # Halving the dodge halves every offset from the category centre.
     expect_equal(
@@ -144,10 +144,10 @@ test_that(".align_box_positions scales offsets with dodge.width and sets width",
     expect_equal(unname(widths), rep(1 / 3 * 0.8, 3), tolerance = 1e-8)
 })
 
-test_that(".align_box_positions leaves boxes centred when there is no grouping", {
+test_that("align_box_positions leaves boxes centred when there is no grouping", {
     df <- .uneven_group_data()
     fig <- plotly::ggplotly(plotthis::BoxPlot(df, x = "tissue", y = "val"))
-    result <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    result <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
 
     # Ungrouped, plotthis emits one box trace per x category, so every position
     # has a single occupant and nothing should be dodged off the tick.
@@ -157,17 +157,17 @@ test_that(".align_box_positions leaves boxes centred when there is no grouping",
     expect_equal(positions, c(1, 2, 3), tolerance = 1e-8)
 })
 
-test_that(".align_box_positions is a no-op without box traces", {
+test_that("align_box_positions is a no-op without box traces", {
     fig <- make_plotly(data = list(
         list(type = "scatter", mode = "markers", x = c(1, 2, 3))
     ))
-    result <- VizModules:::.align_box_positions(fig, dodge.width = 1)
+    result <- align_box_positions(fig, dodge.width = 1)
     expect_equal(result$x$data[[1]]$x, c(1, 2, 3))
     expect_null(result$x$layout$boxmode)
 })
 
-test_that(".align_box_positions rejects non-plotly objects", {
-    expect_error(VizModules:::.align_box_positions(list(), dodge.width = 1))
+test_that("align_box_positions rejects non-plotly objects", {
+    expect_error(align_box_positions(list(), dodge.width = 1))
 })
 
 # A facet grid more than one row deep, with the x scale left fixed. ggplotly
@@ -196,7 +196,7 @@ test_that(".align_box_positions rejects non-plotly objects", {
     }
 })
 
-# The (xaxis, yaxis) pair of every box trace, as .align_box_positions keys them.
+# The (xaxis, yaxis) pair of every box trace, as align_box_positions keys them.
 .box_panel_keys <- function(fig) {
     vapply(
         Filter(function(tr) identical(tr$type, "box"), fig$x$data),
@@ -205,7 +205,7 @@ test_that(".align_box_positions rejects non-plotly objects", {
     )
 }
 
-test_that(".align_box_positions treats a shared x axis as several panels", {
+test_that("align_box_positions treats a shared x axis as several panels", {
     fig <- .faceted_uneven_fig()
 
     # The condition the bug needed: fewer x axes than panels, because the x scale
@@ -216,7 +216,7 @@ test_that(".align_box_positions treats a shared x axis as several panels", {
     )
     expect_lt(length(unique(axes)), length(unique(.box_panel_keys(fig))))
 
-    result <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    result <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
     boxes <- Filter(function(tr) identical(tr$type, "box"), result$x$data)
     keys <- .box_panel_keys(result)
 
@@ -249,8 +249,8 @@ test_that(".align_box_positions treats a shared x axis as several panels", {
     expect_equal(unname(widths), rep(1 / 3 * 0.8, length(widths)), tolerance = 1e-8)
 })
 
-test_that(".align_box_positions puts boxes over their jitter across facet rows", {
-    result <- VizModules:::.align_box_positions(
+test_that("align_box_positions puts boxes over their jitter across facet rows", {
+    result <- align_box_positions(
         .faceted_uneven_fig(),
         dodge.width = VizModules:::.PLOTTHIS_DODGE_WIDTH, box.width = 0.8
     )
@@ -286,11 +286,11 @@ test_that(".align_box_positions puts boxes over their jitter across facet rows",
     expect_gt(checked, 0)
 })
 
-test_that(".align_box_positions leaves a categorical x axis alone", {
+test_that("align_box_positions leaves a categorical x axis alone", {
     fig <- make_plotly(data = list(
         list(type = "box", x = c("a", "a", "b"), y = c(1, 2, 3))
     ))
-    result <- VizModules:::.align_box_positions(fig, dodge.width = 1, box.width = 0.8)
+    result <- align_box_positions(fig, dodge.width = 1, box.width = 0.8)
 
     # Nothing was repositioned, so plotly.js must keep doing the dodge itself --
     # switching to "overlay" here would stack the boxes on the tick.
@@ -1292,6 +1292,16 @@ test_that("create_ggplot_axis_style draws a full border, axis lines only, or nei
     }
 })
 
+test_that("create_ggplot_axis_style draws the default width for a cleared line width", {
+    # A cleared numericInput() reports a logical NA.
+    for (mirror in c(TRUE, FALSE)) {
+        input <- list(axis.showline = TRUE, axis.mirror = mirror, axis.linecolor = "red", axis.linewidth = NA)
+        result <- VizModules::create_ggplot_axis_style(input, isolate_fn = identity)
+        drawn <- if (mirror) result$panel.border else result$axis.line
+        expect_identical(drawn$linewidth, 0.5)
+    }
+})
+
 # ─── add_size_legend() ─────────────────────────────────────────────────────────
 
 # A two-group dot plot and its data, for the size legend to read.
@@ -2063,4 +2073,35 @@ test_that("AreaPlot Group By drops wide categoricals as well as X, at startup an
             expect_setequal(setdiff(sent[["facet.by"]], ""), "grp")
         }
     )
+})
+
+# ─── scale_violin_widths ───────────────────────────────────────
+
+test_that("scale_violin_widths draws dodged violins where ggplot2 does", {
+    df <- .uneven_group_data()
+    p <- ggplot2::ggplot(df, ggplot2::aes(tissue, val, fill = grp)) + ggplot2::geom_violin(width = 0.7)
+    drawn <- ggplot2::ggplot_build(p)@data[[1]]
+    drawn$reach <- drawn$violinwidth * (drawn$xmax - drawn$xmin) / 2
+    want <- vapply(split(drawn, drawn$group), function(v) max(v$x + v$reach) - min(v$x - v$reach), numeric(1))
+
+    spans <- function(fig) {
+        out <- lapply(Filter(function(tr) identical(tr$fill, "toself"), fig$x$data), function(tr) {
+            vapply(split(tr$x, cumsum(is.na(tr$x))), function(v) diff(range(v, na.rm = TRUE)), numeric(1))
+        })
+        unlist(out, use.names = FALSE)
+    }
+    fig <- plotly::ggplotly(p)
+    expect_gt(max(spans(plotly::plotly_build(fig))), 0.99)
+    expect_equal(sort(spans(scale_violin_widths(fig, width = 0.7))), sort(unname(want)), tolerance = 1e-6)
+})
+
+test_that("scale_violin_widths leaves ridges and other filled shapes alone", {
+    fig <- plotly::plotly_build(plotly::plot_ly(
+        x = c(1, 2, 2, 1), y = c(1, 1, 2, 2), type = "scatter", mode = "lines", fill = "toself"
+    ))
+    expect_identical(scale_violin_widths(fig, 0.5)$x$data, fig$x$data)
+    ridge <- plotly::plotly_build(dittoViz::yPlot(
+        transform(mtcars, cyl = factor(cyl)), "mpg", "cyl", plots = "ridgeplot", do.hover = TRUE
+    ))
+    expect_identical(scale_violin_widths(ridge, 0.5)$x$data, ridge$x$data)
 })

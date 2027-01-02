@@ -410,7 +410,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
             }
             # Put the boxes back on the coordinates ggplot dodged them to, which is
             # where the jitter points already are.
-            fig <- .align_box_positions(
+            fig <- align_box_positions(
                 fig,
                 dodge.width = .PLOTTHIS_DODGE_WIDTH,
                 box.width = .box_num(isolate_fn(input$boxplot.width), 0.8)
@@ -459,7 +459,7 @@ plotthis_BoxPlotServer <- function(id, data, hide.inputs = NULL, hide.tabs = NUL
                         text.bump = isolate_fn(input$stat.text.bump),
                         bracket.inset = isolate_fn(input$stat.bracket.inset),
                         # Brackets between two groups sit on the same slot centres
-                        # .align_box_positions() puts the boxes on.
+                        # align_box_positions() puts the boxes on.
                         dodge.width = .PLOTTHIS_DODGE_WIDTH,
                         # plotthis drops the y limits under a free scale, so each
                         # panel spans its own data and needs its own bracket heights.

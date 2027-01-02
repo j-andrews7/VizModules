@@ -2,7 +2,7 @@
 #'
 #' `plotthis::BoxPlot()` hardcodes `position_dodge(width = 0.9)` for its box
 #' layer and `position_jitterdodge(dodge.width = 0.9)` for its point layer. A
-#' module wrapping it must hand the same number to [.align_box_positions()] so
+#' module wrapping it must hand the same number to [align_box_positions()] so
 #' the boxes land back on the coordinates `ggplot2` gave the rest of the layers.
 #'
 #' @author Jared Andrews
@@ -20,8 +20,8 @@
 #'
 #' @param fig A plotly figure object containing one or more box traces.
 #' @param dodge.width Width the groups at one x position are dodged across. Must
-#'   match the dodge the figure's `ggplot` was built with (see
-#'   [.PLOTTHIS_DODGE_WIDTH] for `plotthis`; `dittoViz` uses `vlnplot.width`).
+#'   match the dodge the figure's `ggplot` was built with: 0.9 for
+#'   `plotthis::BoxPlot()`, and `vlnplot.width` for `dittoViz` and `dittoSeq`.
 #' @param box.width Fraction of its slot each box fills, between 0 and 1.
 #'
 #' @return The figure with explicit positions and `width` on every box trace and
@@ -50,10 +50,15 @@
 #'   widening where a group is absent. This keeps the widths plotly.js was
 #'   already drawing and matches the jitter cloud, whose width is also constant.
 #'
+#' @seealso [scale_violin_widths()]
 #' @author Jared Andrews
-#' @keywords internal
-#' @rdname INTERNAL_align_box_positions
-.align_box_positions <- function(fig, dodge.width = 1, box.width = 0.8) {
+#' @export
+#' @examples
+#' library(ggplot2)
+#' p <- ggplot(mtcars, aes(factor(cyl), mpg, fill = factor(am))) +
+#'     geom_boxplot(position = position_dodge(width = 0.8))
+#' align_box_positions(plotly::ggplotly(p), dodge.width = 0.8)
+align_box_positions <- function(fig, dodge.width = 1, box.width = 0.8) {
     stopifnot("plotly" %in% class(fig))
 
     d <- fig$x$data
@@ -134,6 +139,65 @@
     if (all(usable)) {
         fig$x$layout$boxmode <- "overlay"
     }
+    fig
+}
+
+
+#' Draw violins as wide as ggplot2 did
+#'
+#' `ggplotly()` draws every violin across a whole category, whatever the `width`
+#' of its layer, so violins dodged at one x position lie over each other. This
+#' narrows them to the width `ggplot2` gave them, about the same centres.
+#'
+#' @param fig A plotly figure with violins from `ggplot2::geom_violin()`, one or
+#'   more to a trace.
+#' @param width The `width` the violin layer was built with. The violins at one x
+#'   position of a panel share it, as they do in `ggplot2`.
+#'
+#' @return The built figure. Traces other than vertical violins are left as they are.
+#'
+#' @seealso [align_box_positions()], for the boxes of the same plot.
+#' @author Jared Andrews
+#' @export
+#' @examples
+#' library(ggplot2)
+#' p <- ggplot(mtcars, aes(factor(cyl), mpg, fill = factor(am))) +
+#'     geom_violin(width = 0.7)
+#' scale_violin_widths(plotly::ggplotly(p), width = 0.7)
+scale_violin_widths <- function(fig, width = 0.9) {
+    stopifnot("plotly" %in% class(fig))
+    fig <- plotly::plotly_build(fig)
+    d <- fig$x$data
+    # A violin's hover text ends in its density, where a ridge's starts with it.
+    is_violin <- vapply(d, function(tr) {
+        identical(tr$fill, "toself") && is.numeric(tr$x) &&
+            any(grepl("density: *[-+.0-9e]+$", utils::head(tr$text, 1)))
+    }, logical(1))
+    if (!any(is_violin)) {
+        return(fig)
+    }
+
+    # One row per outline: a trace holds one for each x position, NA between them.
+    shapes <- do.call(rbind, lapply(which(is_violin), function(i) {
+        x <- d[[i]]$x
+        part <- cumsum(is.na(x))
+        ends <- vapply(split(x, part), function(v) {
+            if (all(is.na(v))) c(NA_real_, NA_real_) else range(v, na.rm = TRUE)
+        }, numeric(2))
+        data.frame(
+            trace = i, part = as.integer(colnames(ends)), centre = colMeans(ends),
+            panel = paste(d[[i]]$xaxis %__% "x", d[[i]]$yaxis %__% "y")
+        )
+    }))
+    at <- paste(shapes$panel, round(shapes$centre))
+    shapes$factor <- width / as.vector(table(at)[at])
+
+    for (i in which(is_violin)) {
+        own <- shapes[shapes$trace == i, ]
+        j <- match(cumsum(is.na(d[[i]]$x)), own$part)
+        d[[i]]$x <- own$centre[j] + (d[[i]]$x - own$centre[j]) * own$factor[j]
+    }
+    fig$x$data <- d
     fig
 }
 

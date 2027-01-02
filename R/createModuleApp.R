@@ -79,7 +79,8 @@
 #' @param args A list of positional arguments, the id first. Those past the last
 #'   one `fn` takes are dropped.
 #' @param optional A named list of arguments passed only when `fn` has a formal
-#'   of that name, or takes `...` and the value is not `NULL`.
+#'   of that name or takes `...`. A `NULL` is passed only to a formal without a
+#'   default, so it does not replace one of `fn`'s own.
 #'
 #' @return The value of the call.
 #'
@@ -92,7 +93,9 @@
     if (!dots) {
         args <- utils::head(args, length(accepted))
     }
-    keep <- names(optional) %in% accepted | (dots & !vapply(optional, is.null, logical(1)))
+    required <- accepted[vapply(formals(fn), identical, logical(1), quote(expr = ))]
+    unset <- vapply(optional, is.null, logical(1))
+    keep <- ifelse(unset, names(optional) %in% required, dots | names(optional) %in% accepted)
     do.call(fn, c(args, optional[keep]))
 }
 

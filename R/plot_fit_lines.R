@@ -422,7 +422,10 @@
 #'   `glm`, `nls`, `loess`, `lme4::lmer`, `mgcv::gam`).
 #' @param df Data frame containing the x variable.
 #' @param x.col Character. Name of the column used as the x predictor.
-#' @param n.points Integer. Number of points in the prediction grid. Default 100.
+#' @param n.points Integer. Number of evenly spaced points in the prediction grid.
+#'   Default 100. Values that are never negative and span more than a factor of 10
+#'   get as many again spaced evenly on a log scale, so the line is as smooth on a
+#'   log axis.
 #'
 #' @return A `data.frame` with columns `x` and `y`, or `NULL` on failure.
 #'
@@ -437,6 +440,12 @@
     if (length(x_vals) < 2) return(NULL)
 
     x_grid <- seq(min(x_vals), max(x_vals), length.out = n.points)
+    positive <- x_vals[x_vals > 0]
+    if (min(x_vals) >= 0 && length(positive) && max(positive) > 10 * min(positive)) {
+        x_log <- exp(seq(log(min(positive)), log(max(positive)), length.out = n.points))
+        # Rounding must not carry the line past the data.
+        x_grid <- sort(unique(c(x_grid, x_log[-c(1, n.points)], min(positive))))
+    }
 
     # Building a new data frame based on x data to predict y values and the line coords
 
@@ -471,7 +480,7 @@
         )
     }
 
-    if (is.null(y_grid) || length(y_grid) != n.points) return(NULL)
+    if (is.null(y_grid) || length(y_grid) != length(x_grid)) return(NULL)
 
     data.frame(x = x_grid, y = y_grid)
 }

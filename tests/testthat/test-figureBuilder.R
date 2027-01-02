@@ -410,6 +410,10 @@ test_that("a registry entry's functions get only the arguments they accept (#412
     # Through `...`, only values that are set.
     expect_named(.call_module_fn(function(id, ...) list(...), list("a"), list(x = 1, y = NULL)), "x")
     expect_equal(.call_module_fn(function(id, y) y, list("a"), list(x = 1, y = NULL)), NULL)
+    # An argument the app was not given leaves the function's own default in place.
+    tabs <- function(id, hide.tabs = "Marginals") hide.tabs
+    expect_equal(.call_module_fn(tabs, list("a"), list(hide.tabs = NULL)), "Marginals")
+    expect_equal(.call_module_fn(tabs, list("a"), list(hide.tabs = "Axes")), "Axes")
 })
 
 test_that("an uploaded file's blank and repeated headers are repaired (#409)", {

@@ -631,7 +631,7 @@ create_stat_annotations <- function(stats_df, fig, df, x, y,
 #'
 #' Mirrors `ggplot2`'s `position_dodge()`: the levels present at this x category
 #' split `dodge.width` between them and each sits at the centre of its slot. It
-#' has to agree with [.align_box_positions()], or the brackets do not span the
+#' has to agree with [align_box_positions()], or the brackets do not span the
 #' boxes they were computed from.
 #'
 #' @noRd
